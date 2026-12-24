@@ -1,0 +1,1 @@
+{"name":"bor100","private":true,"type":"module","scripts":{"build":"esbuild app.js --bundle --target=es2021 --minify --outfile=dist/bundle.js"},"dependencies":{"three":"0.180.0","lucide":"1.96.0"},"devDependencies":{"esbuild":"0.28.2"}}
