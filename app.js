@@ -67,7 +67,11 @@ function redraw(){
  let el=$('#drawing');if(!el)return
  viewer?.dispose();viewer=null
  if(walking()){
-   try{viewer=walk(el,eyeHeight,h=>{eyeHeight=h;save('eyeHeight',h)})}
+   try{
+     viewer=walk(el,eyeHeight,h=>{eyeHeight=h;save('eyeHeight',h)})
+     if(location.hash==='#walk/terrace')viewer.visit(8)
+     if(location.hash==='#walk/garden')viewer.visit(15)
+   }
    catch(e){el.innerHTML='<div class="error">Для прогулки нужен WebGL 2. Откройте проект в браузере с аппаратным ускорением.</div>';console.warn(e)}
    return
  }
@@ -143,7 +147,8 @@ document.addEventListener('click',async e=>{
  if(!a)return
  if(/^p\d/.test(a))goto(+a[1])
  if(/^m\d/.test(a))goto(page,+a[1])
- if(a==='terrace'){goto(0,4);viewer?.visit?.(8)}
+ if(a==='terrace'){location.hash='walk/terrace'}
+ if(a==='toGarden')viewer?.visit?.(15)
  if(a==='entrance')viewer?.visit?.()
  if(a.startsWith('net'))goto(1,+a[3])
  if(a=='home')goto(0)

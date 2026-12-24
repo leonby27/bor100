@@ -1,11 +1,10 @@
-import {Reflector} from "three/addons/objects/Reflector.js"
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {garden} from './scene.js'
-import {groundMaps} from './finish.js'
+import {landscape} from './landscape.js'
 const shots=[
- ['Общий вид','Дом у дороги','Смотрим с востока на запад. Справа лес, слева соседние дома. За дальним забором лежит поле в 30 соток, а за ним снова лес.','01-site.png',[0,59,61],[0,.7,3],42],
- ['С террасы','Вид в сад','Выход из кухни-гостиной обращён на запад. Впереди газон и садовые домики, справа за яблонями виден пруд.','02-west.png',[-10.13,1.87,9.73],[-4.7,1.2,1.25],76],
+ ['Общий вид','Дом и сад','Слева мастерская и баня. За костровой площадкой стоит гостевой домик. К пруду ведёт дорожка от террасы.','01-site.png',[0,59,61],[0,.7,3],42],
+ ['С террасы','Вид в сад','Выход из кухни-гостиной обращён на запад. Слева мастерская, за яблонями баня и гостевой домик. Справа виден пруд с причалом.','02-west.png',[-10.13,1.87,9.73],[-4.7,1.2,1.25],76],
  ['Из сада','Западный фасад','Стеклянная дверь шириной 3 м выходит на будущую террасу. Второе панорамное окно гостиной обращено на юг.','03-garden.png',[-12.6,2.4,.15],[-6.56,2,13.2],49],
  ['К дороге','Сад перед домом','Вид с запада на восток. Парковка у северного торца дома. С террасы можно пройти к пруду, не пересекая въезд.','04-reverse.png',[1.1,15,-11],[0,1.3,11],54],
  ['План сверху','Границы участка','Север вверху, дорога справа. За домом остаётся 35 м до западной границы. Уберите крышу, чтобы увидеть комнаты.',null,[0,76,.01],[0,0,0],42],
@@ -41,7 +40,7 @@ export function gardenWorkspace(bar,btn,icon){
 
 export function gardenView(main){
 const $=q=>main.querySelector(q), world=$('#world')
-let three=true,current=0,scene,camera,renderer,controls,site,pond
+let three=true,current=0,scene,camera,renderer,controls,site,environment
 const observer=new ResizeObserver(()=>{if(three&&renderer&&world.clientWidth)resize()})
 const position=([x,y,z])=>new T.Vector3(z,y,-x)
 function draw(){
@@ -50,30 +49,15 @@ function draw(){
  renderer.render(scene,camera)
 }
 function init(){
- scene=new T.Scene();site=garden(true);scene.add(site);groundMaps(site)
- const shader={...Reflector.ReflectorShader}
- shader.fragmentShader=shader.fragmentShader
-   .replace('vec4 base = texture2DProj( tDiffuse, vUv );',`
-      vec2 uv=vUv.xy/vUv.w;
-      uv.y += .0013*sin(uv.y*830.+5.*sin(uv.x*128.))+.0006*cos(uv.x*97.+uv.y*630.);
-      vec4 base=texture2D(tDiffuse,uv);`)
-   .replace('blendOverlay( base.rgb, color )','mix(color,base.rgb,.34)')
- pond=new Reflector(new T.CircleGeometry(1,90),{textureWidth:768,textureHeight:512,multisample:0,clipBias:.001,color:0x264f52,shader})
- pond.rotation.x=-Math.PI/2;pond.scale.set(6.11,5.3,1);pond.position.set(9.9,.064,2.7);site.add(pond)
+ scene=new T.Scene()
+ site=garden(true)
+ environment=landscape(scene,site,draw)
  camera=new T.PerspectiveCamera(42,1,.045,360)
  renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
  renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65))
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
- scene.fog=new T.FogExp2(0xfff0de,.00255)
- let sky=new T.Mesh(new T.SphereGeometry(290,32,20),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,vertexShader:'varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 dir;void main(){float h=clamp(normalize(dir).y*2.,0.,1.);gl_FragColor=vec4(mix(vec3(.99,.88,.72),vec3(.43,.69,.83),pow(h,.65)),1.);}`}))
- scene.add(sky)
- scene.add(new T.HemisphereLight(0xfff8ec,0xffdbbd,1.61))
- let sun=new T.DirectionalLight(0xffdfac,2.55)
- sun.position.set(-35,36,26);sun.castShadow=true;sun.shadow.mapSize.set(3072,3072)
- Object.assign(sun.shadow.camera,{left:-37,right:37,top:37,bottom:-37,near:.5,far:115})
- sun.shadow.normalBias=.018;sun.shadow.bias=-.00015;scene.add(sun)
- let bulb=new T.PointLight(0xffb95a,9,6)
- bulb.position.set(13.9,2.25,10.17);scene.add(bulb)
+ renderer.toneMapping=T.ACESFilmicToneMapping
+ renderer.toneMappingExposure=1.03
  world.replaceChildren(renderer.domElement)
  controls=new OrbitControls(camera,renderer.domElement)
  controls.maxDistance=158;controls.minDistance=.5;controls.maxPolarAngle=Math.PI*.499
@@ -85,7 +69,7 @@ function layers(){
  if(!renderer||!site)return
  for(let o of site.children){
    if(o.name.startsWith('Roof_'))o.visible=$('#roof').checked
-   if(o.name.startsWith('Trim_'))o.visible=$('#roof').checked
+   if(/^(Trim|Rainwater)_/.test(o.name))o.visible=$('#roof').checked
    if(o.name.startsWith('Deck_'))o.visible=$('#deck').checked
  }
  renderer.shadowMap.needsUpdate=true
@@ -105,7 +89,7 @@ function reset(){
  controls.update();resize()
 }
 function render(){
- let [label,title,desc,src]=shots[current]
+ let [,title,desc,src]=shots[current]
  $('h2').textContent=title;$('#caption').textContent=desc
  $('#photo').hidden=three
  $('#settings').hidden=world.hidden=$('#compass').hidden=!three
@@ -142,7 +126,7 @@ function render(){
 function disposeScene(){
  observer.disconnect()
  controls?.dispose()
- pond?.dispose()
+ environment?.dispose()
  scene?.traverse(o=>{
    o.geometry?.dispose()
    o.material?.map?.dispose()
