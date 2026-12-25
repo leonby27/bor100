@@ -3,6 +3,7 @@ import {buildings} from './garden/layout.js'
 import * as THREE from 'three'
 import {rooms, items, walls, fmt} from './geometry.js'
 import {wallSvg, R} from './drawing.js'
+import {setLens} from './webgpu/lens.js'
 import {walkScene} from './walkScene.js'
 import {entrance, viewpoints, porch, terrace, moveBy, locationAt, floorHeight, outdoors} from './walkPlan.js'
 
@@ -18,6 +19,7 @@ export function walkPanel(height, icons, icon) {
     </svg></div>
     <div class="map-key">${buildings.map(({name},i)=>`<button data-visit="${12+i}"><b>${i+1}</b>${name}</button>`).join('')}</div>
     <div class="garden-stops">
+      <button class="overview-stop" data-visit="16">${icon('move-3d')}Весь участок</button>
       <button data-visit="15">${icon('door-open')}Выход в сад</button>
       <button data-visit="8">${icon('trees')}Терраса</button>
       <button data-visit="9">${icon('droplets')}Причал</button>
@@ -47,31 +49,70 @@ export function walkControls(btn,full) {
 }
 
 export function walk(container,height,saveHeight) {
+  let current,spot,closed=false
+  const classic=location.hash.endsWith('/classic')
+  const waiting=document.createElement('span')
+  waiting.className='walk-help'
+  waiting.textContent='Загружаем дом и сад…'
+  container.replaceChildren(waiting)
+  function fallback(error){
+    if(closed)return
+    if(error)console.warn('Прогулка переходит на WebGL 2',error)
+    current?.dispose()
+    current=null
+    try{
+      current=mount(container,height,saveHeight,waiting)
+      current.visit(spot)
+    }catch(e){
+      container.innerHTML='<div class="error">Для прогулки нужен WebGPU или WebGL 2. Проверьте аппаратное ускорение браузера.</div>'
+      console.warn(e)
+    }
+  }
+  async function start(){
+    const {createGraphics}=await import('./webgpu/graphics.js')
+    if(closed)return
+    const gpu=await createGraphics(()=>closed)
+    if(closed)return
+    if(!gpu)return fallback()
+    current=mount(container,height,saveHeight,waiting,gpu,fallback)
+    current.visit(spot)
+  }
+  if(!classic&&navigator.gpu)start().catch(fallback)
+  else fallback()
+  return {
+    visit(index){spot=index;current?.visit(index)},
+    stop(){current?.stop()},
+    dispose(){closed=true;current?.dispose()}
+  }
+}
+
+function mount(container,height,saveHeight,waiting,gpu,fallback){
   const $ = q=>document.querySelector(q)
   let textureFrame=0,loaded=false
-  const scene=walkScene(()=>{
+  const scene=gpu?.scene??walkScene(()=>{
     loaded=true
     textureFrame=requestAnimationFrame(()=>draw())
   })
-  const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance",preserveDrawingBuffer:true})
-  const canvas=renderer.domElement, camera=new THREE.PerspectiveCamera(70,1,.025,190)
-  camera.layers.enable(1)
-  renderer.toneMapping=THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure=1.03
-  const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info')
+  const renderer=gpu?.renderer??new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance",preserveDrawingBuffer:true})
+  const canvas=renderer.domElement, camera=new THREE.PerspectiveCamera(70,1,gpu ? .04 : .025,gpu?230:190)
+  if(!gpu){
+    camera.layers.enable(1)
+    renderer.toneMapping=THREE.ACESFilmicToneMapping
+    renderer.toneMappingExposure=1.03
+  }
+  const gl=!gpu&&renderer.getContext(),debug=gl&&gl.getExtension('WEBGL_debug_renderer_info')
   const software=debug&&/SwiftShader|llvmpipe|Software Renderer/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
   let density=1,movingDensity=software?.52:1.55,settleTimer=0
   function resolution(motion){
     const scale=motion?Math.min(movingDensity,density):density
     if(Math.abs(renderer.getPixelRatio()-scale)>.02)renderer.setPixelRatio(scale)
   }
-  renderer.shadowMap.enabled=true
-  renderer.shadowMap.type=THREE.PCFSoftShadowMap
-  renderer.shadowMap.autoUpdate=false
-  renderer.shadowMap.needsUpdate=true
-  const waiting=document.createElement('span')
-  waiting.className='walk-help'
-  waiting.textContent='Загружаем дом и сад…'
+  if(!gpu){
+    renderer.shadowMap.enabled=true
+    renderer.shadowMap.type=THREE.PCFSoftShadowMap
+    renderer.shadowMap.autoUpdate=false
+    renderer.shadowMap.needsUpdate=true
+  }
   container.replaceChildren(canvas,waiting)
   const controller=new AbortController()
   const on=(target,type,fn)=>target.addEventListener(type,fn,{signal:controller.signal})
@@ -95,21 +136,30 @@ export function walk(container,height,saveHeight) {
   function draw(motion=false){
     cancelAnimationFrame(waterFrame)
     clearTimeout(settleTimer)
-    resolution(motion)
-    if(motion)settleTimer=setTimeout(()=>draw(),220)
+    if(!gpu){
+      resolution(motion)
+      if(motion)settleTimer=setTimeout(()=>draw(),220)
+    }
+    if(gpu?.overview){
+      gpu.draw(false,-1,motion)
+      return
+    }
     const {x,z,yaw,pitch}=person
     const outside=outdoors(x,z)
     if(exterior!==outside){
       exterior=outside
       panel.classList.toggle('outside',outside)
       $('.walk-map svg').setAttribute('viewBox',outside?'-2125 -800 4200 5200':'-35 -305 1320 1395')
-      scene.userData.shadows(!outside)
-      renderer.shadowMap.needsUpdate=true
+      if(!gpu){
+        scene.userData.shadows(!outside)
+        renderer.shadowMap.needsUpdate=true
+      }
     }
     camera.position.set((x-625)/100,height/100+floorHeight(x,z),(z-400)/100)
     camera.rotation.set(pitch,-yaw,0,'YXZ')
     const here=locationAt(x,z)
-    scene.userData.showRoom(here)
+    if(gpu)gpu.draw(!outside,here,motion)
+    else scene.userData.showRoom(here)
     if(loaded){
       const pond=scene.userData.renderWalk(renderer,camera)
       if(!motion&&outside&&pond&&!software)waterFrame=requestAnimationFrame(ripple)
@@ -128,24 +178,16 @@ export function walk(container,height,saveHeight) {
   function fit(){
     const w=container.clientWidth,h=container.clientHeight
     if(!w||!h)return
-    camera.aspect=w/h
-    // Keep the requested horizontal angle on landscape screens. Limit vertical
-    // stretch in portrait and prevent a letterbox on ultra-wide displays.
-    const desired=Number(fov.value)
-    const narrow=Math.min(1,camera.aspect)
-    const limit=2*Math.atan(Math.tan(54*rad)*narrow)/rad
-    const horizontal=camera.aspect<1?(desired/124)*limit:desired
-    camera.fov=Math.min(108,2*Math.atan(Math.tan(horizontal*rad/2)/camera.aspect)/rad)
-    const actual=Math.round(2*Math.atan(Math.tan(camera.fov*rad/2)*camera.aspect)/rad)
+    if(gpu?.busy)gpu.cancelPhoto()
+    const actual=setLens(camera,w,h,Number(fov.value),!!gpu?.overview)
     $('.walk-fov output').textContent=actual+'°'
     fov.setAttribute('aria-valuetext',actual+'°')
     const spread=100*Math.tan(actual*rad/2)
     marker.querySelector('path').setAttribute('d',`M0 0L-${spread} -100Q0 -186 ${spread} -100Z`)
-    // Shift the lens down slightly at rest. Plumb lines stay vertical.
-    camera.setViewOffset(w,h,0,h*.085,w,h)
-    camera.updateProjectionMatrix()
-    density=Math.min(window.devicePixelRatio,1.65,Math.sqrt(3300000/(w*h)))
-    renderer.setSize(w,h)
+    if(!gpu){
+      density=Math.min(window.devicePixelRatio,1.65,Math.sqrt(3300000/(w*h)))
+      renderer.setSize(w,h)
+    }
     draw()
   }
   function releaseStick(){
@@ -163,9 +205,23 @@ export function walk(container,height,saveHeight) {
   function visit(index){
     setOpen(false)
     panel.scrollTop=0
+    const wasOverview=gpu?.overview
+    if(gpu&&(index===16||wasOverview)){
+      gpu.setOverview(index===16)
+      previous=exterior=undefined
+      if(index===16){
+        title.textContent='Весь участок'
+        panel.classList.add('outside')
+        $('.walk-map svg').setAttribute('viewBox','-2125 -800 4200 5200')
+        panel.querySelectorAll('.chosen').forEach(el=>el.classList.remove('chosen'))
+        fit()
+        return
+      }
+    }
     const [x,z,heading]=viewpoints[index]??entrance
     Object.assign(person,{x,z,yaw:heading*rad,pitch:0})
-    draw()
+    if(wasOverview)fit()
+    else draw()
     if(index>=12&&index<=14){
       title.textContent='Вид на '+['мастерскую','баню','гостевой домик'][index-12]
       previous=undefined
@@ -187,7 +243,7 @@ export function walk(container,height,saveHeight) {
   function tick(now){
     frame=0
     if($('dialog').open)return stop()
-    if(!software){
+    if(!gpu&&!software){
       if(now-lastTime>40)movingDensity=Math.max(.8,movingDensity*.9)
       else if(now-lastTime<19)movingDensity=Math.min(1.6,movingDensity+.01)
     }
@@ -222,7 +278,7 @@ export function walk(container,height,saveHeight) {
     }
   },{capture:true,signal:controller.signal})
   on(window,'keydown',e=>{
-    if(e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||$('dialog').open||e.target.matches('input,textarea,select'))return
+    if(gpu?.busy||gpu?.overview||e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||$('dialog').open||e.target.matches('input,textarea,select'))return
     if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD','ShiftLeft','ShiftRight'].includes(e.code))return
     if(!e.code.startsWith('Shift'))e.preventDefault()
     keys.add(e.code)
@@ -244,7 +300,7 @@ export function walk(container,height,saveHeight) {
   })
   on(slider,'pointerup',()=>slider.blur())
   on(canvas,'pointerdown',e=>{
-    if(drag||e.button!==0)return
+    if(gpu?.busy||gpu?.overview||drag||e.button!==0)return
     canvas.setPointerCapture(e.pointerId)
     drag={id:e.pointerId,x:e.clientX,y:e.clientY}
   })
@@ -281,6 +337,7 @@ export function walk(container,height,saveHeight) {
     visit(+button.dataset.visit)
     if(innerWidth<=820)container.closest('section').scrollIntoView()
   })
+  gpu?.connect({container,camera,waiting,on,stop,fit,fallback,panel})
   const observer=new ResizeObserver(fit)
   observer.observe(container)
   Object.assign(person,{x:entrance[0],z:entrance[1],yaw:entrance[2]*rad,pitch:0})
@@ -291,9 +348,10 @@ export function walk(container,height,saveHeight) {
     cancelAnimationFrame(waterFrame)
     cancelAnimationFrame(textureFrame)
     cancelAnimationFrame(lookFrame)
-    scene.userData.cleanup()
     observer.disconnect()
     controller.abort()
+    if(gpu)return gpu.dispose()
+    scene.userData.cleanup()
     scene.traverse(o=>{
       o.geometry?.dispose()
       o.material?.map?.dispose()

@@ -1,4 +1,6 @@
 // Bundle the same project as one offline HTML file, including the gallery.
+import {build} from 'esbuild'
+import {fileURLToPath} from 'node:url'
 import {readFileSync,writeFileSync} from 'node:fs'
 const dist=new URL('../dist/',import.meta.url)
 const read=(file,encoding='utf8')=>readFileSync(new URL(file,dist),encoding)
@@ -11,14 +13,17 @@ for(const name of ['style','assembly','manual','site']){
  }
  page=page.replace('<link rel="stylesheet" href="'+name+'.css">',()=>'<style>'+css+'</style>')
 }
-let app=read('bundle.js')
+// file:// cannot fetch module chunks. Inline both renderers in the offline edition.
+const result=await build({entryPoints:[fileURLToPath(new URL('../app.js',import.meta.url))],
+  format:'iife',bundle:true,target:'es2021',minify:true,write:false})
+let app=result.outputFiles[0].text
 for(const [file,type] of [['B100-E1.pdf','application/pdf'],['B100-E1.zip','application/zip']]){
  app=app.replaceAll(file,data(file,type))
 }
 for(const file of ['01-site.png','02-west.png','03-garden.png','04-reverse.png','interior.jpg']){
  app=app.replaceAll(file,data(file,file.endsWith('.png')?'image/png':'image/jpeg'))
 }
-page=page.replace('<script src="bundle.js"></script>',()=>'<script>'+app.replaceAll('</script','<\\/script')+'</script>')
+page=page.replace(/<script type="module" id="project-entry">[\s\S]*?<\/script>/,()=>'<script>'+app.replaceAll('</script','<\\/script')+'</script>')
 const credits=['Inter','Three','Lucide'].map(k=>read(k+'-LICENSE.txt')).join('\n')
 writeFileSync(new URL('../../Bor-100.html',import.meta.url),page+'<!--'+credits.replaceAll('--','–')+'-->')
 if(process.argv.includes('--assembly')){

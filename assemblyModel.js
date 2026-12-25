@@ -30,7 +30,7 @@ export const targets=[
  [[1.8,2.94,1.5],[-3.4,2.86,3.68]],
  [[-1.88,1.56,3.99],[6.26,1.9,3.04]]
 ]
-export function makeAssembly({film=false}={}){
+export function makeAssembly({film=false,complete=false}={}){
  const root=new T.Group(),levels=steps.map(([_,name])=>{let g=new T.Group();g.name=name;root.add(g);return g}),temp=[]
  const cache=new Map()
  const material=c=>{if(!cache.has(c))cache.set(c,new T.MeshStandardMaterial({color:c,roughness:.79,metalness:[iron,steel,roof].includes(c)?.22:.02}));return cache.get(c)}
@@ -151,7 +151,7 @@ export function makeAssembly({film=false}={}){
     const set=spans.find(s=>s.side===j&&s.left===Math.round(from*10)&&s.right===Math.round(to*10))
     if(!set)throw Error('Нет раскладки '+j+': '+from+'…'+to)
     for(const [i,p] of set.panels.entries()){
-     if(p.id==='С06'||p.id==='С07')continue
+     if(!complete&&(p.id==='С06'||p.id==='С07'))continue
      const m=part(id,[0,1.66,0]);m.userData.id=p.id
      const l=p.x/10,r=(p.x+p.w)/10
      bar(l+4.8,r-4.8,bot,top-bot,.15,foam)

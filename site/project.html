@@ -6,10 +6,10 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M1 38V12L20 1L39 12V38' fill='%23df431b'/%3E%3C/svg%3E">
 <title>Бор 100 · Проект СИП-дома</title>
-<link rel="stylesheet" href="style.css?v=site2">
+<link rel="stylesheet" href="style.css?v=site3">
 <link rel="stylesheet" href="assembly.css">
 <link rel="stylesheet" href="manual.css">
-<link rel="stylesheet" href="site.css?v=site2">
+<link rel="stylesheet" href="site.css?v=site3">
 </head>
 <body>
 {{header}}
@@ -17,6 +17,9 @@
 <dialog></dialog>
 <div id="toast" role="status">
 </div>
-<script src="bundle.js?v=site2"></script>
+<script type="module" id="project-entry">
+if(location.protocol==='file:') location.replace('../../Bor-100.html'+location.hash)
+else import('./bundle.js?v=site3')
+</script>
 </body>
 </html>

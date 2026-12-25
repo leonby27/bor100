@@ -41,11 +41,46 @@
   <div class="modes" role="group" aria-label="Вид дома">
    <button aria-pressed="true"><i data-lucide="sun"></i> Утро</button><button aria-pressed="false"><i data-lucide="pencil-ruler"></i> Чертёж</button><button aria-pressed="false"><i data-lucide="moon"></i> Вечер</button>
   </div>
-  <a href="#bureau" class="down" aria-label="Дальше"><i data-lucide="arrow-down"></i></a>
+  <a href="#build" class="down" aria-label="Смотреть сборку дома"><span>Смотреть сборку</span><i data-lucide="arrow-down"></i></a>
  </figure>
  <div class="metrics wrap">
   <div><strong>100 м²</strong>По внешнему контуру</div><div><strong>84,7 м²</strong>Площадь помещений</div><div><strong>12,5 × 8 м</strong>Размеры дома</div><a href="#calendar"><strong>12 недель <i data-lucide="arrow-down-right"></i></strong>До закрытия контура · пример</a>
  </div>
+ <section id="build" aria-label="Интерактивная сборка дома">
+ <div class="t-pin">
+  <div class="t-top"><span><i></i> Бор 100 &nbsp; / &nbsp; Устройство дома</span><a href="#study">К расчётам ↓</a></div>
+  <div class="t-layout">
+   <div class="t-copy">
+    <div class="t-number"></div>
+    <h2>Как устроен дом</h2>
+    <p></p>
+    <div class="t-tools"></div>
+    <small></small>
+   </div>
+   <div class="t-stage">
+    <div class="t-wait">Готовим модель…</div>
+    <div class="t-ring" hidden></div>
+    <div class="t-dots"></div>
+    <div class="t-note"></div>
+   </div>
+  </div>
+  <div class="t-bar">
+   <div class="t-transport">
+    <button class="t-play" aria-label="Смотреть сборку"><svg viewBox="0 0 24 24"><path d="M7 4L20 12 7 20Z"/></svg></button>
+    <input type="range" min="0" max="1000" value="0" aria-label="Ход сборки">
+    <span class="t-hint">Прокручивайте вниз ↓</span>
+   </div>
+   <div class="t-nav" role="group" aria-label="Главы сборки"></div>
+  </div>
+ </div>
+</section>
+<section id="study" class="wrap space">
+ <div class="heading"><div><div class="tag"><b></b>Варианты проекта</div><h2>Что изменится?</h2></div>
+ <p>Поменяйте параметры и сравните варианты для того же дома. Все расчёты выполняются на устройстве.</p></div>
+ <div class="t-studies" role="group" aria-label="Вид расчёта"></div>
+ <div class="t-study"><div class="t-form"></div><div class="t-result"><canvas width="1000" height="640" aria-label="Схема расчёта"></canvas><div aria-live="polite"></div></div></div>
+</section>
+
  <section class="wrap intro space" id="bureau">
   <div class="identity"><div class="tag"><b></b>Мастерская «Бор»</div>
    <svg viewBox="0 0 310 210" aria-hidden="true"></svg>

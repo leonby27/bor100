@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Бор 100 · Дом и сад</title><link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<main id="world"></main>
+<div id="load"><strong>Бор 100</strong><span>Готовим сцену…</span></div>
+<div id="ui">
+<header>
+<div class="brand"><svg viewBox="0 0 42 36" width="38" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 32V15L20 3l19 12v17H2Zm9 0V17l14-10M21 32V19l10-8M30 32V21l7-6"/></svg>Бор 100</div>
+<div id="light" class="glass tabs" aria-label="Освещение"></div>
+<div class="actions">
+<button class="glass photo" id="photo" title="Детальный кадр">Фото</button>
+<button class="glass round" id="settings" title="Настройки изображения" aria-label="Настройки изображения"></button>
+<button class="glass round" id="full" title="Во весь экран" aria-label="Во весь экран"></button>
+</div>
+</header>
+<section id="panel" class="glass" hidden>
+<h2>Изображение</h2>
+<label>Экспозиция<input type="range" min="-1.5" max="1.5" step=".05" value="0" id="exposure"></label>
+<label id="lens">Угол обзора <output for="fov" id="angle">108°</output><input type="range" min="50" max="124" step="1" value="108" id="fov" aria-label="Горизонтальный угол обзора"></label>
+<label>Ветер<input type="range" min="0" max="2" step=".05" value="1" id="wind"></label>
+<label>Качество<select id="quality"><option value="fast">Быстро</option><option value="balanced" selected>Баланс</option><option value="fine">Детально</option></select></label>
+<label>Контактные тени и свет<input type="checkbox" id="effects" checked></label>
+<a id="compare" href="/project.html#walk/living/classic" target="_blank" rel="noopener">Открыть исходную прогулку ↗</a>
+</section>
+<footer>
+<div class="caption"><div id="status"></div><h1></h1></div>
+<nav id="views" class="glass tabs" aria-label="Ракурсы"></nav>
+<div class="hints"><span id="hint"></span><span>H &nbsp; Скрыть меню</span></div>
+</footer>
+</div>
+<button id="step" class="glass round" aria-label="Идти вперёд">↑</button>
+<div id="preview" class="glass tabs" hidden>
+<span id="progress"></span>
+<button id="save" hidden>Сохранить PNG</button>
+<button id="back">К прогулке</button>
+</div>
+<script type="module" src="lab.js"></script>
+</body></html>

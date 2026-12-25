@@ -94,9 +94,9 @@ function redraw(){
  if(walking()){
    try{
      viewer=walk(el,eyeHeight,h=>{eyeHeight=h;save('eyeHeight',h)})
-     if(location.hash==='#walk/living')viewer.visit(0)
-     if(location.hash==='#walk/terrace')viewer.visit(8)
-     if(location.hash==='#walk/garden')viewer.visit(15)
+     const spot=location.hash.split('/')[1]
+     const index=new Map([['living',0],['bedroom',1],['office',3],['terrace',8],['pond',9],['facade',11],['garden',15],['door',15],['site',16]]).get(spot)
+     if(index!==undefined)viewer.visit(index)
    }
    catch(e){el.innerHTML='<div class="error">Для прогулки нужен WebGL 2. Откройте проект в браузере с аппаратным ускорением.</div>';console.warn(e)}
    return

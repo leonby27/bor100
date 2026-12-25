@@ -43,3 +43,16 @@ test('Shared navigation connects the landing, terrace and calculator in one tab'
   assert.doesNotMatch(page,/\{\{/)
  }
 })
+test('the project loads the walk renderer separately and shares the baked scene',()=>{
+ const home=file('../index.html').toString()
+ const project=file('../project.html').toString()
+ const app=file('../bundle.js').toString()
+ const graphics=file('../modules/graphics.js').toString()
+ assert.doesNotMatch(home,/modules\/graphics\.js|bundle\.js/)
+ assert.match(project,/import\(['"]\.\/bundle\.js/)
+ assert.match(project,/Bor-100\.html/)
+ assert.match(app,/import\(['"]\.\/modules\/graphics\.js/)
+ assert.match(app,/modules\/chunk\.js/)
+ assert.match(graphics,/chunk\.js/)
+ assert.doesNotMatch(graphics,/data:image\/jpeg;base64,/)
+})

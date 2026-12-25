@@ -108,3 +108,52 @@
 }
 @media print{.site-head{display:none!important}}
 @media screen{main.full .walk{height:100dvh}}
+
+/* WebGPU uses the same workspace and plan drawer as the standard walk. */
+.walk.enhanced .bottom{gap:10px}
+.walk.enhanced .bottom :is(.walk-help,.walk-touch){display:none}
+.walk-graphics{display:contents}
+.walk-graphics .sky-choices{margin-inline:auto;display:flex}
+.walk-graphics .sky-choices button{gap:7px;min-height:37px}
+.walk-graphics .sky-choices button svg{display:block}
+.walk-graphics .sky-choices .active:hover{background:#363933}
+.walk.enhanced .bottom .capture{width:auto}
+.walk-panel:not(.has-overview) .overview-stop,.walk.overhead .walk-stick,.walk-panel.overhead :is(.walk-height,#walker){display:none}
+.walk-graphics .capture{gap:8px}
+.walk-graphics .adjust[aria-expanded=true]{background:var(--ink);color:white}
+.walk-image,.walk-preview{position:absolute;z-index:3;box-shadow:0 6px 38px #21190732}
+.walk-image{right:2.35%;bottom:82px;padding:20px 22px;width:min(322px,94%);max-height:calc(100% - 100px);overflow:auto;background:#fdfdfa;border-radius:20px;font-size:14px}
+.walk-image div,.walk-image label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.walk-image strong{font-size:19px;font-weight:600;letter-spacing:-.04em}
+.walk-image small{color:#62655e}
+.walk-image label{margin-top:16px}
+.walk-image input,.walk-image select{accent-color:var(--orange);cursor:pointer}
+.walk-image input[type=range],.walk-image select{width:50%;margin:0}
+.walk-image select{font:inherit;padding:5px;border:1px solid var(--line);border-radius:8px;background:white;color:inherit}
+.walk-image p{margin:16px 0 8px;font-size:13px}
+.walk-image a{font-size:13px}
+.walk.uncluttered>:not(#drawing,.walk-preview){display:none}
+.walk .walk-preview{left:50%;transform:translateX(-50%);bottom:20px;max-width:96%;white-space:nowrap}
+.walk-preview span{padding:0 14px;font-size:14px}
+.walk [hidden]{display:none!important}
+.walk.enhanced .bottom .to-garden{margin:0}
+.walk.enhanced .bottom .pill{flex-shrink:0}
+@media(max-width:1060px){
+ .walk-graphics button span{display:none}
+ .walk-graphics .sky-choices button{padding-inline:13px}
+}
+@media(max-width:820px){
+ .walk.enhanced .bottom{gap:6px}
+ .walk.enhanced .bottom .pill{width:42px;min-width:0;height:42px;justify-content:center;padding:0}
+ .walk.enhanced .bottom .to-garden span{display:none}
+ .walk-graphics .sky-choices button{min-height:32px;padding:6px 9px}
+ .walk-image{bottom:68px;right:3%}
+}
+@media(max-width:420px){
+ .walk.enhanced .bottom{gap:3px;left:6px;right:6px}
+ .walk.enhanced .bottom .pill{width:36px;height:38px}
+ .walk-graphics .sky-choices button{padding:5px 7px;min-height:30px}
+}
+@media(max-width:340px){
+ .walk.enhanced .bottom .entry{display:none}
+}

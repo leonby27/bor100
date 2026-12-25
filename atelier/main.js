@@ -119,3 +119,35 @@ const observer=new IntersectionObserver(items=>items.forEach(e=>{
  if(e.isIntersecting){e.target.classList.add('seen');observer.unobserve(e.target)}
 }),{threshold:.13})
 all('.intro,.drawing,.timeline,.pricing,.detail').forEach(el=>observer.observe(el))
+
+// Keep Three.js off the initial landing request. The offline edition already
+// carries the viewer inline, and the static edition can also run via file://.
+const tour=q('#build'),src=document.currentScript.src
+const loadTour=()=>{
+ if(window.borTour)return window.borTour()
+ const script=document.createElement('script')
+ script.src=new URL('house.js',src)
+ script.onload=()=>window.borTour()
+ script.onerror=()=>{
+  tour.classList.add('t-unavailable')
+  q('.t-wait').textContent='Не удалось загрузить модель и расчёты. Обновите страницу.'
+  q('#study').hidden=true
+  q('.t-top a').hidden=true
+ }
+ document.head.append(script)
+}
+const near=new IntersectionObserver(items=>{
+ if(!items.some(e=>e.isIntersecting))return
+ near.disconnect()
+ loadTour()
+},{rootMargin:'700px'})
+near.observe(tour)
+near.observe(q('#study'))
+
+// When opened from Finder go directly to the self-contained file. This also
+// avoids fetching the project fonts twice during the file:// redirect.
+if(location.protocol==='file:'){
+ for(const link of all('a[href*="project.html#"]')){
+  link.href=new URL('../../Bor-100.html'+link.hash,link.href).href
+ }
+}
