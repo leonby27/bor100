@@ -1,12 +1,12 @@
 export const styles=`
 body:has(.film){overflow:hidden;overscroll-behavior:none}
-body:has(.film) header{display:none}
 main.film{
  --margin:clamp(24px,3.8vw,82px);--paper:#f5f5f1;--ink:#222724;
  display:block;position:relative;isolation:isolate;overflow:hidden;
- width:100%;height:100dvh;background:radial-gradient(ellipse at 68% 40%,#fff 0%,#f6f6f2 54%,#edeee9 100%);
+ width:100%;height:calc(100dvh - var(--head));background:radial-gradient(ellipse at 68% 40%,#fff 0%,#f6f6f2 54%,#edeee9 100%);
  color:var(--ink);touch-action:none;user-select:none
 }
+main.film:is(:fullscreen,.film-clean){position:fixed;inset:0;z-index:20;height:100dvh}
 .film [hidden]{display:none!important}
 .film-world,.film-world canvas,.film-line{position:absolute;inset:0;width:100%;height:100%;display:block}
 .film-world{cursor:grab}
@@ -15,8 +15,8 @@ main.film{
  background:linear-gradient(to right,#f3f4ef 0%,#f3f4efed 21%,#f3f4ef00 38%),linear-gradient(to top,#f3f4ef 0%,#f3f4efea 10%,#f3f4ef00 21%)}
 .film-top,.film-nav,.film-index,.film-hint,.film-controls,.film-parts,.film-nav a{display:flex;align-items:center}
 .film-top,.film-bottom{position:absolute;left:var(--margin);right:var(--margin)}
-.film-top{top:clamp(16px,3.7vh,46px);gap:22px}
-.film-name{border-left:1px solid #cdd1cb;padding-left:22px;font-size:16px;font-weight:520;letter-spacing:-.03em}
+.film-top{top:clamp(12px,2.1vh,32px);gap:22px}
+.film-name{font-size:16px;font-weight:520;letter-spacing:-.03em}
 .film-nav{margin-left:auto;gap:9px}
 .film-nav button,.film-nav a,.film-camera{color:inherit;text-decoration:none;background:#fffffff2;border:1px solid #2435211b;box-shadow:0 2px 6px #32311a08;border-radius:22px}
 .film-nav button,.film-nav a{font-size:14px;gap:9px;padding:0 17px;font-weight:540;height:43px;justify-content:center}
@@ -76,7 +76,6 @@ main.film{
  .film-world:after{background:linear-gradient(to bottom,#f7f7f4,transparent 9%,transparent 90%,#f3f4ef)}
  .film-top{gap:10px;top:14px}
  .film-nav{gap:6px}.film-nav button,.film-nav a,.film-nav button:not(:has(span)){padding:0;width:37px;height:37px}
- .film-top .logo{font-size:21px;gap:6px}.film-top .logo svg{width:30px}
  .film-name,.film-nav span{display:none}
  .film-copy{top:10%;width:90%;max-width:none}
  .film-index{font-size:11px;gap:10px}
@@ -141,7 +140,7 @@ main.film{
  .film-hint{margin-top:8px}
  .kit-shots button{grid-template-columns:22px 1fr;gap:3px}.kit-shots span{grid-column:2}
 }
-@media(max-width:370px){.film-nav{gap:4px}.film-nav button,.film-nav a,.film-nav button:not(:has(span)){width:31px;height:31px}.film-top .logo{font-size:18px}}
+@media(max-width:370px){.film-nav{gap:4px}.film-nav button,.film-nav a,.film-nav button:not(:has(span)){width:31px;height:31px}}
 @media(max-height:700px) and (orientation:portrait){.film.sample .film-world{inset:40% 0 19%}.film-spec{font-size:11px;margin-top:4px}}
 @media(max-height:540px) and (orientation:landscape){
  .film-copy{top:19%}.film-check{margin-top:5px;font-size:11px}.film-spec{font-size:11px;margin-top:6px}.film-nav button,.film-nav a{width:34px;padding:0}

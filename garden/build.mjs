@@ -3,8 +3,8 @@ import {readFileSync,writeFileSync} from 'node:fs'
 const dist=new URL('../dist/',import.meta.url)
 const read=(file,encoding='utf8')=>readFileSync(new URL(file,dist),encoding)
 const data=(name,type)=>'data:'+type+';base64,'+read(name,'base64')
-let page=read('index.html').replace(/\?v=[a-z0-9_-]+/gi,'')
-for(const name of ['style','assembly','manual']){
+let page=read('project.html').replaceAll('index.html#','Bor-100-Atelier.html#').replace(/\?v=[a-z0-9_-]+/gi,'')
+for(const name of ['style','assembly','manual','site']){
  let css=read(name+'.css')
  for(const font of ['inter-latin-wght-normal.woff2','inter-cyrillic-wght-normal.woff2']){
    css=css.replaceAll(font,data(font,'font/woff2'))

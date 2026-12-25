@@ -1,3 +1,4 @@
+import {initHeader} from './site/header.js'
 import {duration,story} from './film/story.js'
 import {film} from './film/player.js'
 import {gardenView, gardenWorkspace} from './garden/viewer.js'
@@ -15,7 +16,22 @@ const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)], m
 const icons={Mouse,ArrowDown,BookOpen,Wrench,ShoppingCart,Trees,Tags,CircleCheck,Play,Pause,SkipBack,SkipForward,List,LayoutDashboard,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Images,Zap,Lightbulb,Droplets,Wind,RotateCcw,Move3d,SquareDashed,FileSpreadsheet,Printer,Check,Info,Grid2x2,ClipboardList,PackageOpen,Ruler,Waypoints,Calculator,PanelTop,Fullscreen,Eye,Image}
 function icon(name){return '<i data-lucide="'+name+'"></i>'}
 function paint(){createIcons({icons,attrs:{width:19,height:19,'stroke-width':1.75}})}
+initHeader()
 const nav=['Архитектура','Инженерия','Конструкции','Этапы работ','Смета','Сборка в 3D','Справочник'], views=[['План','panels-top-left'],['3D-модель','box'],['Разрез','panel-top'],['Фасады','house'],['Прогулка','footprints'],['Участок','trees']], tools=[['Стена','layers'],['Разрез','panel-top'],['Проёмы','grid-2x2']]
+const sectionOrder=[0,5,6,1,2,3,4]
+const sections=$('.project-nav')
+sections.innerHTML=sectionOrder.map(i=>btn('p'+i,i===5?'play':'',nav[i])).join('')
+$('.to-project').insertAdjacentHTML('afterend','<div class="mobile-sections" role="group" aria-label="Разделы проекта">'+
+ sectionOrder.map(i=>btn('p'+i,'',nav[i])).join('')+'</div>')
+function revealSection(){
+ const active=sections.querySelector('.current')
+ if(!active)return
+ const bounds=sections.getBoundingClientRect(),tab=active.getBoundingClientRect()
+ if(tab.left<bounds.left||tab.right>bounds.right-14)
+  sections.scrollLeft+=tab.left-bounds.left
+}
+window.addEventListener('resize',revealSection)
+document.fonts.ready.then(revealSection)
 const pageRoutes=['','engineering','structure','stages','cost','assembly','manual']
 const viewRoutes=['','3d','section','facades','walk','garden']
 function route(){
@@ -98,7 +114,13 @@ function reset(){zoom=1;tx=ty=0;viewer?.home?.();move()}
 function render(){
  measuring=false;points=[];$('#toast').textContent='';
  viewer?.dispose();viewer=null;zoom=1;tx=ty=0
- $('nav').innerHTML=[0,5,6,1,2,3,4].map(i=>btn('p'+i,i===5?'play':'',nav[i],'',page==i?'current':'')).join('')
+ for(const el of $$('.project-nav button,.mobile-sections button')){
+  const current=el.dataset.act==='p'+page
+  el.classList.toggle('current',current)
+  if(current)el.setAttribute('aria-current','page')
+  else el.removeAttribute('aria-current')
+ }
+ revealSection()
  $('#export').innerHTML=icon('download')+'<span>Экспорт</span>'
  $('#export').ariaLabel='Экспорт'
  if(page===6){viewer=manual(main,{paint,dialog,modal,read,save,download});paint();return}

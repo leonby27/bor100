@@ -20,7 +20,6 @@ function markup(){
   <svg class="film-line" aria-hidden="true"><path/><circle r="5"/></svg><span class="film-pin" hidden></span>
  </div>
  <div class="film-top">
-  ${document.querySelector('header .logo').outerHTML}
   <span class="film-name">Сборка в 3D</span>
   <div class="film-nav">
    ${button('kit','Домокомплект и крепёж','wrench','Домокомплект')}
@@ -226,8 +225,9 @@ export function film(main,{paint,dialog,modal,download}){
  })
  on(main,'lostpointercapture',()=>drag=null)
  on(document,'keydown',e=>{
-  if(dialog.open||e.altKey||e.ctrlKey||e.metaKey)return
+  if(e.target.closest?.('.site-head.open')||dialog.open||e.altKey||e.ctrlKey||e.metaKey)return
   if(e.code==='Escape'){main.classList.remove('film-clean');return}
+  if(e.code==='Space'&&e.target.closest?.('.site-head'))return
   if(e.code==='Space'){e.preventDefault();if(!e.repeat&&!failed)action('play');return}
   if(e.key==='Home')seek(0)
   else if(e.key==='End')seek(duration)
