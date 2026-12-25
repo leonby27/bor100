@@ -1,3 +1,4 @@
+import {pillow,blanket,fittings} from './furnishing.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {model} from './model.js'
@@ -8,6 +9,10 @@ const {sin,cos,PI}=Math
 const V=T.Vector3
 const oak=0xb88153,ink=0x343b3c,trim=0xe6dfd1,white=0xf5f2ea
 const surface={
+  hills:[0xffffff,.82],dunes:[0xffffff,.82],ivory:[0xfff8ea,.48],coffee:[0x351e11,.14],
+  tile:[0xd6d0c0,.46,60],basket:[0xd0ad7b,.89,35],steel:[0xa2a4a4,.29,70,.63],
+  sageGlaze:[0x61776a,.22],amber:[0x874624,.24],greenGlass:[0x344c50,.14,60,.26],
+  pear:[0x9ca942,.49],ochre:[0xe29825,.56],
   deck:[0xb88e66,.65,190],oak:[0xe6c698,0.52,180],walnut:[0x98724e,.48,145],floor:[0xc4a684,.49,201],
   paint:[0xfdfbf5,.86,250],stone:[0xc8c4ba,.59,190],rug:[0xd9cdb6,.92,72],
   linen:[0xf1ebdd,.88,46],sage:[0x859382,.85,60],clay:[0xc57b51,.89,64],
@@ -60,7 +65,9 @@ export function interior(){
     const scale=surface[k]?.[2]||100
     const axis=new V(),pos=new V()
     const offset=rand()
-    if(k!=='linen'&&k!=='upholstery'&&k!=='clay'&&k!=='sage'&&k!=='rug'&&k!=='mat'){
+    if(k==='hills'||k==='dunes'){
+      // Preserve the print's native UVs.
+    }else if(k!=='linen'&&k!=='upholstery'&&k!=='clay'&&k!=='sage'&&k!=='rug'&&k!=='mat'){
       for(let i=0;i<p.count;i++){
         axis.fromBufferAttribute(n,i)
         pos.fromBufferAttribute(p,i)
@@ -206,26 +213,38 @@ export function interior(){
         box(x+(left?14:0),u,28,w-14,length-.6,17,'upholstery',6)
         box(back+(left?13:-13),u,42,19,length-.6,42,'upholstery',8,0,0,left?.16:-.16)
       }
-      for(const j of [1,-1])box(X-9,Z+j*(d/2-39),43,18,42,40,j>0?'sage':'clay',8,j*.23,j*.18,left?.34:-.34)
+      for(const j of [1,-1])add(pillow(45,45,19,j),j>0?'sage':'clay',X+(left?0:4),Z+j*(d/2-39),62,j*.15,j*.24,left?1.18:-1.18)
+      if(!left){
+        const g=new T.PlaneGeometry(1,1,44,28),p=g.attributes.position
+        for(let i=0;i<p.count;i++){
+          const t=p.getX(i)+.5,v=p.getY(i)
+          const curl=Math.min(1,Math.max(0,(t-.49)*9))
+          const fold=sin(v*24+t*6)+.6*sin(v*37-t*3)+.35*cos(v*60)
+          p.setXYZ(i,53-51*Math.min(1,t/.5)-8*sin(curl*PI/2)+fold*curl,
+            1.6*fold*(1-curl)-7*(1-cos(curl*PI/2))-Math.max(0,t-.60)*83,48*v+sin(t*6)*2.5)
+        }
+        g.computeVertexNormals()
+        add(g,'sage',x,Z,47.5)
+      }
     }
     if(kind==='bed'||kind==='child'){
       const small=kind==='child'
       block(6,25,'oak',2)
       block(30,21,'linen',6)
       if(small){
-        box(x+6,z+5,50,w-12,44,16,'linen',7,.15)
-        box(x-2,z+54,46,w+4,d-51,13,'clay',6)
-        box(x-3,z+68,57,w+6,25,6,'linen',2)
-        box(x-3,z+d-59,57,w+6,42,6,'rug',2)
+        add(pillow(75,49,21), 'linen',X,z+27,59,.11)
+        add(blanket(d-50,w,29,.3),'clay',X,z+52+(d-50)/2,58,0,-PI/2)
+        add(blanket(24,w+7,28,2),'linen',X,z+75,63,0,-PI/2)
+        add(blanket(46,w+7,32,1),'rug',X,z+d-34,63,0,-PI/2)
       }else{
         for(let j of [-1,1]){
-          box(x+8,Z+j*38-35,51,48,70,19,'linen',9,0,j*.06,-.2)
-          box(x+15,Z+j*35-29,58,40,58,17,'upholstery',8,0,j*.06,-.34)
+          add(pillow(55,74,22,j),'linen',x+34,Z+j*38,60,0,j*.06,-.25)
+          add(pillow(47,65,21,j+.6),'upholstery',x+43,Z+j*35,72,.06,j*.1,-.38)
         }
-        box(x+59,z-3,46,w-56,d+6,15,'linen',7)
-        box(x+62,z-4,58,31,d+8,7,'linen',3)
-        box(x+w-70,z-5,59,58,d+10,6,'sage',2)
-        for(const v of [0,4,8])box(x+w-64+v,z-5,65,1.2,d+10,.25,'cream')
+        add(blanket(w-57,d,31,2),'linen',x+59+(w-57)/2,Z,60)
+        add(blanket(33,d+7,29,3),'linen',x+78,Z,65)
+        add(blanket(60,d+7,35,3.8),'sage',x+w-39,Z,65)
+
       }
     }
     if(kind==='night'){
@@ -328,13 +347,15 @@ export function interior(){
       }
     }
     if(kind==='sink'){
-      box(x+3,z+12,89,44,52,10,'ceramic')
-      box(x+w-4,z+5,114,3,d-10,81,'device')
+      box(x+1,z+4,85,46,d-8,3.9,'stone',.9)
     }
     if(kind==='toilet'){
-      box(x+48,z,41,17,40,43,'ceramic')
+      box(x+48,z,41,17,40,43,'ceramic',3.3)
       box(x+50,z+14,84,6,12,1,'metal')
       cyl(x+26,z+20,42,22,3,'ceramic',22,0,0,.81)
+      cyl(x+26,z+20,45,20,.48,'cream',20,0,0,.78)
+      cyl(x+26,z+20,45.48,22,1.44,'ceramic',22,0,0,.81)
+      box(x+41,z+12,45,5,16,2,'steel',.72)
     }
     if(kind==='washer'){
       box(x+5,z+d+2,69,20,1,8,'metal')
@@ -345,7 +366,7 @@ export function interior(){
     if(kind==='kitchen'){
       for(let i=0;i<5;i++){
         box(x+i*46,z+d,7,45.4,1,73,'oak')
-        box(x+i*46,z,144,45.4,35,83,'cream')
+        if(i===0||i===4)box(x+i*46,z,144,45.4,35,83,'cream')
       }
       box(x+67,z+6,89,3,3,31,'metal')
       box(x+67,z+6,117,3,20,3,'metal')
@@ -366,7 +387,7 @@ export function interior(){
   cyl(983,400,172,5,18,'metal',24)
   cyl(983,400,171.7,23,.4,'led')
   // Framed reliefs in the vestibule and living space.
-  for(const [x,z,width,height,sign] of [[554,173,68,82,-1],[731,700,62,81,1],[1219,206,64,76,-1]]){
+  for(const [x,z,width,height,sign] of [[554,173,68,82,-1],[731,700,62,81,1]]){
     box(x-1,z-width/2,115,2,width,height,'walnut')
     box(x+sign*1.1-.3,z-width/2+2,117,.6,width-4,height-4,'cream')
     for(let i=0;i<3;i++){
@@ -374,6 +395,7 @@ export function interior(){
       add(geo,['clay','sage','walnut'][i],x+sign*(1.55+i*.1),z+(i-1)*width*.13,115+height*(.67-.18*i),0,sign*PI/2)
     }
   }
+  fittings({add,box,cyl,plant,vase})
   const house=new T.Group()
   house.scale.setScalar(.01)
   for(const [k,list] of groups){
@@ -381,7 +403,7 @@ export function interior(){
     const g=mergeGeometries(list)
     const m=new T.MeshStandardMaterial({color,roughness,metalness})
     m.name=k
-    if(['foliage','olive','linen'].includes(k))m.side=T.DoubleSide
+    if(['foliage','olive','linen','clay','sage','rug'].includes(k))m.side=T.DoubleSide
     if(k==='glass')Object.assign(m,{transparent:true,opacity:.115,depthWrite:false})
     if(k==='led')m.emissive.set(0xffdb9c).multiplyScalar(3)
     const obj=new T.Mesh(g,m)

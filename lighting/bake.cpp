@@ -77,7 +77,7 @@ Hit trace(Vec p,Vec d,float limit=10000,bool any=false){
 }
 const Vec sun=Vec{.64f,.68f,1}.unit();
 const Vec white={1,1,1};
-const Vec lamps[]={{485,225,249},{150,363,250},{430,363,250},{672,363,250},{200,166,245},{666,144,245},{884,162,245},{186,590,245},{552,588,245},{1104,202,245},{820,537,245},{1110,630,245},{983,400,166},{484,38,243}};
+const Vec lamps[]={{485,225,249},{150,363,250},{430,363,250},{672,363,250},{200,166,245},{666,144,245},{884,162,245},{186,590,245},{552,588,245},{1104,202,245},{820,537,245},{1110,630,245},{983,400,166},{484,38,243},{1166,152,144},{1166,235,144},{765,226,194},{57,492,93},{57,714,93}};
 vector<Vec> light;
 vector<vector<int>> neighbours;
 void sample(int idx,Vec& value,int rays,int pass){
@@ -100,7 +100,7 @@ void sample(int idx,Vec& value,int rays,int pass){
      }else{
        // Diffuse fill from multiple later bounces with distance falloff.
        float t=hit.distance;
-       sum=sum+Vec{.34,.297,.255}*(t/(t+40));
+       sum=sum+Vec{.29,.257,.225}*(t/(t+53));
        if(t>3){
          Vec q=p+d*t;
          Vec normal=points[f.a].n*(1-hit.u-hit.v)+points[f.b].n*hit.u+points[f.c].n*hit.v;
@@ -113,7 +113,7 @@ void sample(int idx,Vec& value,int rays,int pass){
  }
  value=sum*(1.f/rays);
  if(pass)return;
- value=value+Vec{.052,.049,.043};
+ value=value+Vec{.032,.031,.029};
  for(auto lamp:lamps){
    Vec l=lamp-p; l.x-=625; l.z-=400;
    float t=l.dot(l);
@@ -121,7 +121,7 @@ void sample(int idx,Vec& value,int rays,int pass){
    float len=sqrtf(t);
    if(trace(p,l.unit(),len,true).face<0){
      float f=max(0.f,1-t/115600);
-     float power=(lamp.y<200?6500:4100);
+     float power=lamp.y<100?1650:lamp.y<150?1800:lamp.y<200?6200:3600;
      if(l.y<0)power*=.09;
      value=value+Vec{1,.806,.595}*(power*f*f*n.dot(l.unit())/(t+3000));
    }

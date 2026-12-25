@@ -41,12 +41,12 @@ export function garden(live=false,walk=false){
      n.fromBufferAttribute(a.normal,i).applyMatrix3(nm).normalize()
      b.pos.push(v.x,v.y,v.z);b.normal.push(n.x,n.y,n.z);b.col.push(cc.r,cc.g,cc.b)
      if(kind==='grass'||kind==='gravel') b.uv.push(v.x/5,v.z/5)
+     if(kind==='fabric')b.uv.push(a.uv.getX(i),a.uv.getY(i))
      if(kind==='timber'||kind==='stone'||kind==='bark'){
        const vertical=Math.abs(n.y)<.65
        const u=vertical&&Math.abs(n.x)>Math.abs(n.z)?v.z:v.x
        const t=vertical?v.y:v.z
-       if(kind==='fabric')b.uv.push(a.uv.getX(i),a.uv.getY(i))
-     if(kind==='bark')b.uv.push(a.uv.getX(i)*.56,a.uv.getY(i)*h*.55)
+       if(kind==='bark')b.uv.push(a.uv.getX(i)*.56,a.uv.getY(i)*h*.55)
        else if(kind==='stone')b.uv.push((v.x+.56*v.y)*.65,(v.z-.65*v.y)*.65)
        else if(h>Math.max(w,d))b.uv.push(u*.74,t*.46)
        else b.uv.push(t*.74,u*.46)
@@ -67,15 +67,18 @@ export function garden(live=false,walk=false){
  flat(5,20.55,7.8,12.5,0xdac6a7)
  function path(points,width=1.08){
    let curve=new T.CatmullRomCurve3(points.map(([x,z])=>new V(x,0,z)))
-   let pts=curve.getSpacedPoints(Math.ceil(curve.getLength()*3)),b=batch('gravel')
+   const pts=curve.getSpacedPoints(Math.ceil(curve.getLength()*(live?18:3))),b=batch('gravel')
+   const strips=live?[-1,-.84,.84,1]:[-1,1]
    pts.forEach((p,i)=>{
-     let dir=pts[Math.min(pts.length-1,i+1)].clone().sub(pts[Math.max(0,i-1)]).normalize()
-     let k=b.pos.length/3
-     for(let side of [-1,1]){
-       let x=p.x+dir.z*width*.5*side,z=p.z-dir.x*width*.5*side
-       b.pos.push(x,.022,z);b.normal.push(0,1,0);b.uv.push(x/5,z/5);b.col.push(...color(0xd6c5a9).toArray())
+     const dir=pts[Math.min(pts.length-1,i+1)].clone().sub(pts[Math.max(0,i-1)]).normalize()
+     for(const [j,side] of strips.entries()){
+       const edge=live&&Math.abs(side)===1
+       const t=side*width*.5+(edge?.019*sin(i*3.79+side)+.013*cos(i*1.41):0)
+       const x=p.x+dir.z*t,z=p.z-dir.x*t,k=b.pos.length/3,m=k-strips.length
+       b.pos.push(x,edge?.003:.022,z);b.normal.push(0,1,0);b.uv.push(x/5,z/5)
+       b.col.push(...color(edge?0x99805d:0xd6c5a9).toArray())
+       if(i&&j)b.idx.push(m-1,k-1,m,k-1,k,m)
      }
-     if(i)b.idx.push(k-2,k,k-1,k,k+1,k-1)
    })
  }
  for(const points of paths)path(points)
@@ -150,6 +153,14 @@ export function garden(live=false,walk=false){
  chair(-1.89,-7.94,.35);chair(.91,-7.94,-.35)
  disc(bark,-1.15,.49,-7.85,.19,.41,.19)
  disc(board,-1.15,.702,-7.85,.25,.04,.25)
+ if(live){
+   for(const dx of [-.09,.09]){
+     disc(0xe6d9c0,-1.15+dx,.728,-7.85,.081,.009,.081)
+     disc(0xf4f0e2,-1.15+dx,.774,-7.85,.046,.09,.046)
+     disc(0x412814,-1.15+dx,.82,-7.85,.04,.003,.04)
+     add(new T.TorusGeometry(.025,.005,7,18),0xf4f0e2,-1.15+dx*1.52,.779,-7.85,1,1,1)
+   }
+ }
  if(walk){
    box(bark,-.5,.072,-8.2,4.87,.14,2.58)
    box(bark,-5.35,.072,-18.9,3.47,.14,2.78)
@@ -215,6 +226,19 @@ export function garden(live=false,walk=false){
        box(frame,xx-.069,1.19,front+.2,.032,.42,.04)
      }
    }
+   if(live){
+     for(const side of [-1,1]){
+       const X=x+side*(w/2-.16)
+       box(frame,X,1.88,front+.18,.125,.31,.16)
+       box(0xe5cc8c,X,1.88,front+.263,.09,.16,.012,0,0,0,'light')
+     }
+     if(!bath){
+       const X=x-w/2+.39,Z=front+.68
+       add(new T.CylinderGeometry(.294,.205,.48,26),0x55493d,X,.405,Z,1,1,1)
+       disc(0x30271e,X,.645,Z,.274,.012,.274)
+       plants.push({x:X,z:Z,base:.65,size:.5,kind:3})
+     }
+   }
    if(bath){
      disc(frame,x-1.22,3.45,z+.68,.126,2.38,.126)
      disc(metal,x-1.22,4.65,z+.68,.22,.07,.22)
@@ -230,7 +254,10 @@ export function garden(live=false,walk=false){
      for(let dx of [-.68,.68])for(let dz of [-.21,.21])box(frame,6.4+dx,.37,-15.58+dz,.052,.44,.052)
      for(let i=0;i<5;i++)box(board,6.4,.6,-15.84+i*.129,1.65,.06,.118)
      box(board,6.4,.85,-15.85,1.65,.49,.064)
-     for(let dx of [-.39,.39])box(0xe4ddc6,6.4+dx,.68,-15.56,.75,.115,.51)
+     for(let dx of [-.39,.39]){
+       add(cushion,0xe4ddc6,6.4+dx,.68,-15.56,1.24,1,.82,0,0,0,'fabric')
+       add(backrest,0xc0ad8e,6.4+dx,.91,-15.74,1.24,.68,1,-.15,0,0,'fabric')
+     }
    }
    roof(x,z,y,w,d);deck(x,z+d/2+.8,w,1.6,.165)
  }
@@ -246,12 +273,33 @@ export function garden(live=false,walk=false){
  for(let z of [14.62,20.18])box(board,5,2.44,z,7.6,.18,.18)
  layer='Cars'
  for(let [x,c] of [[3.23,0xdedbd2],[6.81,0x353c3e]]){
-   box(c,x,.625,17.65,1.81,.68,4.26)
-   box(0x283134,x,1.12,17.92,1.64,.52,2.54)
-   box(c,x,1.396,17.95,1.65,.079,2.42)
+   const shell=new RoundedBoxGeometry(1.81,.69,4.32,3,.18)
+   const glass=new RoundedBoxGeometry(1.74,.64,3.04,3,.12)
+   const p=glass.attributes.position
+   for(let j=0;j<p.count;j++){
+     const y=p.getY(j),t=(y+.32)/.64
+     p.setXYZ(j,p.getX(j)*(1-t*.144),y,p.getZ(j)*(1-t*.365)+.134*t)
+   }
+   glass.computeVertexNormals()
+   add(shell,c,x,.633,17.65,1,1,1,0,0,0,'paintwork')
+   add(glass,0x263336,x,1.135,17.85,1,1,1,0,0,0,'tint')
+   add(new RoundedBoxGeometry(1.49,.082,1.97,3,.038),c,x,1.445,17.98,1,1,1,0,0,0,'paintwork')
+   box(frame,x,.48,15.46,1.15,.18,.04)
+   box(frame,x,.63,19.812,.53,.14,.02)
    for(let k of [-1,1]){
-     box(0x92221c,x+k*.62,.76,19.79,.5,.136,.03)
-     for(let a of [-1,1])disc(0x252326,x+k*.85,.35,17.65+a*1.36,.326,.216,.326,0,0,PI/2)
+     box(0x92221c,x+k*.59,.768,19.794,.49,.136,.04)
+     box(0xe5e2d6,x+k*.59,.75,15.501,.47,.115,.085)
+     box(frame,x+k*.785,1.159,17.855,.086,.581,.088,0,0,k*.207)
+     box(c,x+k*.929,1.032,17.06,.19,.084,.144)
+     for(let a of [-1,1]){
+       const z=17.65+a*1.36
+       box(frame,x+k*.909,.868,18+a*.54,.167,.025,.02,0,PI/2)
+       disc(0x252326,x+k*.85,.35,z,.326,.216,.326,0,0,PI/2)
+       disc(0x939597,x+k*.965,.35,z,.218,.019,.218,0,0,PI/2,'metal')
+       disc(frame,x+k*.979,.35,z,.178,.018,.178,0,0,PI/2)
+       for(let i=0;i<5;i++)box(0xb9b7ac,x+k*.991,.35,z,.017,.04,.405,i*PI/5)
+       disc(metal,x+k*1.005,.35,z,.063,.024,.063,0,0,PI/2)
+     }
    }
  }
  layer='Potager'
@@ -372,6 +420,7 @@ export function garden(live=false,walk=false){
    for(let i=0;i<32;i++)tree(-53+rand()*4,-53+i*3.1,8+rand()*8,true,true)
    for(let i=0;i<37;i++)tree(-54+i*2.9,41+rand()*6,6+rand()*11,true,true)
    for(let i=0;i<32;i++)tree(-25+i*1.7,-95-rand()*5,4+rand()*6,false,true)
+   for(let i=0;i<43;i++)tree(-55+i*2.7,36+rand()*4,3.5+rand()*4.6,false,true)
  }
  seed=beforeEdge
  layer='Orchard'
@@ -425,6 +474,7 @@ export function garden(live=false,walk=false){
    const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.84})
    m.name=b.kind
    if(b.kind==='glass')Object.assign(m,{transparent:true,opacity:name.startsWith('Potager')?.35:.14,roughness:.11,side:T.DoubleSide})
+   if(b.kind==='paintwork')Object.assign(m,{metalness:.25,roughness:.28})
    if(b.kind==='tint')Object.assign(m,{metalness:.35,roughness:.19,envMapIntensity:2.1})
    if(b.kind==='metal')Object.assign(m,{metalness:.34,roughness:.64})
    if(b.kind==='light')m.emissive.set(0xffae51).multiplyScalar(1.1)

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
+import {borders} from './borders.js'
 import {foliage} from './finish.js'
 import {planting} from '../planting.js'
 import indoor from '../lighting/materials.js'
@@ -35,17 +36,19 @@ export function textureSet(ready){
 
 function water(){
   const shader={...Reflector.ReflectorShader}
+  shader.uniforms={...shader.uniforms,time:{value:0}}
   shader.vertexShader='varying vec3 surface;\n'+shader.vertexShader.replace('vUv =','surface=(modelMatrix*vec4(position,1.)).xyz; vUv =')
-  shader.fragmentShader='varying vec3 surface;\n'+shader.fragmentShader
+  shader.fragmentShader='uniform float time; varying vec3 surface;\n'+shader.fragmentShader
     .replace('vec4 base = texture2DProj( tDiffuse, vUv );',`
       vec2 uv=vUv.xy/vUv.w;
       vec2 p=surface.xz;
-      float r=sin(p.x*13.+p.y*9.+sin(p.y*8.))*.33+sin(p.y*25.+p.x*14.+sin(p.x*33.))*.23+sin(p.x*35.-p.y*38.+sin(p.y*45.))*.13;
+      float r=sin(p.x*13.+p.y*9.+sin(p.y*8.+time*.74)+time*1.24)*.33+sin(p.y*25.+p.x*14.+sin(p.x*33.+time*.7)-time*1.72)*.23+sin(p.x*35.-p.y*38.+sin(p.y*45.)+time*2.35)*.13;
+      float crest=pow(max(0.,sin(31.*p.y-17.*p.x+r*4.+time)),18.);
       vec3 eye=normalize(cameraPosition-surface);
       float fresnel=.14+.72*pow(1.-clamp(eye.y,0.,1.),2.);
       uv+=vec2(.004*sin(p.x*29.+r),.019*r);
       vec4 base=texture2D(tDiffuse,clamp(uv,.001,.999));`)
-    .replace('blendOverlay( base.rgb, color )','mix(color*(1.+r*.24),base.rgb,fresnel)')
+    .replace('blendOverlay( base.rgb, color )','mix(color*(1.+r*.24),base.rgb,fresnel)+vec3(.17,.18,.16)*crest*smoothstep(.35,.68,r)')
   const mesh=new Reflector(new T.CircleGeometry(1,112),{textureWidth:768,textureHeight:512,multisample:0,clipBias:.001,color:0x326161,shader})
   mesh.rotation.x=-Math.PI/2
   mesh.scale.set(pond[2],pond[3],1)
@@ -73,7 +76,8 @@ function reflections(plot){
   for(const mesh of mirrors){
     const update=mesh.onBeforeRender
     mesh.onBeforeRender=function(renderer,scene,camera){
-      if(renderer.getRenderTarget())return
+      if(renderer.getRenderTarget()||plot.userData.still)return
+      if(mesh===pool)pool.userData.seen=true
       eye.setFromMatrixPosition(camera.matrixWorld)
       origin.setFromMatrixPosition(mesh.matrixWorld)
       if(mesh!==pool&&eye.distanceToSquared(origin)>18**2)return
@@ -81,7 +85,7 @@ function reflections(plot){
     }
     plot.add(mesh)
   }
-  return ()=>mirrors.forEach(m=>m.dispose())
+  return {pool,dispose:()=>mirrors.forEach(m=>m.dispose())}
 }
 
 // A contact-shadow mask ties tree trunks, bollards and buildings to the lawn.
@@ -104,11 +108,12 @@ function lawn(plot){
   for(const [x,z] of lamps)patch(x,z,.1,.1,.32,168)
   for(const [x,z] of orchard)patch(x,z,.13,.13,1.2,170)
   for(const {x,z,size} of plot.userData.plants)patch(x,z,.22,.22,size*.88,150)
+  borders(plot,patch)
   for(const points of paths){
     const curve=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)))
     for(const {x,z} of curve.getSpacedPoints(Math.ceil(curve.getLength()*6)))
       for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++)
-        if(i*i+j*j<=30&&Math.abs(z+j*.1)<25)mask[index(x+i*.1,z+j*.1)]=1
+        if(i*i+j*j<=25&&Math.abs(z+j*.1)<25)mask[index(x+i*.1,z+j*.1)]=1
   }
   const ao=new T.DataTexture(shade,W,H,T.RedFormat)
   ao.magFilter=ao.minFilter=T.LinearFilter
@@ -143,9 +148,9 @@ function lawn(plot){
   mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(mat3(viewMatrix)*vec3(0.,1.,0.));')}
   const tmp=new T.Object3D(),color=new T.Color()
   for(let i=-20;i<20;i+=10)for(let j=-25;j<25;j+=10){
-    const grass=new T.InstancedMesh(blade,mat,4300)
+    const grass=new T.InstancedMesh(blade,mat,6400)
     let count=0
-    for(let k=0;k<4300;k++){
+    for(let k=0;k<6400;k++){
       const x=i+10*rand(),z=j+10*rand(),id=index(x,z)
       if(mask[id]||(x>1.1&&x<8.9&&z>14.3)||Math.hypot(x-7.6,z+7.6)<3.54||((x-9.9)/6.35)**2+((z-2.7)/5.55)**2<1)continue
       const lush=.5+.24*Math.cos(x*1.6+z)+.26*Math.sin(z*1.7+x*.61)
@@ -196,6 +201,15 @@ export function landscape(scene,plot,ready,walk=false){
     const m=node.material,k=m.name
     if(k==='grass'){
       m.map=load('grass.jpg')
+      m.roughness=1
+      m.onBeforeCompile=s=>{
+        s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+          #include <map_fragment>
+          vec2 pos=vMapUv*5.;
+          float v=.5+.22*sin(pos.x*.6+pos.y*.39)+.18*cos(pos.y*1.3-pos.x*.25)+.1*sin(pos.x*3.+pos.y*3.4);
+          diffuseColor.rgb*=mix(vec3(.64,.76,.60),vec3(1.16,1.08,.96),v);
+        `)
+      }
       m.color.setRGB(1.65,2.38,2.75)
     }
     if(k==='gravel'){
@@ -227,11 +241,21 @@ export function landscape(scene,plot,ready,walk=false){
     if(walk)node.renderOrder=node.name==='Foliage'?4:2
   }
   const mask=lawn(plot)
-  const disposeMirrors=reflections(plot)
+  const mirrors=reflections(plot)
   scene.add(plot)
-  return {load,shadows,dispose(){
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)')
+  // Reuse the reflected image while only the ripples move.
+  function renderWalk(renderer,camera,still=false){
+    const {pool}=mirrors
+    if(!still)pool.userData.seen=false
+    plot.userData.still=still
+    pool.material.uniforms.time.value=reduce.matches?0:performance.now()*.001
+    renderer.render(scene,camera)
+    return pool.userData.seen&&!reduce.matches&&camera.position.distanceToSquared(pool.getWorldPosition(new T.Vector3()))<125
+  }
+  return {load,shadows,renderWalk,dispose(){
     maps.dispose()
     mask.dispose()
-    disposeMirrors()
+    mirrors.dispose()
   }}
 }

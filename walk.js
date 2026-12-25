@@ -81,7 +81,18 @@ export function walk(container,height,saveHeight) {
   const stick=$('.walk-stick'), knob=stick.firstElementChild
   const keys=new Set()
   let previous,exterior, frame=0, lastTime=0, drag, stickId, side=0, ahead=0
+  let waterFrame=0,lastRipple=0
+  function ripple(now){
+    if(document.hidden||$('dialog').open)return
+    if(now-lastRipple>=65){
+      lastRipple=now
+      if(!scene.userData.renderWalk(renderer,camera,true))return
+    }
+    waterFrame=requestAnimationFrame(ripple)
+  }
+  on(document,'visibilitychange',()=>{if(!document.hidden)draw()})
   function draw(motion=false){
+    cancelAnimationFrame(waterFrame)
     clearTimeout(settleTimer)
     resolution(motion)
     if(motion)settleTimer=setTimeout(()=>draw(),220)
@@ -96,13 +107,15 @@ export function walk(container,height,saveHeight) {
     }
     camera.position.set((x-625)/100,height/100+floorHeight(x,z),(z-400)/100)
     camera.rotation.set(pitch,-yaw,0,'YXZ')
+    const here=locationAt(x,z)
+    scene.userData.showRoom(here)
     if(loaded){
-      renderer.render(scene,camera)
+      const pond=scene.userData.renderWalk(renderer,camera)
+      if(!motion&&outside&&pond&&!software)waterFrame=requestAnimationFrame(ripple)
       waiting.remove()
     }
     const point=outside?[-50-x,3600-z]:[x,z]
     marker.setAttribute('transform',`translate(${point.join(' ')}) rotate(${yaw/rad+(outside?180:0)}) scale(${outside?2.45:1})`)
-    const here=locationAt(x,z)
     if(previous!==here && here!==-1){
       previous=here
       title.textContent=rooms[here]?.name??here
@@ -165,7 +178,7 @@ export function walk(container,height,saveHeight) {
     const s=down('KeyD')-down('KeyA')+side
     const turn=down('ArrowRight')-down('ArrowLeft')
     const fast=keys.has('ShiftLeft')||keys.has('ShiftRight')
-    const pace=dt*(fast?310:exterior?175:135)/Math.max(1,Math.hypot(f,s))
+    const pace=dt*(fast?372:exterior?210:162)/Math.max(1,Math.hypot(f,s))
     person.yaw+=turn*dt*1.65
     const sin=Math.sin(person.yaw),cos=Math.cos(person.yaw)
     moveBy(person,pace*(f*sin+s*cos),pace*(s*sin-f*cos))
@@ -274,6 +287,7 @@ export function walk(container,height,saveHeight) {
   return {visit,stop,dispose(){
     stop()
     clearTimeout(settleTimer)
+    cancelAnimationFrame(waterFrame)
     cancelAnimationFrame(textureFrame)
     cancelAnimationFrame(lookFrame)
     scene.userData.cleanup()
