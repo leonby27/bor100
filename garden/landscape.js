@@ -179,14 +179,14 @@ export function landscape(scene,plot,ready,walk=false){
   scene.environmentIntensity=.58
   scene.fog=new T.FogExp2(0xcbd8df,walk?.009:.004)
   scene.add(new T.HemisphereLight(0xfffaff,0xffeee0,1.32))
-  const sun=new T.DirectionalLight(0xffe6c6,4.35)
+  const sun=new T.DirectionalLight(0xffe4c2,4.85)
   sun.castShadow=true
   sun.shadow.mapSize.set(3072,3072)
   sun.shadow.normalBias=.012
   sun.shadow.bias=-.000047
   scene.add(sun,sun.target)
   // Rotate the sunlight with the site when changing between the two cameras.
-  const light=walk?[12.8,13.6,20]:[-20,13.6,12.8]
+  const light=walk?[9.8,9.1,20]:[-20,9.1,9.8]
   function shadows(indoors){
     const size=indoors?12:36
     sun.target.position.set(0,0,!indoors&&walk?12:0)

@@ -20,16 +20,24 @@ export function pillow(w,d,h,phase=0){
 
 // Woven cover with a different roll along each edge and a folded top seam.
 export function blanket(w,d,overhang,phase){
-  const g=new T.PlaneGeometry(1,1,55,64).rotateX(-PI/2)
+  const g=new T.PlaneGeometry(1,1,76,72).rotateX(-PI/2)
   const p=g.attributes.position
   for(let j=0;j<p.count;j++){
-    const u=p.getX(j)+.5,v=p.getZ(j)*2
+    const q=p.getX(j)+.5,v=p.getZ(j)*2
+    const u=Math.min(1,Math.max(0,(q-.05)/.9))
+    const roll=Math.max(0,abs(q-.5)-.45)*31
+    const loft=w>90?6.6:2.6
     const a=abs(v),t=Math.max(0,(a-.77)/.23)
     const z=Math.sign(v)*(Math.min(a/.77,1)*d*.5+sin(t*1.5)*5)
     const fall=overhang*(1-cos(t*1.55))
     const fold=sin(u*32+v*4+phase)*1.12+cos(23*v+u*5)*.49+sin(v*10+u*15)*.71
     const binding=2.3*Math.exp(-((u-.055)**2)*400)
-    p.setXYZ(j,(u-.5)*w+1.5*sin(v*4+phase)+.74*cos(11*v+u),fold*(.5+a*.55)+binding-fall,z+Math.sign(v)*t*fold*.68)
+    const rumple=sin(14*u+3*cos(v*5+phase))+sin(19*v+8*u+sin(3*v))+sin(44*v+12*u+phase)*.34
+    const quilt=loft*(cos(roll)-1)-loft*.44*t*t
+    // Keep the folded covers close to the duvet without piercing it.
+    const soft=w>90?.71:.53
+    const wrinkle=soft*(rumple*.94+fold*(.55+a*.48)+binding*.78)
+    p.setXYZ(j,(u-.5)*w+Math.sign(q-.5)*sin(roll)*loft*.55+1.5*sin(v*4+phase)+.74*cos(11*v+u),quilt+wrinkle-fall,z+Math.sign(v)*t*fold*.68)
   }
   g.computeVertexNormals()
   return g
@@ -58,6 +66,36 @@ export function fittings({add,box,cyl,plant,vase}){
   frame(718.4,562,157,49,66,-PI/2,'dunes')
   frame(718.4,621,157,49,66,-PI/2,'hills')
   frame(504,32,158,52,79,0,'hills')
+  frame(564,417.6,154,54,71,PI,'hills')
+  frame(631,417.6,154,54,71,PI,'dunes')
+  tube([[1042,38,92],[1042,38,114],[1042,41,120],[1042,53,120],[1042,58,113]],1.25,'brass')
+  cyl(1042,58,111,1.72,4,'metal')
+  // Spreading stems, paired eucalyptus leaves and small ivory blossoms.
+  for(let i=0;i<11;i++){
+    const a=2.4*i,r=12+8*sin(i*3.6),height=29+9*cos(i*2.7)
+    const at=t=>[983+cos(a)*(2+r*t*t),401+sin(a)*(2+r*t*t),96+height*t]
+    tube([at(0),at(.36),at(.75),at(1)],.168,'olive')
+    for(let j=1;j<=6;j++){
+      const [x,z,y]=at(.16+.12*j)
+      const b=a+(j%2?1:-1)*1.3
+      const leaf=new T.PlaneGeometry(1,1,4,6),p=leaf.attributes.position
+      for(let l=0;l<p.count;l++){
+        const t=p.getY(l)+.5,u=p.getX(l)
+        p.setXYZ(l,u*4.4*(.01+sin(t*PI)**.63),t*6.8,sin(t*PI)*.91-u*u*.9)
+      }
+      leaf.computeVertexNormals()
+      add(leaf,j%3?'olive':'foliage',x,z,y,.85+.4*cos(j+i),b,j*.09)
+    }
+    const [x,z,y]=at(1)
+    if(i%3)for(let f=0;f<3;f++){
+      const u=x+cos(2.1*f)*1.34,v=z+sin(2.1*f)*1.34,h=y+.67*f
+      for(let k=0;k<6;k++){
+        const b=k*PI/3
+        add(new T.SphereGeometry(1,6,4).scale(.57,.24,1.08),'ivory',u+sin(b)*.98,v+cos(b)*.98,h,-.51,b)
+      }
+      cyl(u,v,h,.48,.56,'ochre')
+    }
+  }
   // Tableware and utensils on the dining table.
   for(let i=0;i<4;i++){
     const a=i*PI/2,x=983+cos(a)*36,z=401+sin(a)*36
@@ -97,13 +135,13 @@ export function fittings({add,box,cyl,plant,vase}){
   for(const y of [122,155])box(1035,95,y,2,3,23,'steel',.8)
   // Office and bedroom accessories.
   for(const [x,z,side] of [[237,63,1],[594,733,-1]]){
-    cup(x+9,z,76,'ceramic')
+    cup(x+9,z+side*7,76,'ceramic')
     add(new T.SphereGeometry(1,18,10).scale(3.6,1.75,5.7),'metal',x-24,z+side*13,77.4)
-    cyl(x+13,z-side*16,76,3.8,10,'sageGlaze')
-    for(let i=0;i<6;i++)cyl(x+13+cos(i)*2,z-side*16+sin(i)*2,79,.43,14+i*.7,i%2?'oak':'metal',.38,0,.08*cos(i))
+    cyl(x+13,z-side*16,side<0?90:76,3.8,10,'sageGlaze')
+    for(let i=0;i<6;i++)cyl(x+13+cos(i)*2,z-side*16+sin(i)*2,side<0?93:79,.43,14+i*.7,i%2?'oak':'metal',.38,0,.08*cos(i))
   }
   plant(143,48,76,9,38)
-  plant(498,755,76,7,32)
+  plant(498,755,90,7,32)
   box(34,184,139,21,79,3.1,'oak',.5)
   plant(45,236,142,8,47)
   for(let i=0;i<6;i++)box(36,189+i*4.6,142,16,4,19+(i%3)*3,['sage','clay','walnut'][i%3])
@@ -111,6 +149,15 @@ export function fittings({add,box,cyl,plant,vase}){
   for(const [x,z] of [[361,260],[1219,344],[786,259],[349,229]]){
     box(x-1,z,100,2,8,8,'cream',.46)
     box(x-1.16,z+1,101,2.32,6,6,'ivory',.36)
+  }
+  // Oak sill above a desk. A small reader's lamp has a pivoting brass shade.
+  for(const [x,z,sign] of [[228,50,1],[591,750,-1]]){
+    const base=sign<0?90:76
+    cyl(x,z,base,8,.95,'metal')
+    cyl(x,z,base+.8,1,109-base,'brass')
+    tube([[x,z,109],[x,z+sign*3,113],[x-11,z+sign*8,113],[x-13,z+sign*9,110]],.82,'brass')
+    cyl(x-13,z+sign*9,102,3,8.5,'metal',7.9)
+    cyl(x-13,z+sign*9,101.9,7.3,.16,'led')
   }
   // Travertine bathroom, shower hardware and an inset basin.
   box(565,30,.5,2.4,264.5,264,'tile')

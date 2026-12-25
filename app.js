@@ -1,19 +1,21 @@
+import {duration,story} from './film/story.js'
+import {film} from './film/player.js'
 import {gardenView, gardenWorkspace} from './garden/viewer.js'
 import {manual} from './manual.js'
 import {walk,walkPanel,walkControls} from './walk.js'
 import {assembly} from './assembly.js'
 import {cad} from './cad.js'
-import {createIcons,BookOpen,Wrench,ShoppingCart,Trees,Tags,CircleCheck,Play,Pause,SkipBack,SkipForward,List,LayoutDashboard,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Images,Zap,Lightbulb,Droplets,Wind,RotateCcw,Move3d,SquareDashed,FileSpreadsheet,Printer,Check,Info,Grid2x2,ClipboardList,PackageOpen,Ruler,Waypoints,Calculator,PanelTop,Fullscreen,Eye,Image} from 'lucide'
+import {createIcons,Mouse,ArrowDown,BookOpen,Wrench,ShoppingCart,Trees,Tags,CircleCheck,Play,Pause,SkipBack,SkipForward,List,LayoutDashboard,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Images,Zap,Lightbulb,Droplets,Wind,RotateCcw,Move3d,SquareDashed,FileSpreadsheet,Printer,Check,Info,Grid2x2,ClipboardList,PackageOpen,Ruler,Waypoints,Calculator,PanelTop,Fullscreen,Eye,Image} from 'lucide'
 import {rooms,fmt,total,openings,voids,grossWall,panelRate,roofArea} from './geometry.js'
 import {plan,T,P,R} from './drawing.js'
 import {section,facades,panel,network,networks} from './technical.js'
 import {display,glb} from './model.js'
 import {phases,refs,costs} from './data.js'
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)], main=$('main'), dialog=$('dialog')
-const icons={BookOpen,Wrench,ShoppingCart,Trees,Tags,CircleCheck,Play,Pause,SkipBack,SkipForward,List,LayoutDashboard,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Images,Zap,Lightbulb,Droplets,Wind,RotateCcw,Move3d,SquareDashed,FileSpreadsheet,Printer,Check,Info,Grid2x2,ClipboardList,PackageOpen,Ruler,Waypoints,Calculator,PanelTop,Fullscreen,Eye,Image}
+const icons={Mouse,ArrowDown,BookOpen,Wrench,ShoppingCart,Trees,Tags,CircleCheck,Play,Pause,SkipBack,SkipForward,List,LayoutDashboard,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Images,Zap,Lightbulb,Droplets,Wind,RotateCcw,Move3d,SquareDashed,FileSpreadsheet,Printer,Check,Info,Grid2x2,ClipboardList,PackageOpen,Ruler,Waypoints,Calculator,PanelTop,Fullscreen,Eye,Image}
 function icon(name){return '<i data-lucide="'+name+'"></i>'}
 function paint(){createIcons({icons,attrs:{width:19,height:19,'stroke-width':1.75}})}
-const nav=['Архитектура','Инженерия','Конструкции','Этапы работ','Смета','Сборка','Инструкция'], views=[['План','panels-top-left'],['3D-модель','box'],['Разрез','panel-top'],['Фасады','house'],['Прогулка','footprints'],['Участок','trees']], tools=[['Стена','layers'],['Разрез','panel-top'],['Проёмы','grid-2x2']]
+const nav=['Архитектура','Инженерия','Конструкции','Этапы работ','Смета','Сборка в 3D','Справочник'], views=[['План','panels-top-left'],['3D-модель','box'],['Разрез','panel-top'],['Фасады','house'],['Прогулка','footprints'],['Участок','trees']], tools=[['Стена','layers'],['Разрез','panel-top'],['Проёмы','grid-2x2']]
 const pageRoutes=['','engineering','structure','stages','cost','assembly','manual']
 const viewRoutes=['','3d','section','facades','walk','garden']
 function route(){
@@ -23,7 +25,7 @@ function route(){
  const tabs=page===1?networks:page===2?tools:views
  return [page,page<3&&tabs[mode]?mode:0]
 }
-let [page,mode]=route()
+let [page,mode]=route(),projectView=[0,0]
 let measuring=false,points=[];let sel=-1,zoom=1,tx=0,ty=0,viewer,full=false,photo=0,viewBox='',drawing='',drag=null
 const walking=()=>page===0&&mode===4
 const onPlot=()=>page===0&&mode===5
@@ -40,16 +42,23 @@ const head=(k,t)=>'<div class="kicker">'+k+'</div><h2>'+t+'</h2>'
 const list=()=>rooms.map(({i,area,name})=>'<button class="row '+(sel==i?'chosen':'')+'" data-room="'+i+'">'+icon(roomI[i])+'<span>'+name+'</span><b>'+fmt(area)+' м²</b>'+icon('chevron-right')+'</button>').join('')
 const housePhotos=['03-garden.png','interior.jpg']
 const gardenLink='<a class="garden-link" href="#garden">'+icon('house')+'Участок в 3D · 20 соток'+icon('chevron-right')+'</a>'
+const filmLength=Math.floor(duration/60)+':'+String(duration%60).padStart(2,'0')
+function filmLink(step=1,title='Сборка дома в 3D'){
+ const meta=step===1?filmLength:'Этап '+step
+ return '<a class="film-link" href="#assembly/'+step+'">'+icon('play')+'<span>'+title+'</span><small>'+meta+'</small>'+icon('chevron-right')+'</a>'
+}
+const phaseSteps=[0,0,0,1,6,11,5,21]
+const stepLink=step=>step?filmLink(step,story[step-1].title+' в 3D'):''
 function sidebar(){
  if(walking())return walkPanel(eyeHeight,roomI,icon)+gardenLink
  if(page==1){let [title,ic,legend,a,b]=networks[mode]
- return head('Инженерия',title)+'<div class="legend">'+legend.map(([c,t])=>'<div><i style="background:'+c+'"></i>'+t+'</div>').join('')+'</div>'+(mode===0?btn('power','calculator','Проверить мощность','','power'):'')+'<p>'+a+'</p><h3>До монтажа</h3><p>'+b+'</p>'+info('Точки и связи условные. Для монтажа нужны рабочие схемы, расчёты и привязка к участку.')}
- if(page==2&&mode==0)return head('Конструкции','Наружная стена')+'<p>Для планировки заложено 300 мм от фасада до внутренней отделки. СИП толщиной 174 мм занимает центральную часть стены.</p><h3>Как собрать узел</h3><p>Снаружи предусмотреть защиту от ветра и осадков, непрерывную вентиляцию за доской и отливы. Изнутри оставить полость для сетей и обшивку по испытанной системе.</p><h3>Что проверить</h3><p>Уточнить состав слоёв по теплотехнике, влажностному режиму и пожарным требованиям. Стыки, соединительный брус, герметизацию и крепёж брать из расчёта и альбома производителя.</p>'+info('Мембраны и крепления условно скрыты. Толщины слоёв даны для оценки габарита.')
- if((!page&&mode==2)||(page==2&&mode==1))return head('Восток — запад','Поперечный разрез')+'<p>Сечение через кабинет, холл и спальню. Цель по чистой высоте — 2,70 м. Ноль на схеме соответствует чистому полу.</p><h3>Крыша</h3><p>Два ската по 26°, свесы по 400 мм. Отдельные фермы на пролёт 8 м позволяют оставить внутренние перегородки ненесущими. Чердак холодный, утепление по перекрытию.</p><h3>Основание</h3><p>Для сравнения затрат принята утеплённая плита. Проверить по геологии, грунтовым водам, рельефу и нагрузкам. Заложить гильзы до бетонирования.</p>'+info('Фермы, толщина плиты и опорные узлы показаны условно. Их рассчитывает конструктор под снег, ветер и грунт участка.')
- if((mode===3&&!page)||page===2)return head('Наружные стены','Ведомость проёмов')+'<p>Размеры по ширине и высоте, мм. Отметка низа от чистого пола.</p><table><thead><tr><th>Фасад</th><th>Проём</th><th>Низ</th></tr></thead><tbody>'+openings.map(o=>'<tr><td>'+o.face+'</td><td>'+o.w*10+' × '+o.h*10+'</td><td>'+o.s*10+'</td></tr>').join('')+'</tbody></table><h3>Окна в пол</h3><p>На западе — дверь на настил и два фиксированных поля, на юге — глухое остекление. Для экономии можно сузить южное окно с 3,2 до 2,4 м. Это уберёт 1,88 м² остекления.</p>'+info('Заказывать только после обмера. Рассчитать простенки, перемычки, стекло, примыкания и защиту от перегрева.')
+ return head('Инженерия',title)+(mode===2?stepLink(5):'')+'<div class="legend">'+legend.map(([c,t])=>'<div><i style="background:'+c+'"></i>'+t+'</div>').join('')+'</div>'+(mode===0?btn('power','calculator','Проверить мощность','','power'):'')+'<p>'+a+'</p><h3>До монтажа</h3><p>'+b+'</p>'+info('Точки и связи условные. Для монтажа нужны рабочие схемы, расчёты и привязка к участку.')}
+ if(page==2&&mode==0)return head('Конструкции','Наружная стена')+stepLink(8)+'<p>Для планировки заложено 300 мм от фасада до внутренней отделки. СИП толщиной 174 мм занимает центральную часть стены.</p><h3>Как собрать узел</h3><p>Снаружи предусмотреть защиту от ветра и осадков, непрерывную вентиляцию за доской и отливы. Изнутри оставить полость для сетей и обшивку по испытанной системе.</p><h3>Что проверить</h3><p>Уточнить состав слоёв по теплотехнике, влажностному режиму и пожарным требованиям. Стыки, соединительный брус, герметизацию и крепёж брать из расчёта и альбома производителя.</p>'+info('Мембраны и крепления условно скрыты. Толщины слоёв даны для оценки габарита.')
+ if((!page&&mode==2)||(page==2&&mode==1))return head('Восток — запад','Поперечный разрез')+stepLink(11)+'<p>Сечение через кабинет, холл и спальню. Цель по чистой высоте — 2,70 м. Ноль на схеме соответствует чистому полу.</p><h3>Крыша</h3><p>Два ската по 26°, свесы по 400 мм. Отдельные фермы на пролёт 8 м позволяют оставить внутренние перегородки ненесущими. Чердак холодный, утепление по перекрытию.</p><h3>Основание</h3><p>Для сравнения затрат принята утеплённая плита. Проверить по геологии, грунтовым водам, рельефу и нагрузкам. Заложить гильзы до бетонирования.</p>'+info('Фермы, толщина плиты и опорные узлы показаны условно. Их рассчитывает конструктор под снег, ветер и грунт участка.')
+ if((mode===3&&!page)||page===2)return head('Наружные стены','Ведомость проёмов')+stepLink(9)+'<p>Размеры по ширине и высоте, мм. Отметка низа от чистого пола.</p><table><thead><tr><th>Фасад</th><th>Проём</th><th>Низ</th></tr></thead><tbody>'+openings.map(o=>'<tr><td>'+o.face+'</td><td>'+o.w*10+' × '+o.h*10+'</td><td>'+o.s*10+'</td></tr>').join('')+'</tbody></table><h3>Окна в пол</h3><p>На западе — дверь на настил и два фиксированных поля, на юге — глухое остекление. Для экономии можно сузить южное окно с 3,2 до 2,4 м. Это уберёт 1,88 м² остекления.</p>'+info('Заказывать только после обмера. Рассчитать простенки, перемычки, стекло, примыкания и защиту от перегрева.')
  if(sel>=0){let r=rooms[sel]
  return btn('back','chevron-left','Все помещения','','back')+head('Помещение',r.name)+'<div class="big">'+fmt(r.area,2)+' м²</div><h3>'+r.size+'</h3><p>'+r.desc+'</p><div class="break"></div><h3>Инженерия дома</h3>'+networks.map(([n,i],j)=>btn('net'+j,i,n+icon('chevron-right'),'','link')).join('')}
- return '<button class="photo" data-act="photo" aria-label="Посмотреть визуализации"><img alt="Западный фасад дома и терраса" src="'+housePhotos[0]+'"><span>'+icon('images')+' 2</span></button>'+gardenLink+'<div class="titleline"><h2>СИП-дом</h2><span class="country">Беларусь</span></div><div class="facts"><div><strong>100 м²</strong>По контуру</div><div><strong>12,5 × 8 м</strong>Габариты</div><div><strong>1</strong>Этаж</div></div><div class="break"></div><div class="titleline"><h3>Помещения</h3><b class="muted">8</b></div><div class="roomlist">'+list()+'</div><div class="sum"><span>Внутри стен</span><strong>'+fmt(total)+' м²</strong></div>'+(mode===1?info('Вращайте мышью или пальцем. В «Слоях» можно включить крышу и полную высоту стен.'):info('Предварительный проект. Размеры в мм. Нажмите на комнату, чтобы увидеть детали.'))}
+ return '<button class="photo" data-act="photo" aria-label="Посмотреть визуализации"><img alt="Западный фасад дома и терраса" src="'+housePhotos[0]+'"><span>'+icon('images')+' 2</span></button>'+filmLink()+gardenLink+'<div class="titleline"><h2>СИП-дом</h2><span class="country">Беларусь</span></div><div class="facts"><div><strong>100 м²</strong>По контуру</div><div><strong>12,5 × 8 м</strong>Габариты</div><div><strong>1</strong>Этаж</div></div><div class="break"></div><div class="titleline"><h3>Помещения</h3><b class="muted">8</b></div><div class="roomlist">'+list()+'</div><div class="sum"><span>Внутри стен</span><strong>'+fmt(total)+' м²</strong></div>'+(mode===1?info('Вращайте мышью или пальцем. В «Слоях» можно включить крышу и полную высоту стен.'):info('Предварительный проект. Размеры в мм. Нажмите на комнату, чтобы увидеть детали.'))}
 function layers(){
 let keys=page==1?['furn','dims']:mode==1?['roof','cut','furn']:['furn','names','dims'],labels={roof:'Кровля',cut:'Срез стен',furn:'Мебель',names:'Подписи',dims:'Размеры'}
 return btn('layers','layers','<span>Слои</span>'+icon('chevron-down'),'Настроить слои','pill')+'<div class="popover" hidden>'+keys.map(k=>'<label><input type="checkbox" data-key="'+k+'" '+(options[k]?'checked':'')+(k=='cut'&&options.roof?' disabled':'')+'>'+labels[k]+'</label>').join('')+'</div>'}
@@ -69,6 +78,7 @@ function redraw(){
  if(walking()){
    try{
      viewer=walk(el,eyeHeight,h=>{eyeHeight=h;save('eyeHeight',h)})
+     if(location.hash==='#walk/living')viewer.visit(0)
      if(location.hash==='#walk/terrace')viewer.visit(8)
      if(location.hash==='#walk/garden')viewer.visit(15)
    }
@@ -88,11 +98,14 @@ function reset(){zoom=1;tx=ty=0;viewer?.home?.();move()}
 function render(){
  measuring=false;points=[];$('#toast').textContent='';
  viewer?.dispose();viewer=null;zoom=1;tx=ty=0
- $('nav').innerHTML=[0,5,6,1,2,3,4].map(i=>btn('p'+i,'',nav[i],'',page==i?'current':'')).join('')
+ $('nav').innerHTML=[0,5,6,1,2,3,4].map(i=>btn('p'+i,i===5?'play':'',nav[i],'',page==i?'current':'')).join('')
  $('#export').innerHTML=icon('download')+'<span>Экспорт</span>'
  $('#export').ariaLabel='Экспорт'
  if(page===6){viewer=manual(main,{paint,dialog,modal,read,save,download});paint();return}
- if(page===5){viewer=assembly(main,{paint,dialog,modal});paint();return}
+ if(page===5){
+  const show=location.hash.startsWith('#assembly/layers')?assembly:film
+  viewer=show(main,{paint,dialog,modal,download});paint();return
+ }
  main.className=page>=3?'reading':full?'full':''
  main.innerHTML=page==3?stages():page==4?estimate():workspace()
  if(onPlot())viewer=gardenView(main)
@@ -100,7 +113,7 @@ function render(){
  paint()}
 function select(i){sel=i;$$('.room').forEach(e=>e.classList.toggle('chosen',+e.dataset.room===sel));$('aside').innerHTML=sidebar();$('aside').scrollTop=0;paint()
  if(innerWidth<=820&&i!==-1)$('aside').scrollIntoView({behavior:'smooth'})}
-function stages(){return '<article>'+head('Порядок строительства','Этапы работ')+'<p>Отмечайте этап после проверки результата. Прогресс хранится в этом браузере. Для свайного варианта откройте <a href="#assembly">инструкцию по сборке</a>. Это маршрут для заказчика, монтаж ведётся по рабочей документации.</p><div class="progress"></div>'+phases.map(([title,who,a,b,c],i)=>'<details '+(i===phases.findIndex((_,k)=>!done[k])||(!i&&!done.length)?'open':'')+'><summary><span class="num">'+(done[i]?icon('check'):'0'+(i+1))+'</span>'+title+icon('chevron-down')+'</summary><div class="body"><b>'+who+'</b><p>'+a+'</p><p>'+b+'</p><div class="control"><b>Перед переходом дальше</b><p>'+c+'</p></div><label><input type="checkbox" data-done="'+i+'" '+(done[i]?'checked':'')+'>Этап проверен</label></div></details>').join('')+'<h3>Для сверки с проектировщиком</h3><p>'+refs+'</p><p>Уточнить действующие редакции и местные условия. Материалы SIPA приведены как рекомендации по технологии.</p></article>'}
+function stages(){return '<article>'+head('Порядок строительства','Этапы работ')+'<p>Отмечайте этап после проверки результата. Прогресс хранится в этом браузере. В 3D показан вариант на сваях. Монтаж ведётся по рабочей документации.</p>'+filmLink()+'<div class="progress"></div>'+phases.map(([title,who,a,b,c],i)=>'<details '+(i===phases.findIndex((_,k)=>!done[k])||(!i&&!done.length)?'open':'')+'><summary><span class="num">'+(done[i]?icon('check'):'0'+(i+1))+'</span>'+title+icon('chevron-down')+'</summary><div class="body"><b>'+who+'</b><p>'+a+'</p><p>'+b+'</p>'+stepLink(phaseSteps[i])+'<div class="control"><b>Перед переходом дальше</b><p>'+c+'</p></div><label><input type="checkbox" data-done="'+i+'" '+(done[i]?'checked':'')+'>Этап проверен</label></div></details>').join('')+'<h3>Для сверки с проектировщиком</h3><p>'+refs+'</p><p>Уточнить действующие редакции и местные условия. Материалы SIPA приведены как рекомендации по технологии.</p></article>'}
 function progress(){let n=done.filter(Boolean).length;$('.progress').innerHTML='<b>Проверено '+n+' из 8</b><div><i style="width:'+n*12.5+'%"></i></div>'}
 const inp=i=>'<input type="number" step="any" min="0" max="'+(i==11?100:10000000)+'" value="'+price[i]+'" data-price="'+i+'" aria-label="'+(costs[i]?.[0]||'Резерв')+'">'
 let pilePrice=read('pileQuote',['','',''])
@@ -132,6 +145,7 @@ function goto(p,m=0,fromHistory=false){
  if(!fromHistory&&location.hash!==hash){
    try{history.pushState(null,'',hash||location.href.split('#')[0])}catch{}
  }
+ if(p===5&&page!==5)projectView=[page,mode]
  page=p;mode=m;sel=-1;full=false;render()
  if(page===3)progress()
  window.scrollTo(0,0)
@@ -152,6 +166,7 @@ document.addEventListener('click',async e=>{
  if(a==='entrance')viewer?.visit?.()
  if(a.startsWith('net'))goto(1,+a[3])
  if(a=='home')goto(0)
+ if(a==='leaveFilm')goto(...projectView)
  if(a=='back')select(-1)
  if(a=='measure')toggleMeasure();if(a=='plus'||a=='minus')scale(a=='plus'?1.25:.8)
  if(a=='reset')reset()
@@ -161,7 +176,7 @@ document.addEventListener('click',async e=>{
  if(a=='other'){photo=1-photo;showPhoto()}
  if(a=='close')dialog.close()
  if(a=='export'&&page===6){viewer.menu();return}
- if(a=='export')modal('<h2>Экспорт проекта</h2>'+btn('svg','ruler',page<3&&!viewer?'Текущий чертёж · SVG':'План этажа · SVG','','link')+btn('dxf','square-dashed','План в миллиметрах · DXF','','link')+(page===5&&viewer?.exportGLB?btn('stepGLB','box','Текущий шаг на сваях · GLB','','link'):'')+btn('glb','box','Модель на плите · GLB','','link')+btn('csv','file-spreadsheet','Смета · CSV','','link')+btn('print','printer',''+(page===5?'Все шаги сборки / PDF':'Печать раздела / PDF')+'','','link')+'<p>Для обсуждения с проектировщиком. Все размеры нужно проверить до строительства.</p>')
+ if(a=='export')modal('<h2>Экспорт проекта</h2>'+btn('svg','ruler',page<3&&!viewer?'Текущий чертёж · SVG':'План этажа · SVG','','link')+btn('dxf','square-dashed','План в миллиметрах · DXF','','link')+(page===5&&viewer?.exportGLB?btn('stepGLB','box','Текущий шаг на сваях · GLB','','link'):'')+btn('glb','box','Модель на плите · GLB','','link')+'<a class="link" href="B100-E1.pdf" download="Бор-100-Э1.pdf">'+icon('file-text')+'Чертежи Э1 на сваях · PDF</a><a class="link" href="B100-E1.zip" download="Бор-100-Э1.zip">'+icon('package-open')+'Домокомплект Э1 · ZIP</a>'+btn('csv','file-spreadsheet','Смета · CSV','','link')+btn('print','printer',''+(page===5?'Все шаги сборки / PDF':'Печать раздела / PDF')+'','','link')+'<p>Для обсуждения с проектировщиком. Все размеры нужно проверить до строительства.</p>')
  if(a=='dxf')download('план.dxf',cad(),'application/dxf');if(a=='svg'){let active=page<3&&!viewer&&!!$('.sheet');let src=svgstr(active?$('.sheet').innerHTML:plan(),active?viewBox:'-127 -125 1470 1014');download((active?(page==1?networks:page==2?tools:views)[mode][0]:'План')+'.svg',src.replaceAll('&nbsp;','&#160;'),'image/svg+xml')}
  if(a=='stepGLB'){try{let step=viewer.step();download('сборка-'+step+'.glb',await viewer.exportGLB(),'model/gltf-binary')}catch(err){modal('<p>Не удалось сохранить модель этого шага.</p>');console.error(err)}}
  if(a=='glb'){try{download('дом.glb',await glb(),'model/gltf-binary')}catch(err){modal('<p>Не удалось создать файл модели. Попробуйте открыть проект в Chrome.</p>');console.error(err)}}

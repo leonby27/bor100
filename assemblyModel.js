@@ -1,3 +1,4 @@
+import {floors,spans,ports,pileY} from './kit/layout.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {walls} from './geometry.js'
@@ -29,11 +30,12 @@ export const targets=[
  [[1.8,2.94,1.5],[-3.4,2.86,3.68]],
  [[-1.88,1.56,3.99],[6.26,1.9,3.04]]
 ]
-export function makeAssembly(){
+export function makeAssembly({film=false}={}){
  const root=new T.Group(),levels=steps.map(([_,name])=>{let g=new T.Group();g.name=name;root.add(g);return g}),temp=[]
  const cache=new Map()
  const material=c=>{if(!cache.has(c))cache.set(c,new T.MeshStandardMaterial({color:c,roughness:.79,metalness:[iron,steel,roof].includes(c)?.22:.02}));return cache.get(c)}
  const cube=new T.BoxGeometry(),cylinder=new T.CylinderGeometry(1,1,1,24)
+ const pads=[], featured={}
  let group
  function part(id,offset=[0,1.1,0],turn=false){
    group=new T.Group();group.userData={offset,turn};levels[id].add(group);return group
@@ -49,7 +51,7 @@ export function makeAssembly(){
   let a=v(...p),b=v(...q),dir=b.clone().sub(a),center=a.lerp(b,.5)
   let m=box(...center.toArray(),w,dir.length(),d,c);m.quaternion.setFromUnitVectors(v(0,1,0),dir.normalize());return m
  }
- const xs=Array.from({length:6},(_,i)=>-6.1+i*2.44),zs=[-3.85,-3.85/3,3.85/3,3.85]
+ const xs=Array.from({length:6},(_,i)=>-6.1+i*2.44),zs=film?pileY.map(z=>(z-4000)/1000):[-3.85,-3.85/3,3.85/3,3.85]
  // A swept steel helix, with thickness on its outside and inside rims.
  const vert=[],idx=[]
  for(let i=0;i<=52;i++){
@@ -65,20 +67,58 @@ export function makeAssembly(){
   cyl(0,-.555,0,.082,.011,iron)
   shape(startGeo,iron,0,-2.99,0);shape(screw,steel,0,0,0)
   part(1,[0,1,0]);cyl(x,-.64,z,.126,.21,iron)
-  box(x,-.54,z,.38,.04,.38,steel);box(x,-.512,z,.34,.016,.34,iron)
-  for(let a of [-1,1])for(let b of [-1,1])cyl(x+.145*a,-.507,z+.145*b,.021,.027,gray)
+  box(x,-.54,z,.38,.04,.38,steel)
+  if(!film)for(let a of [-1,1])for(let b of [-1,1])cyl(x+.145*a,-.507,z+.145*b,.021,.027,gray)
+  if(film){
+    for(let n=0;n<2;n++){
+      pads.push(part(2,[0,.28,0]))
+      box(x,-.516+.008*n,z,.244,.008,.244,n?0x353639:0x555452)
+    }
+  }else box(x,-.512,z,.34,.016,.34,iron)
  }
  for(let z of zs){
-  part(2)
-  box(0,-.372,z,12.41,.264,.216,pine)
-  for(let x of xs)for(let d of [-1,1])box(x,-.423,z+d*.115,.14,.164,.015,steel)
+  const girder=part(2)
+  if(z===3.85)featured.girder=girder
+  box(0,film?-.364:-.372,z,12.41,film?.28:.264,.216,pine)
+  for(let x of xs)for(let d of [-1,1])box(x,film?-.422:-.423,z+d*.115,.14,.164,.015,steel)
  }
  for(let i of [0,5,1,2,3,4]){
    let x=xs[i];part(2)
-   for(let j=1;j<zs.length;j++)box(x,-.372,(zs[j-1]+zs[j])/2,.21,.264,zs[j]-zs[j-1]-.216,0xd19a61)
+   for(let j=1;j<zs.length;j++)box(x,film?-.364:-.372,(zs[j-1]+zs[j])/2,.21,film?.28:.264,zs[j]-zs[j-1]-.216,0xd19a61)
  }
  // Three rows of floor cassettes on longitudinal supports.
- for(let i=0;i<10;i++){
+ if(film){
+  for(let i=0;i<10;i++){
+   for(const p of floors.filter(f=>f.i===i)){
+    part(3,[0,1.05,0]).userData.id=p.id
+    const x=(p.x+p.w/2-6250)/1000,z=(p.y+p.h/2-4000)/1000,w=p.w/1000,d=p.h/1000
+    function board(y,h,c,sx,sz){
+     if(!p.port)return box(x,y,z,sx,h,sz,c)
+     const outline=new T.Shape()
+     outline.moveTo(-sx/2,-sz/2);outline.lineTo(-sx/2,sz/2);outline.lineTo(sx/2,sz/2);outline.lineTo(sx/2,-sz/2);outline.closePath()
+     const hole=new T.Path()
+     hole.absarc((p.port.x-6250)/1000-x,z-(p.port.y-4000)/1000,p.port.sleeve/2000,0,Math.PI*2,false)
+     outline.holes.push(hole)
+     shape(new T.ExtrudeGeometry(outline,{depth:h,bevelEnabled:false,curveSegments:32}),c,x,y-h/2,z).rotation.x=-Math.PI/2
+    }
+    board(-.112,.2,foam,w-.11,d-.11)
+    for(const y of [-.006,-.218])board(y,.012,osb,w-.003,d-.003)
+    for(const sign of [-1,1]){
+     box(x+sign*(w-.055)/2,-.112,z,.055,.2,d-.11,end)
+     box(x,-.112,z+sign*(d-.055)/2,w,.2,.055,end)
+    }
+   }
+  }
+  for(const p of ports){
+   const x=(p.x-6250)/1000,z=(p.y-4000)/1000,r=p.d/2000
+   part(4,[0,-.73,0]).userData.id=p.id
+   cyl(x,-.32,z,r,1.16,p.id==='В1'?blue:steel)
+   cyl(x,-.116,z,p.sleeve/2000,.23,iron)
+   cyl(x,.261,z,r*.84,.003,iron)
+   box(x,.002,z,p.boot/1000,.004,p.boot/1000,iron)
+   cyl(x,.015,z,r+.004,.03,iron)
+  }
+ }else for(let i=0;i<10;i++){
   part(3,[0,1.05,0])
   for(let j=0;j<3;j++){
    let x=-5.58+i*1.24,min=j?zs[j]:-3.95,max=j===2?3.95:zs[j+1],d=max-min,z=(min+max)/2
@@ -89,7 +129,7 @@ export function makeAssembly(){
    if(j!==1)box(x,-.12,(j?1:-1)*3.922,1.23,.19,.052,end)
   }
  }
- for(let [x,z,r,c] of [[2.81,-2.85,.069,blue],[.63,-2.57,.097,steel]]){
+ if(!film)for(let [x,z,r,c] of [[2.81,-2.85,.069,blue],[.63,-2.57,.097,steel]]){
    part(4,[0,.57,0]);cyl(x,-.48,z,r+.046,1.06,iron);cyl(x,-.45,z,r,1.75,c);cyl(x,.42,z,r*1.11,.07,c);cyl(x,.46,z,r*.8,.012,iron);cyl(x,.021,z,r+.12,.042,gray)
  }
  function strip(axis,center,a,b,base,h,w,c){
@@ -99,14 +139,31 @@ export function makeAssembly(){
  const sides=[-3.85,3.85,-6.1,6.1]
  for(let j=0;j<4;j++){
   const [axis,start,at,last,t,holes]=walls[j],center=sides[j]
-  let a=axis==='x'?6:24,b=axis==='x'?1244:776
+  let a=axis==='x'?(film?6.3:6):(film?23.7:24),b=axis==='x'?(film?1243.7:1244):(film?776.3:776)
   const bar=(from,to,y,h,w,c)=>strip(axis,center,from,to,y,h,w,c)
   part(5,[0,.8,0])
   let first=a
-  for(let [x,len] of [...holes.filter(o=>!o[2]),[b,0]]){bar(first,x,0,.07,.155,pine);first=x+len}
-  part(9,[0,.74,0]);bar(a,b,2.72,.08,.19,pine)
+  for(let [x,len] of [...holes.filter(o=>!o[2]),[b,0]]){bar(first,x,0,.07,film?.15:.155,pine);first=x+len}
+  part(9,[0,.74,0]);bar(a,b,2.72,.08,film?.15:.19,pine)
   function panel(id,from,to,bot,top){
    if(top<=bot||to<=from)return
+   if(film){
+    const set=spans.find(s=>s.side===j&&s.left===Math.round(from*10)&&s.right===Math.round(to*10))
+    if(!set)throw Error('Нет раскладки '+j+': '+from+'…'+to)
+    for(const [i,p] of set.panels.entries()){
+     if(p.id==='С06'||p.id==='С07')continue
+     const m=part(id,[0,1.66,0]);m.userData.id=p.id
+     const l=p.x/10,r=(p.x+p.w)/10
+     bar(l+4.8,r-4.8,bot,top-bot,.15,foam)
+     for(const d of [-1,1]){
+      const skin=bar(l+.25,r-.25,0,p.h/1000,.012,i%2?0xd4ad79:0xe0b989)
+      skin.position[axis==='x'?'z':'x']+=d*.081
+     }
+     bar(l,l+4.8,bot,top-bot,.15,end)
+     bar(r-4.8,r,bot,top-bot,.15,end)
+    }
+    return
+   }
    part(id,[0,1.66,0])
    const count=Math.ceil((to-from)/124)
    for(let i=0;i<count;i++){
@@ -121,18 +178,23 @@ export function makeAssembly(){
    }
   }
   let stage=j===0||j===2?7:8
-  if(j===1){panel(6,a,111,.07,2.72);a=111}
-  if(j===2){panel(6,652,b,.07,2.72);b=652}
+  if(j===1){a=film?6.3:6;panel(6,a,film?128:111,.07,2.72);a=film?128:111}
+  if(j===2&&!film){panel(6,652,b,.07,2.72);b=652}
   for(let [x,l,s,h,type] of [...holes,[b,0]]){
    let edge=x-(l?7:0)
    panel(stage,a,edge,.07,2.72)
    if(!l)break
    let bottom=s*.01,top=(s+h)*.01
-   part(stage)
-   for(let k of [x-7,x+l])bar(k,k+7,.07,2.65,.182,end)
-   if(s){panel(stage,x,x+l,.07,bottom-.055);bar(x,x+l,bottom-.055,.055,.18,pine)}
-   part(stage,[0,1.2,0]);bar(x,x+l,top,2.72-top,.182,0xc28344)
-   part(17,axis==='x'?[0,0,j?1.8:-1.8]:[j===2?-1.8:1.8,0,0])
+   const jambs=part(stage)
+   if(film&&type==='patio')featured.jambs=jambs
+   for(let k of [x-7,x+l])bar(k,k+7,.07,film?top-.07:2.65,film?.174:.182,end)
+   if(s){panel(stage,x,x+l,.07,bottom-.055);if(film)part(stage);bar(x,x+l,bottom-.055,.055,.18,pine)}
+   const lintel=part(stage,[0,1.2,0])
+   if(film&&type==='patio')featured.lintel=lintel
+   const seat=film?7:0
+   bar(x-seat,x+l+seat,top,2.72-top,film?.174:.182,0xc28344)
+   const frame=part(17,axis==='x'?[0,0,j?1.8:-1.8]:[j===2?-1.8:1.8,0,0])
+   if(type==='patio')featured.frame=frame
    let door=type&&type!='patio'
    bar(x,x+l,bottom,h*.01,.07,door?0x855536:0x8db3be)
    const n=l>220?3:l>100?2:1
@@ -230,12 +292,12 @@ export function makeAssembly(){
  }
  // The installer works away from the first corner. Show the diagonal supports with the wall, not after the roof.
  const corner=levels[6].children
- corner.splice(1,0,corner.splice(2,1)[0])
+ if(!film)corner.splice(1,0,corner.splice(2,1)[0])
  const course=levels[7].children
  const north=course.filter(p=>!temp.includes(p)&&p.children[0].position.z===-3.85)
  const west=course.filter(p=>!temp.includes(p)&&!north.includes(p))
  const braces=course.filter(p=>temp.includes(p))
- course.splice(0,course.length,...west,braces[0],...north.slice(0,4),braces[1],...north.slice(4))
+ course.splice(0,course.length,...(film?west.reverse():west),braces[0],...north.slice(0,4),braces[1],...north.slice(4))
  const panels=levels[8].children
  const south=panels.filter(p=>!temp.includes(p)&&p.children[0].position.z===3.85)
  const east=panels.filter(p=>!temp.includes(p)&&!south.includes(p))
@@ -265,5 +327,5 @@ export function makeAssembly(){
    piece.userData.initial=piece.position.clone()
  }))
  discard.forEach(g=>g.dispose());cache.forEach(m=>m.dispose())
- return {root,levels,temp}
+ return {root,levels,temp,pads,featured}
 }

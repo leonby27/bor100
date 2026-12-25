@@ -37,15 +37,31 @@ export function printTexture(warm){
 export function roomReflections(scene){
   function mirror(x,z,y,w,h,angle,amount,room){
     const shader={...Reflector.ReflectorShader}
-    shader.fragmentShader=shader.fragmentShader.replace('blendOverlay( base.rgb, color )',`mix(color,base.rgb,${amount})`)
-    const surface=new Reflector(new T.PlaneGeometry(w/100,h/100),{
-      textureWidth:768,textureHeight:480,multisample:0,color:0x101419,shader,clipBias:.001
+    const pane=amount===0
+    if(pane){
+      shader.vertexShader='varying vec3 eye;\n'+shader.vertexShader.replace('void main() {',`void main() {
+        eye=cameraPosition-(modelMatrix*vec4(position,1.)).xyz;
+      `)
+      shader.fragmentShader='varying vec3 eye;\n'+shader.fragmentShader.replace('blendOverlay( base.rgb, color ), 1.0',`
+        base.rgb*vec3(.91,.97,1.)+vec3(.024,.031,.038),
+        .084+.67*pow(1.-abs(normalize(eye).${Math.abs(angle)===Math.PI/2?'x':'z'}),4.)
+      `)
+    }else{
+      shader.fragmentShader=shader.fragmentShader.replace('blendOverlay( base.rgb, color )',`mix(color,base.rgb,${amount})`)
+    }
+    // Leave the central third of the sliding terrace door completely open.
+    const geo=w===300?new T.PlaneGeometry(3,h/100,3):new T.PlaneGeometry(w/100,h/100)
+    if(w===300)geo.setIndex([...geo.index.array.slice(0,6),...geo.index.array.slice(12)])
+    const surface=new Reflector(geo,{
+      textureWidth:pane?448:768,textureHeight:pane?288:480,multisample:0,color:0x101419,shader,clipBias:.001
     })
+    surface.layers.set(1)
+    if(pane)Object.assign(surface.material,{transparent:true,depthWrite:false})
     surface.position.set((x-625)/100,y/100,(z-400)/100)
     surface.rotation.y=angle
     const render=surface.onBeforeRender
     surface.onBeforeRender=function(renderer,scene,camera){
-      if(renderer.getRenderTarget())return
+      if(renderer.getRenderTarget()&&!renderer.getRenderTarget().walkPrimary)return
       render.call(this,renderer,scene,camera)
     }
     scene.add(surface)
@@ -53,7 +69,16 @@ export function roomReflections(scene){
   }
   const mirrors=[
     mirror(777.8,226.5,154.5,80,80,-Math.PI/2,.87,4),
-    mirror(739.4,600.5,104,151,82,Math.PI/2,.064,0)
+    mirror(739.4,600.5,104,151,82,Math.PI/2,.085,0),
+    mirror(988,783.8,117.5,300,235,Math.PI,0,0),
+    mirror(1233.8,544,117.5,320,235,-Math.PI/2,0,0),
+    mirror(210,783.8,160,150,140,Math.PI,0,1),
+    mirror(560,783.8,160,150,140,Math.PI,0,2),
+    mirror(185,16.2,160,150,140,0,0,3),
+    mirror(1100,16.2,167.5,120,125,0,0,0),
+    mirror(667.1,81,102,98,192,Math.PI/2,0,4),
+    mirror(182,55.7,107,61,35,0,.065,3),
+    mirror(549.5,748.8,121,61,35,Math.PI,.065,2)
   ]
   return {
     show(room){for(const m of mirrors)m.surface.visible=m.room===room},

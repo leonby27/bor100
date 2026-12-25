@@ -75,7 +75,7 @@ Hit trace(Vec p,Vec d,float limit=10000,bool any=false){
  }
  return hit;
 }
-const Vec sun=Vec{.64f,.68f,1}.unit();
+const Vec sun=Vec{.49f,.455f,1}.unit();
 const Vec white={1,1,1};
 const Vec lamps[]={{485,225,249},{150,363,250},{430,363,250},{672,363,250},{200,166,245},{666,144,245},{884,162,245},{186,590,245},{552,588,245},{1104,202,245},{820,537,245},{1110,630,245},{983,400,166},{484,38,243},{1166,152,144},{1166,235,144},{765,226,194},{57,492,93},{57,714,93}};
 vector<Vec> light;
@@ -91,7 +91,7 @@ void sample(int idx,Vec& value,int rays,int pass){
    Vec d=n*sqrtf(1-r)+(tangent*cosf(phi)+side*sinf(phi))*sqrtf(r);
    auto hit=trace(p,d);
    if(hit.face<0){
-     if(!pass)sum=sum+(d.y>0?Vec{1.48,1.71,2.1}:Vec{.85,.89,.73});
+     if(!pass)sum=sum+(d.y>0?Vec{1.75,2.15,2.85}:Vec{.85,.89,.73});
    }else{
      auto &f=faces[hit.face];
      if(pass){
@@ -100,20 +100,20 @@ void sample(int idx,Vec& value,int rays,int pass){
      }else{
        // Diffuse fill from multiple later bounces with distance falloff.
        float t=hit.distance;
-       sum=sum+Vec{.29,.257,.225}*(t/(t+53));
+       sum=sum+Vec{.129,.125,.12}*(t/(t+53));
        if(t>3){
          Vec q=p+d*t;
          Vec normal=points[f.a].n*(1-hit.u-hit.v)+points[f.b].n*hit.u+points[f.c].n*hit.v;
          float c=normal.dot(sun);
          if(c>0&&normal.dot(d)<0&&trace(q+normal*.35f,sun,2000,true).face<0)
-           sum=sum+points[f.a].albedo*Vec{2.25,1.83,1.36}*c;
+           sum=sum+points[f.a].albedo*Vec{3.15,2.38,1.58}*c;
        }
      }
    }
  }
  value=sum*(1.f/rays);
  if(pass)return;
- value=value+Vec{.032,.031,.029};
+ value=value+Vec{.019,.018,.018};
  for(auto lamp:lamps){
    Vec l=lamp-p; l.x-=625; l.z-=400;
    float t=l.dot(l);
@@ -121,7 +121,7 @@ void sample(int idx,Vec& value,int rays,int pass){
    float len=sqrtf(t);
    if(trace(p,l.unit(),len,true).face<0){
      float f=max(0.f,1-t/115600);
-     float power=lamp.y<100?1650:lamp.y<150?1800:lamp.y<200?6200:3600;
+     float power=lamp.y<100?2550:lamp.y<150?3050:lamp.y<200?7700:3800;
      if(l.y<0)power*=.09;
      value=value+Vec{1,.806,.595}*(power*f*f*n.dot(l.unit())/(t+3000));
    }
@@ -140,8 +140,8 @@ int main(int argc,char** argv){
  }
  fprintf(stderr,"%d vertices, %d triangles\n",nv,nt);
  tree.resize(1);build(0,0,nt);
- vector<Vec> result(nv);
- for(int pass=0;pass<=1;pass++){
+ vector<Vec> result(nv),total(nv);
+ for(int pass=0;pass<=2;pass++){
    vector<thread> workers;
    atomic<int> cursor=0;
    for(int j=0;j<min(12u,thread::hardware_concurrency());j++)workers.emplace_back([&]{
@@ -157,8 +157,12 @@ int main(int argc,char** argv){
      for(auto j:neighbours[i])s=s+copy[j];
      if(neighbours[i].size())result[i]=copy[i]*.55f+s*(.45f/neighbours[i].size());
    }
-   for(int i=0;i<nv;i++)light[i]=light[i]+result[i]*(pass?.84f:1.f);
+   // Only energy from the previous bounce can scatter into the next.
+   for(int i=0;i<nv;i++){
+     light[i]=result[i]*(pass?.83f:1.f);
+     total[i]=total[i]+light[i];
+   }
    fprintf(stderr,"pass %d done\n",pass);
  }
- for(auto v:light)for(float a:{v.x,v.y,v.z})putchar(min(255,int(153*sqrtf(a))));
+ for(auto v:total)for(float a:{v.x,v.y,v.z})putchar(min(255,int(153*sqrtf(a))));
 }

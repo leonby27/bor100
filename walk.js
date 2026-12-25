@@ -55,6 +55,7 @@ export function walk(container,height,saveHeight) {
   })
   const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance",preserveDrawingBuffer:true})
   const canvas=renderer.domElement, camera=new THREE.PerspectiveCamera(70,1,.025,190)
+  camera.layers.enable(1)
   renderer.toneMapping=THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure=1.03
   const gl=renderer.getContext(),debug=gl.getExtension('WEBGL_debug_renderer_info')

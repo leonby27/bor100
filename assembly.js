@@ -5,7 +5,7 @@ const ico=s=>'<i data-lucide="'+s+'"></i>'
 const control=(cmd,icon,name,caption='',extra='')=>'<button type="button" class="'+extra+'" data-build="'+cmd+'" title="'+name+'" aria-label="'+name+'">'+ico(icon)+(caption?'<span>'+caption+'</span>':'')+'</button>'
 const pad=n=>String(n).padStart(2,'0')
 const options=['Показать общий вид','Разнести слои по высоте']
-const first=()=>Math.min(steps.length-1,Math.max(0,Number(location.hash.match(/^#assembly\/(\d+)/)?.[1]||1)-1))
+const first=()=>Math.min(steps.length-1,Math.max(0,Number(location.hash.match(/^#assembly\/layers\/(\d+)/)?.[1]||1)-1))
 function markup(){
  return '<section class="canvas build-canvas">'+
  '<div class="build-top"><div class="tabs">'+control('whole','box',options[0],'Общий вид','active')+control('explode','layers',options[1],'По слоям')+'</div><div class="b-actions">'+control('tags','tags','Скрыть подписи','Подписи','pill')+control('wide','maximize-2','Развернуть модель','','pill')+'</div></div>'+
@@ -24,7 +24,7 @@ export function assembly(main,{paint,modal,dialog}){
  function renderStep(){
   let [c,title,p,a,b,check,t,u,note]=steps[current]
   let panel=one('.guide')
-  panel.innerHTML='<div class="b-status"><span>Шаг '+pad(current+1)+' из '+steps.length+'</span><span>'+chapters[c]+'</span></div><h2>'+title+'</h2><p class="lead">'+p+'</p><a href="#manual/'+(current+1)+'" class="guide-book">'+ico('book-open')+'Инструкция и материалы</a><button class="joint-launch" data-build="joint">'+ico('box')+'<span><small>Узел крупно</small>'+jointTitle(current)+'</span>'+ico('chevron-right')+'</button><div class="to-do"><div><b>1</b><span>'+a+'</span></div><div><b>2</b><span>'+b+'</span></div></div>'+
+  panel.innerHTML='<div class="b-status"><span>Шаг '+pad(current+1)+' из '+steps.length+'</span><span>'+chapters[c]+'</span></div><h2>'+title+'</h2><p class="lead">'+p+'</p><a href="#assembly/'+(current+1)+'" class="guide-book">'+ico('play')+'Сборка в 3D</a><a href="#manual/'+(current+1)+'" class="guide-book">'+ico('book-open')+'Инструкция и материалы</a><button class="joint-launch" data-build="joint">'+ico('box')+'<span><small>Узел крупно</small>'+jointTitle(current)+'</span>'+ico('chevron-right')+'</button><div class="to-do"><div><b>1</b><span>'+a+'</span></div><div><b>2</b><span>'+b+'</span></div></div>'+
   '<div class="accept"><strong>'+ico('circle-check')+'Что проверить</strong>'+check+'</div><p class="b-note">'+note+'</p>'+
   '<button class="b-help" data-build="info">'+ico('info')+'О модели и безопасности</button>'
   panel.scrollTop=0
@@ -33,7 +33,7 @@ export function assembly(main,{paint,modal,dialog}){
   cmd('prev').disabled=current===0;cmd('next').disabled=current===steps.length-1
   pins.forEach((el,i)=>{el.textContent=i?u:t;el.title='Приблизить · '+el.textContent})
   paint()
-  let target='#assembly/'+(current+1)
+  let target='#assembly/layers/'+(current+1)
   try{if(location.hash!==target)history.replaceState(null,'',target)}catch{}
  }
  function repaint(reset=false){

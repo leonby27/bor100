@@ -12,9 +12,22 @@ for(const name of ['style','assembly','manual']){
  page=page.replace('<link rel="stylesheet" href="'+name+'.css">',()=>'<style>'+css+'</style>')
 }
 let app=read('bundle.js')
+for(const [file,type] of [['B100-E1.pdf','application/pdf'],['B100-E1.zip','application/zip']]){
+ app=app.replaceAll(file,data(file,type))
+}
 for(const file of ['01-site.png','02-west.png','03-garden.png','04-reverse.png','interior.jpg']){
  app=app.replaceAll(file,data(file,file.endsWith('.png')?'image/png':'image/jpeg'))
 }
 page=page.replace('<script src="bundle.js"></script>',()=>'<script>'+app.replaceAll('</script','<\\/script')+'</script>')
 const credits=['Inter','Three','Lucide'].map(k=>read(k+'-LICENSE.txt')).join('\n')
 writeFileSync(new URL('../../Bor-100.html',import.meta.url),page+'<!--'+credits.replaceAll('--','–')+'-->')
+if(process.argv.includes('--assembly')){
+ const entry=page.replace('<body>',`<body><script>if(!location.hash)history.replaceState(null,'','#assembly/1')</script>`)
+  .replace('<title>Бор 100 · Проект СИП-дома</title>','<title>Бор 100 · Сборка в 3D</title>')
+ writeFileSync(new URL('../../Bor-100-Assembly.html',import.meta.url),entry+'<!--'+credits.replaceAll('--','–')+'-->')
+}
+
+if(process.argv.includes('--walk')){
+ const entry=page.replace('<body>',`<body><script>if(!location.hash)history.replaceState(null,'','#walk/living')</script>`)
+ writeFileSync(new URL('../../Bor-100-Walk.html',import.meta.url),entry+'<!--'+credits.replaceAll('--','–')+'-->')
+}
