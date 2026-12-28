@@ -1,0 +1,80 @@
+import {rooms} from './layout.js'
+import {fmt} from '../geometry.js'
+
+// Each recess has its own camera stop, but belongs to its parent room.
+const dimensions=([,,,w,d])=>fmt(w/100,2)+' × '+fmt(d/100,2)+' м'
+const area=([,,,w,d])=>w*d/10000
+export const spaces=rooms.map((room,i)=>{
+ const [name,x,z,w,d]=room
+ const nook=i===5?rooms[12]:i===0?rooms[1]:null
+ return {
+  i,x,z,w,d,name,area:area(room)+(nook?area(nook):0),size:dimensions(room),
+  extra:nook?'Ниша '+dimensions(nook):'',
+  path:i===0?`M${x} ${z}h${w+nook[3]}v${nook[4]}h-${nook[3]}V${z+d}H${x}Z`:nook?`M${x} ${z}h${w}v${d+nook[4]}h-${nook[3]}v-${nook[4]}H${x}Z`:`M${x} ${z}h${w}v${d}h-${w}Z`
+ }
+})
+export function planRoom(x,z){
+ // Ignore walls, gaps and the surrounding site, even when furniture is hit.
+ const i=rooms.findIndex(([,a,b,w,d])=>x>=a&&x<a+w&&z>=b&&z<b+d)
+ return spaces[i===12?5:i===1?0:i]
+}
+
+export function roomHover(svg,legacyRooms,signal){
+ const host=svg.parentElement
+ const tip=document.createElement('div')
+ tip.className='room-hint'
+ tip.hidden=true
+ tip.setAttribute('role','tooltip')
+ host.append(tip)
+ let outline,current,item
+ if(!legacyRooms){
+  outline=document.createElementNS(svg.namespaceURI,'path')
+  outline.setAttribute('class','room-outline')
+  outline.setAttribute('vector-effect','non-scaling-stroke')
+  svg.append(outline)
+ }
+ function hide(){
+  if(!current)return
+  current=null
+  tip.hidden=true
+  outline?.removeAttribute('d')
+ }
+ function show(e){
+  if(e.buttons||svg.closest('.measuring,.walk-panel.outside')||e.target.closest('[data-win]'))return hide()
+  let room
+  if(legacyRooms)room=legacyRooms.find(r=>r.i===Number(e.target.closest('[data-room]')?.dataset.room))
+  else{
+   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+   room=planRoom(p.x,p.y)
+  }
+  if(!room)return hide()
+  const label=e.target.closest('[data-plan-label]')?.dataset.planLabel
+  if(current!==room||label!==item){
+   current=room;item=label
+   outline?.setAttribute('d',room.path)
+   tip.innerHTML='<strong>'+room.name+'</strong><b>'+fmt(room.area,2)+' м²</b><span>'+room.size+'</span>'+
+     (room.extra?'<span>'+room.extra+'</span>':'')
+   if(label)tip.appendChild(document.createElement('small')).textContent=label
+   tip.hidden=false
+  }
+  const box=host.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top
+  const w=tip.offsetWidth,h=tip.offsetHeight
+  let left=x+w+20<box.width?x+14:x-w-14
+  let top=y>=h+18?y-h-12:y+16
+  const bounds=(outline||e.target.closest('[data-room]')?.querySelector('polygon'))?.getBoundingClientRect()
+  if(bounds){
+   const above=bounds.top-box.top-h-10,below=bounds.bottom-box.top+10
+   if(above>=4||below+h<=box.height-4){
+    left=bounds.left-box.left+(bounds.width-w)/2
+    top=above>=4?above:below
+   }else if(bounds.right+w+14<=box.right)left=bounds.right-box.left+10
+   else if(bounds.left-w-14>=box.left)left=bounds.left-box.left-w-10
+  }
+  tip.style.transform='translate('+Math.max(4,Math.min(left,box.width-w-4))+'px,'+
+    Math.max(4,Math.min(top,box.height-h-4))+'px)'
+ }
+ signal?.addEventListener('abort',()=>{tip.remove();outline?.remove()},{once:true})
+ svg.addEventListener('pointermove',show,{signal})
+ for(const event of ['pointerdown','pointerleave','pointercancel','wheel'])svg.addEventListener(event,hide,{passive:true,signal})
+ return hide
+}

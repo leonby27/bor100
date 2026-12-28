@@ -5,14 +5,16 @@ import {rooms,solids,walls,fixtures} from './layout.js'
 // Reference rectangles are collected before the 3D meshes are merged. Each
 // pose is a translation in cm plus clockwise quarter turns about a fixed pivot.
 export const items=new Map(),fixed=[]
-const key='bor108.01v.layout.1'
+const legacyKey='bor108.01v.layout.1',key='bor108.01v.layout.2'
 export const identity=[0,0,0]
-export function serialize(poses,custom=false){return JSON.stringify({plan:'108-01V',version:1,poses,...(custom?{custom:true}:{})},null,2)}
+export function serialize(poses,custom=false){return JSON.stringify({plan:'108-01V',version:2,poses,...(custom?{custom:true}:{})},null,2)}
 export function parse(text){return readPoses(JSON.parse(text))}
 function readPoses(data){
- if(data?.plan!=='108-01V'||data.version!==1||!data.poses||typeof data.poses!=='object'||Array.isArray(data.poses))throw Error('Нужен файл расстановки «Бор 108 · 01В».')
- const poses={}
+ if(data?.plan!=='108-01V'||![1,2].includes(data.version)||!data.poses||typeof data.poses!=='object'||Array.isArray(data.poses))throw Error('Нужен файл расстановки «Бор 108 · 01В».')
+ // Only the suite and deck still share origins with the first revision.
+ const poses=data.version===1?{...defaults}:{}
  for(const [id,p] of Object.entries(data.poses)){
+  if(data.version===1&&!/^(win\.(office|suite|bath)|desk|seat|shelves|master[AB]?|coffee|patio\d+|pot\d+)$/.test(id))continue
   if(windows.has(id)){
    if(!fits(windows.get(id),p))throw Error('Проверьте размеры окна.')
    poses[id]=p;continue
@@ -28,7 +30,7 @@ export function save(poses){
  applied=poses
  if(typeof window==='undefined')return false
  try{
-  if(sameLayout(poses))localStorage.removeItem(key)
+  if(sameLayout(poses)&&!localStorage.getItem(legacyKey))localStorage.removeItem(key)
   else localStorage.setItem(key,serialize(poses,true))
   return true
  }catch{return false}
@@ -61,7 +63,7 @@ export function moved(poses,id,dx,dz,rot,linked){
 // Read only after furniture and its fixed obstacles have been registered.
 export function loadLayout(){
  try{
-  const data=JSON.parse(localStorage.getItem(key))
+  const data=JSON.parse(localStorage.getItem(key)??localStorage.getItem(legacyKey))
   if(data){
    const saved=readPoses(data)
    // An empty legacy save meant “original”. A deliberate import of that
@@ -152,10 +154,10 @@ export function routes(poses){
  flood(false)
  if(map[idx(140,49)]!==2||map[idx(303,49)]!==2)return {error:'Нужен проход к обоим выходам на террасу'}
  for(const [i,[name,,,,,X,Z]] of rooms.entries()){
-  if(i===14&&(!flood(true)||map[idx(303,47)]!==2||map[idx(140,47)]!==2))return {error:'Оставьте выход на террасу'}
+  if(i===13&&(!flood(true)||map[idx(303,47)]!==2||map[idx(140,47)]!==2))return {error:'Оставьте выход на террасу'}
   let best=Infinity,point
-  if(i===15){stops.push([X,Z]);continue}
-  const target=i===13?5:i
+  if(i===14){stops.push([X,Z]);continue}
+  const target=i===12?5:i
   const [,a,b,u,v]=rooms[target]
   for(let j=Math.ceil(b/5)*5;j<=b+v;j+=5)for(let k=Math.ceil(a/5)*5;k<=a+u;k+=5){
    const dist=(X-k)**2+(Z-j)**2

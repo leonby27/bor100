@@ -5,7 +5,8 @@ process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const web='../dist/atelier/',assets=web+'assets/'
 const source=f=>read(f,'utf8')
 function page(template,home,project,subnav=''){
- const header=source('../site/header.html').replace('{{subnav}}',subnav)
+ let header=source('../site/header.html').replace('{{subnav}}',subnav)
+ if(subnav)header=header.replace('{{home}}#plan','#plan')
  return source(template).replace('{{tour}}',()=>source('tour/stage.html')).replace('{{header}}',header).replaceAll('{{home}}',home).replaceAll('{{project}}',project)
 }
 const shared=source('../site/header.css')

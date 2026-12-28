@@ -1,6 +1,7 @@
 import {windows,wallAt} from './windows.js'
 import {reframe} from './reframe.js'
-import {catalogue,applied,transform} from './placement.js'
+import {walls} from './layout.js'
+import {items,catalogue,applied,transform} from './placement.js'
 import {pillow,blanket} from './furnishing.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -54,7 +55,20 @@ function solid(w,h,d,r,step){
   return g
 }
 
-export function interior(layers=false,staticOnly=false){
+// Collect the same footprints as the walk without meshing the entire interior.
+export function ensureCatalogue(){
+  if(items.size)return
+  const layout=catalogue(),skip=()=>{}
+  build({...layout,facade:skip,layer:skip,box:skip,cyl:skip,add:skip,plant:skip,vase:skip,
+    piping:skip,curtain:skip,books:skip,pillow:skip,blanket:skip,rand:()=>.5,
+    solid:(w,h,d)=>new T.BoxGeometry(w,h,d)})
+  layout.finish()
+}
+
+export function interior(layers=false,staticOnly=false,overview=null){
+  if(overview)ensureCatalogue()
+  const cut=overview?.cut&&!overview.roof
+  let furnished=false
   // The garden can hide the roof and the terrace independently. Split only
   // consecutive runs within each material to preserve the baked vertex order.
   const layout=catalogue()
@@ -67,6 +81,20 @@ export function interior(layers=false,staticOnly=false){
   let seed=513
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   function add(g,k,x,z,y,rx=0,ry=0,rz=0){
+    if(overview){
+      if(furnished&&!overview.furn)return
+      if(!overview.roof&&(part==='Roof'||k==='top'))return
+      // Truncate solids before merging so cut walls keep a closed top face.
+      if(cut){
+        const p=g.attributes.position
+        let below=false
+        for(let i=0;i<p.count;i++){
+          if(p.getY(i)+y<115)below=true
+          else p.setY(i,115-y)
+        }
+        if(!below)return
+      }
+    }
     tmp.position.set(x-900,y,z-300)
     tmp.rotation.set(rx,ry,rz,'YXZ')
     tmp.updateMatrix()
@@ -75,7 +103,8 @@ export function interior(layers=false,staticOnly=false){
     const scale=surface[k]?.[2]||100
     const axis=new V(),pos=new V()
     const offset=rand()
-    if(k==='hills'||k==='dunes'||k==='foliage'||k==='olive'){
+    if(overview)g.applyMatrix4(tmp.matrix)
+    else if(k==='hills'||k==='dunes'||k==='foliage'||k==='olive'){
       g.applyMatrix4(tmp.matrix)
       // Preserve the print's native UVs.
     }else if(k!=='linen'&&k!=='upholstery'&&k!=='clay'&&k!=='sage'&&k!=='rug'&&k!=='mat'){
@@ -117,6 +146,10 @@ export function interior(layers=false,staticOnly=false){
     return g
   }
   function box(x,z,y,w,d,h,k='cream',r=0,rx=0,ry=0,rz=0){
+    if(overview){
+      if(cut&&y>=115)return
+      return add(solid(w,h,d,Math.min(2,r),2000),k,x+w/2,z+d/2,y+h/2,rx,ry,rz)
+    }
     const step=k==='deck'?20:k==='rug'?6:k==='stone'?7:Math.min(w,h,d)<3?20:8
     return add(solid(w,h,d,r,step),k,x+w/2,z+d/2,y+h/2,rx,ry,rz)
   }
@@ -197,9 +230,11 @@ export function interior(layers=false,staticOnly=false){
       add(new T.TorusGeometry(2.35,.4,5,14),'brass',x+(side?0:5.7*i),z+(side?5.7*i:0),265.5,0,side?0:PI/2)
   }
 
-  const rebuild=build({...layout,facade,layer,box,cyl,add,plant,vase,piping,curtain,books,solid,pillow,blanket,rand})
+  const rebuild=build({...layout,
+    walls:overview?walls.map((_,i)=>wallAt(applied,i)):walls,
+    furnishing:()=>{furnished=true},facade,layer,box,cyl,add,plant,vase,piping,curtain,books,solid,pillow,blanket,rand})
   layout.finish()
-  const changed=new Set([...windows.values()].filter(o=>applied[o.id]).map(o=>o.wall))
+  const changed=new Set(overview?[]:[...windows.values()].filter(o=>applied[o.id]).map(o=>o.wall))
   redrawing=true
   for(const index of changed)rebuild(index,wallAt(applied,index))
   // World-space centimetres, positive Z points towards the street. Keep the

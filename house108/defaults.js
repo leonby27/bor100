@@ -1,7 +1,6 @@
 import initial from './default.json' with {type:'json'}
 
-// Absolute window dimensions and furniture offsets remain relative to 01V.
-// This keeps older JSON exports readable when the shared layout changes.
+// Version 2 uses the approved left wing and enlarged entrance as its origin.
 export const defaults=initial.poses
 export function samePose(a,b){
  return a===b||!!(a&&b&&a.length===b.length&&a.every((v,i)=>v===b[i]))

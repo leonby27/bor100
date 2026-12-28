@@ -77,12 +77,13 @@ export function roomReflections(scene){
     return mirror(1788,p+w/2,s+h/2,w-10,h-10,-Math.PI/2,0,8)
   }
   const mirrors=[
-    mirror(832.1,519,145,86,106,Math.PI/2,.87,6),
-    mirror(650,576.85,166,53,91,Math.PI,.91,7),
+    mirror(936.9,503,145,86,106,-Math.PI/2,.87,6),
+    mirror(373.15,407,166,77,91,Math.PI/2,.91,3),
     mirror(1503,576.85,166,81,91,Math.PI,.91,11),
-    mirror(630.15,226+(applied.tv?.[1]||0),110,142,80,Math.PI/2,.095,5),
+    mirror(630.15,141+(applied.tv?.[1]||0),110,142,80,Math.PI/2,.095,5),
     gardenGlass("win.lounge",5),
     gardenGlass("win.garden",0),
+    gardenGlass("win.study",1),
     suiteGlass(),
   ]
   return {dispose(){for(const m of mirrors)m.surface.dispose()},show(room){for(const m of mirrors)m.surface.visible=m.room===room}}

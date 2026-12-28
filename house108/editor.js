@@ -1,12 +1,13 @@
 import {defaults,samePose,sameLayout,restored} from './defaults.js'
 import {windows,opening,slide,changedWindow,windowPoint,fits} from './windows.js'
 import {applied,save,items,conflict,moved,transform,identity,serialize,parse,routes,rectangles} from './placement.js'
-import {interior} from './interior.js'
+import {ensureCatalogue} from './interior.js'
 import {planArt,guides,windowArt} from './planArt.js'
+import {roomHover} from './roomHover.js'
 import {roomAt} from './layout.js'
 
 export function editor(dialog,paint,done){
- if(!items.size)interior().children.forEach(m=>{m.geometry.dispose();m.material.dispose()})
+ ensureCatalogue()
  const $=q=>dialog.querySelector(q)
  const button=(act,icon,label,cls='')=>`<button data-edit="${act}" class="${cls}" title="${label}" aria-label="${label}"><i data-lucide="${icon}"></i><span>${label}</span></button>`
  dialog.className='fp'
@@ -34,10 +35,11 @@ export function editor(dialog,paint,done){
     <div class="fp-group fp-actions">${button('turn','rotate-cw','Повернуть')}${button('restore','rotate-ccw','На место')}</div>
     <label class="fp-step">Шаг <select><option value="1">1 см</option><option value="5" selected>5 см</option><option value="10">10 см</option></select></label>
   </div>
-  <div class="fp-tip">Выберите голубое окно на стене или перетащите мебель. Стрелки сдвигают предмет, колесо меняет масштаб. Серые предметы закреплены.</div>
+  <div class="fp-tip">Наведите на комнату, чтобы увидеть размеры. Окна и мебель можно перетаскивать. Стрелки сдвигают предмет, колесо меняет масштаб. Серые предметы закреплены.</div>
  </div>`
  paint();dialog.showModal();dialog.focus({preventScroll:true})
  const art=$('.fp-art'),note=$('.fp-note'),link=$('.fp-link input'),file=$('input[type=file]')
+ const clearRoom=roomHover(art)
  const el=id=>$('[data-edit="'+id+'"]')
  const zones=[[900,246,1980,1130],[300,300,740,740],[900,300,745,740],[1500,300,745,740],[1195,-111,1210,410]]
  let state=applied,selected='sofa',zone=0,cx,cz,scale,drag,pinch,timer
@@ -54,7 +56,7 @@ export function editor(dialog,paint,done){
   selected=id
   if(zoomToRoom){
    const o=selectedWindow()
-   zone=([0,2,3].includes(o.room)?1:[8,10,11].includes(o.room)?3:2)
+   zone=([0,1,2,3].includes(o.room)?1:[8,10,11].includes(o.room)?3:2)
    scale=0;view()
   }
   draw()
@@ -83,6 +85,7 @@ export function editor(dialog,paint,done){
   if(msg)timer=setTimeout(()=>say(),3500)
  }
  function view(){
+  clearRoom()
   const {width:w,height:h}=art.getBoundingClientRect()
   if(!w||!h)return
   const factor=Math.min(w/zones[0][2],h/zones[0][3])

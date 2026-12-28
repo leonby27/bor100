@@ -40,7 +40,7 @@ test('all indoor viewpoints can be reached from the porch through the 01V openin
     if(p.x!==u||p.z!==v)continue
     seen.add(key(u,v));queue.push([u,v])
   }
-  for(const [name,,,,,x,z] of rooms.slice(0,14)){
+  for(const [name,,,,,x,z] of rooms.slice(0,13)){
     assert.ok(queue.some(([u,v])=>Math.hypot(u-x,v-z)<12),name)
   }
 })
@@ -59,7 +59,7 @@ test('The garden shortcut clears the planter while closed panes, the sofa and th
   const p={x,z}
   moveBy(p,Math.sin(angle)*480,-Math.cos(angle)*480)
   assert.ok(p.z< -300)
-  for(const [x,z,dx,dz,expected] of [[1020,80,0,-300,37],[884,370,0,-200,347],[1560,795,0,900,1282]]){
+  for(const [x,z,dx,dz,expected] of [[1020,80,0,-300,37],[884,370,0,-200,287],[1560,795,0,900,1282]]){
     const person={x,z}
     moveBy(person,dx,dz)
     assert.ok(Math.abs(person.z-expected)<1e-6)
@@ -97,4 +97,10 @@ test('no viewpoint starts inside a collision volume',()=>{
     moveBy(p,.01,0)
     assert.ok(Math.hypot(p.x-x,p.z-z)<.011)
   }
+})
+test('the shared bathroom and both left bedrooms are accessible through the hall',()=>{
+ const hall=[entrance,[884,366],[685,366],[685,293],[455,293]]
+ assert.equal(follow(...hall,[455,428]),3)
+ assert.equal(follow(...hall,[293,293]),2)
+ assert.equal(follow(...hall,[415,293],[415,118],[305,118]),0)
 })

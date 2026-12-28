@@ -7,9 +7,9 @@ import shell from './lighting/shell.js'
 
 const base=interior()
 test('01В — footprint catalogue and clear passages',()=>{
- assert.equal(items.size,28)
+ assert.equal(items.size,30)
  assert.equal(conflict({}),'')
- assert.equal(routes({}).stops.length,16)
+ assert.equal(routes({}).stops.length,15)
  assert.ok(conflict({sofa:[-130,0,0]}))
  assert.equal(conflict({sofa:[0,-10,0]}),'')
  assert.equal(conflict({sofa:[-20,-60,0]}),'')
@@ -49,7 +49,7 @@ test('geometry, collisions and camera stops follow an edited layout',()=>{
  assert.notDeepEqual(result.stops[5],[1090,351])
  save(p)
  const edited=interior()
- assert.ok(fixtures.some(([x,z])=>x===693&&z===278))
+ assert.ok(fixtures.some(([x,z])=>x===685&&z===218))
  const fabric=house=>house.children.find(m=>m.material.name==='upholstery').geometry.attributes.position
  const old=fabric(base),next=fabric(edited)
  assert.equal(old.count,next.count)

@@ -2,10 +2,10 @@ import {buildings,decks,fireSeats,inside,jetty,lamps,orchard,planPoint,planRect,
 import {rooms,roomAt,solids,fixtures} from './house108/layout.js'
 
 // Centimetres from the garden-side corner of the house. Yaw 0 looks west.
-const pitch=[-.23,-.27,-.28,-.45,-.13,-.219,-.095,-.56,-.27,-.31,-.34,-.25,-.14,-.20,-.08,-.075]
+const pitch=[-.30,-.31,-.25,-.48,-.13,-.219,-.20,-.14,-.27,-.31,-.34,-.25,-.20,-.08,-.075]
 export const viewpoints=rooms.map(([,,,,,x,z,X,Z],i)=>[x,z,Math.atan2(X-x,z-Z)*180/Math.PI,pitch[i]])
-export const entrance=viewpoints[15]
-export const spots={living:5,bedroom:8,bath:11,kitchen:13,office:10,terrace:14,pond:16,fire:17,facade:18,garden:22,door:22,site:23}
+export const entrance=viewpoints[14]
+export const spots={living:5,bedroom:8,bath:11,kitchen:12,office:10,terrace:13,pond:15,fire:16,facade:17,buildings:18,garden:21,door:21,site:22,shared:3,entry:6}
 viewpoints.push(
   [...planPoint(5.96,2.04),96], [...planPoint(4.3,-6.5),72],
   [...planPoint(-11.8,1.35),164], [...planPoint(-13.1,3.8),344],

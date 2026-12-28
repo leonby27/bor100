@@ -13,16 +13,16 @@ function hits(house,material,origin,direction,far=60){
  const ray=new Raycaster(new Vector3(...origin),new Vector3(...direction),0,far)
  return ray.intersectObjects(house.children.filter(o=>o.material.name===material),false)
 }
-test('bath has an open bowl, the smaller shared shower remains',()=>{
+test('bath has an open bowl, the shared shower measures 110 by 100',()=>{
  assert.ok(fixed.some(([x,z,w,d])=>x===1710&&z===410&&w===70&&d===170))
- assert.equal(fixed.filter(([, ,w,d])=>w===90&&d===90).length,1)
+ assert.equal(fixed.filter(([, ,w,d])=>w===110&&d===100).length,1)
  base.updateMatrixWorld(true)
  const bowl=hits(base,'ceramic',[8.45,1.1,2.1],[0,-1,0],1.2)
  assert.ok(bowl[0].point.y<.2&&bowl[0].point.y>.09)
  assert.equal(hits(base,'ivory',[8.45,1.1,2.1],[0,-1,0],.89).length,0)
 })
 test('all windows fit their wall and slide without crossing a partition',()=>{
- assert.equal(windows.size,10)
+ assert.equal(windows.size,8)
  for(const o of windows.values()){
   assert.ok(fits(o,o.base))
   for(const d of [-1000,15,1000])for(const h of ['start','end',null])assert.ok(fits(o,slide(o,o.base,d,h)))
@@ -32,9 +32,9 @@ test('all windows fit their wall and slide without crossing a partition',()=>{
  assert.deepEqual(opening(parse(serialize({})),'win.bath'),[425,140,99,135])
 })
 test('the opening and glass change together without losing baked vertex references',()=>{
- const poses={'win.lounge':[900,174,65,154],'win.suite':[45,290,95,145],'win.bath':[441,90,120,100],'win.kidsSide':[350,150,0,240],'win.office':[1214,78,100,130]}
+ const poses={'win.lounge':[900,174,65,154],'win.suite':[45,290,95,145],'win.bath':[441,90,120,100],'win.study':[410,150,90,140],'win.office':[1214,78,100,130]}
  assert.deepEqual(parse(serialize(poses)),poses)
- assert.deepEqual(wallAt(poses,0)[5][2],poses['win.lounge'])
+ assert.deepEqual(wallAt(poses,0)[5][3],poses['win.lounge'])
  save(poses)
  for(const layered of [false,true]){
   const h=interior(layered)
@@ -81,4 +81,11 @@ test('the 60 cm kitchen module follows the fridge and leaves the hall accessible
  assert.ok(hits(base,'steel',[2,1.3,.4],[1,0,0],.4).length)
  assert.ok(hits(base,'cream',[2,.7,1],[1,0,0],.4).length)
  assert.ok(hits(base,'cream',[2,1.8,1],[1,0,0],.55).length)
+})
+test('road facade, enlarged entrance and approved layout of wet services',()=>{
+ assert.deepEqual(walls[1][5].map(o=>o.slice(0,2)),[[78,175],[831,100],[1022,102],[1227,179]])
+ assert.deepEqual(walls[4][5][0].slice(0,2),[225,110])
+ assert.ok(fixed.some(([x,z,w,d])=>x===530&&z===350&&w===70&&d===70))
+ assert.ok(fixed.some(([x,z,w,d])=>x===950&&z===520&&w===60&&d===60))
+ for(const x of [535,715])assert.ok(hits(base,'paint',[(x-900)/100,1.8,2.52],[0,0,1],.6).length)
 })

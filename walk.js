@@ -1,3 +1,4 @@
+import {roomHover} from './house108/roomHover.js'
 import {doorAngle} from './house108/terraceDoor.js'
 import {windows,opening} from './house108/windows.js'
 import {applied,routes} from './house108/placement.js'
@@ -13,16 +14,16 @@ import {walkScene} from './walkScene.js'
 import {entrance, viewpoints, spots, moveBy, locationAt, floorHeight, outdoors} from './walkPlan.js'
 
 export function walkPanel(height, icons, icon) {
-  const roomIcons=[1,7,2,6,7,0,5,4,1,7,3,4,7,0]
+  const roomIcons=[1,3,1,4,7,0,5,7,1,7,3,4,0]
   const map=R(760,600,245,140,'#e1d3c1')+R(635,-240,1120,240,'#e1d3c1')+
-    rooms.slice(0,14).map(([,x,z,w,d],i)=>'<polygon data-space="'+i+'" points="'+[[x,z],[x+w,z],[x+w,z+d],[x,z+d]].join(' ')+'"/>').join('')+
+    rooms.slice(0,13).map(([,x,z,w,d],i)=>'<polygon data-space="'+i+'" points="'+[[x,z],[x+w,z],[x+w,z+d],[x,z+d]].join(' ')+'"/>').join('')+
     solids.map(r=>R(...r,'#465753')).join('')
   return `<button class="walk-dismiss pill" aria-label="Закрыть настройки">${icon('x')}</button><div class="walk-location"><div class="kicker">Бор 108 · 01В</div><h2 aria-live="polite">Крыльцо</h2></div>
     <div class="walk-map"><svg viewBox="-55 -285 1910 1070" aria-label="Положение и направление взгляда на плане">
       ${gardenMap()}<g class="floor-map">${map}<g class="furniture"></g></g><g id="walker"><path d="M0 0L-100 -157Q0 -214 100 -157Z" fill="#ed5d22" opacity=".29"/>
       <circle r="43" fill="#db5625" stroke="white" stroke-width="9"/><path d="M0 -28L21 19 0 10 -21 19Z" fill="white"/></g>
     </svg></div>
-    <button class="pill fp-inline" data-act="furniture">Мебель и окна</button><div class="map-key">${buildings.map(({name},i)=>`<button data-visit="${19+i}"><b>${i+1}</b>${name}</button>`).join('')}</div>
+    <button class="pill fp-inline" data-act="furniture">Мебель и окна</button><div class="map-key">${buildings.map(({name},i)=>`<button data-visit="${spots.buildings+i}"><b>${i+1}</b>${name}</button>`).join('')}</div>
     <div class="garden-stops">
       <button class="overview-stop" data-visit="${spots.site}">${icon('move-3d')}Весь участок</button>
       <button data-visit="${spots.garden}">${icon('door-open')}Выход в сад</button>
@@ -38,7 +39,7 @@ export function walkPanel(height, icons, icon) {
       <input type="range" min="80" max="124" step="2" value="108" aria-label="Горизонтальный угол обзора">
     </label>
     <div class="break"></div><h3>Перейти в комнату</h3>
-    <div class="roomlist">${[5,13,6,7,4,0,1,2,3,12,8,9,10,11].map(i=>`<button class="row" data-visit="${i}">${icon(icons[roomIcons[i]])}${rooms[i][0]}<b>${fmt(rooms[i][3]*rooms[i][4]/10000)} м²</b></button>`).join('')}</div>`
+    <div class="roomlist">${[5,12,6,4,0,1,2,3,7,8,9,10,11].map(i=>`<button class="row" data-visit="${i}">${icon(icons[roomIcons[i]])}${i===5?'Гостиная и столовая':i===12?'Кухонная ниша':i===0?'Комната у сада без ниши':rooms[i][0]}<b>${fmt(rooms[i][3]*rooms[i][4]/10000,2)} м²</b></button>`).join('')}</div>`
 }
 
 export function walkControls(btn,full) {
@@ -134,6 +135,7 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
   try{fov.value=localStorage.getItem('bor-walk-fov')||108}catch{}
   const stick=$('.walk-stick'), knob=stick.firstElementChild
   const keys=new Set()
+  const clearRoom=roomHover($('.walk-map svg'),null,controller.signal)
   let previous,exterior, frame=0, lastTime=0, drag, stickId, side=0, ahead=0
   let waterFrame=0,lastRipple=0
   function ripple(now){
@@ -243,8 +245,8 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
       pitch:target?-Math.min(1.05,Math.atan2(height-(target[2]??64),distance)):pitch})
     if(wasOverview)fit()
     else draw()
-    if(index>=19&&index<=21){
-      title.textContent='Вид на '+['мастерскую','баню','гостевой домик'][index-19]
+    if(index>=spots.buildings&&index<spots.buildings+buildings.length){
+      title.textContent='Вид на '+['мастерскую','баню','гостевой домик'][index-spots.buildings]
       previous=undefined
     }
   }
@@ -279,6 +281,7 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
     }
   }
   function setOpen(open){
+    clearRoom()
     stop()
     panel.classList.toggle('open',open)
     options.setAttribute('aria-expanded',String(open))

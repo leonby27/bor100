@@ -26,11 +26,11 @@ test('The profile, elevation and factory mark correspond to the same kit',()=>{
  assert.match(elevation(),/12,5 м/)
  assert.match(elevation(),/>8 м</)
 })
-test('Shared navigation connects the landing, terrace and calculator in one tab',()=>{
+test('Shared navigation connects the landing, floor plan and calculator in one tab',()=>{
  const html=file('../index.html').toString()
  const link=html.match(/<a class="project-link" [^>]+>/g)
  assert.equal(link.length,1)
- assert.match(link[0],/href="project.html#walk\/terrace"/)
+ assert.match(link[0],/href="project.html#plan"/)
  assert.doesNotMatch(link[0],/target=/)
  assert.ok(html.indexOf('id="plan"')<html.indexOf(link[0])&&html.indexOf(link[0])<html.indexOf('id="work"'))
  assert.ok(file('assets/terrace.jpg').length>0)

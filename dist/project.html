@@ -5,11 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M1 38V12L20 1L39 12V38' fill='%23df431b'/%3E%3C/svg%3E">
-<title>Бор 100 · Проект СИП-дома</title>
+<title>Бор 108 · План</title>
 <link rel="stylesheet" href="style.css?v=site3">
-<link rel="stylesheet" href="assembly.css">
-<link rel="stylesheet" href="manual.css">
-<link rel="stylesheet" href="site.css?v=108-suite3">
+<link rel="stylesheet" href="site.css?v=108-plan2">
 </head>
 <body>
 <header id="top" class="site-head">
@@ -17,8 +15,8 @@
   <a href="index.html#top" class="logo" aria-label="Бор, на главную"><svg viewBox="0 0 45 42" aria-hidden="true"></svg>бор</a>
   <nav class="site-links" aria-label="Основное меню" id="site-links">
    <a href="index.html#bureau">Мастерская</a>
-   <a href="index.html#plan">План</a>
-   <a class="to-project" href="#walk/terrace">Проект в 3D</a>
+   <a href="#plan">План</a>
+   <a class="to-project" href="#3d">Проект в 3D</a>
    <a href="index.html#work">Производство</a>
    <a href="index.html#calendar">Сроки</a>
    <a href="index.html#price">Цена</a>
@@ -28,7 +26,7 @@
  </div>
  <div class="project-row">
   <a class="to-house" href="index.html#project" aria-label="Вернуться к описанию дома"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>К дому</a>
-  <nav class="project-nav" aria-label="Разделы проекта"></nav>
+  <nav class="project-nav" aria-label="Разделы проекта"><button class="current" data-act="plan" aria-current="page">Архитектура</button></nav>
   <button id="export" data-act="export" title="Экспорт"></button>
  </div>
 
@@ -40,7 +38,7 @@
 </div>
 <script type="module" id="project-entry">
 if(location.protocol==='file:') location.replace('../../Bor-100.html'+location.hash)
-else import('./bundle.js?v=108-suite3')
+else import('./bundle.js?v=108-plan2')
 </script>
 </body>
 </html>
