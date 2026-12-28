@@ -36,3 +36,8 @@ if(process.argv.includes('--walk')){
  const entry=page.replace('<body>',`<body><script>if(!location.hash)history.replaceState(null,'','#walk/living')</script>`)
  writeFileSync(new URL('../../Bor-100-Walk.html',import.meta.url),entry+'<!--'+credits.replaceAll('--','–')+'-->')
 }
+
+if(process.argv.includes('--editor')){
+ const entry=page.replace('<body>',`<body><script>if(!location.hash)history.replaceState(null,'','#walk/edit')</script>`)
+ writeFileSync(new URL('../../Bor-108-Editor.html',import.meta.url),entry+'<!--'+credits.replaceAll('--','–')+'-->')
+}

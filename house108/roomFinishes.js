@@ -1,3 +1,5 @@
+import {opening} from './windows.js'
+import {applied} from './placement.js'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 
@@ -49,9 +51,7 @@ export function roomReflections(scene){
     }else{
       shader.fragmentShader=shader.fragmentShader.replace('blendOverlay( base.rgb, color )',`mix(color,base.rgb,${amount})`)
     }
-    // Leave the central third of the sliding terrace door completely open.
-    const geo=w===300?new T.PlaneGeometry(3,h/100,3):new T.PlaneGeometry(w/100,h/100)
-    if(w===300)geo.setIndex([...geo.index.array.slice(0,6),...geo.index.array.slice(12)])
+    const geo=new T.PlaneGeometry(w/100,h/100)
     const surface=new Reflector(geo,{
       textureWidth:pane?448:768,textureHeight:pane?288:480,multisample:0,color:0x101419,shader,clipBias:.001
     })
@@ -68,13 +68,17 @@ export function roomReflections(scene){
     scene.add(surface)
     return {surface,room}
   }
+  function gardenGlass(id,room){
+    const [p,w,s,h]=opening(applied,id)
+    return mirror(p+w/2,11,s+h/2,w-10,h-10,0,0,room)
+  }
   const mirrors=[
     mirror(832.1,519,145,86,106,Math.PI/2,.87,6),
     mirror(650,576.85,166,53,91,Math.PI,.91,7),
     mirror(1503,576.85,166,81,91,Math.PI,.91,11),
-    mirror(630.15,226,110,142,80,Math.PI/2,.095,5),
-    mirror(1032,11,117,214,220,0,0,5),
-    mirror(256,12,157,200,138,0,0,0),
+    mirror(630.15,226+(applied.tv?.[1]||0),110,142,80,Math.PI/2,.095,5),
+    gardenGlass("win.lounge",5),
+    gardenGlass("win.garden",0),
     mirror(1624,12,117,98,220,0,0,8),
   ]
   return {dispose(){for(const m of mirrors)m.surface.dispose()},show(room){for(const m of mirrors)m.surface.visible=m.room===room}}

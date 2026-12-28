@@ -1,8 +1,9 @@
+import {bathtub} from './bath.js'
 import * as T from 'three'
-import {walls,lamps,block,fixtures} from './layout.js'
+import {walls,lamps} from './layout.js'
 const {cos,sin,PI}=Math
-export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,pillow,blanket,rand}){
- fixtures.length=0
+export function build({facade,layer,piece,block,box,cyl,add,plant,vase,piping,curtain,books,solid,pillow,blanket,rand}){
+
  const plane=(x,z,w,d,y,k,up=true)=>add(new T.PlaneGeometry(w,d,Math.ceil(w/6),Math.ceil(d/6)).rotateX(up?-PI/2:PI/2),k,x+w/2,z+d/2,y)
  const orb=(x,z,y,w,d,h,k)=>add(new T.SphereGeometry(1,20,12).scale(w,d===0?w:h,d||w),k,x,z,y)
  const rod=(a,b,r,k)=>{
@@ -22,7 +23,8 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
  for(const [x,z,w,d] of [[420,430,180,150],[620,430,200,150],[1450,430,330,150],[830,430,170,150]]){
   for(let i=0;i<w;i+=60)for(let j=0;j<d;j+=60)plane(x+i,z+j,Math.min(w-i,60)-.26,Math.min(d-j,60)-.26,.29,'tile')
  }
- for(const [axis,x,z,len,t,opens] of walls){
+ function buildWall([axis,x,z,len,t,opens],index){
+  facade(index<4?index:null)
   const v=axis==='z',p0=v?z:x,end=p0+len,ext=x===0&&v||x===1780&&v||!v&&(z===0||z===580),sign=(v?x:z)===0?-1:1
   const part=(p,w,y,h,u=0,d=t,k='paint',r=0)=>{if(w>0&&h>0)return v?box(x+u,p,y,d,w,h,k,r):box(p,z+u,y,w,d,h,k,r)}
   function span(p,w,y,h){
@@ -48,15 +50,18 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
    part(p,w,s+h-5,5,4,11,'metal');part(p,w,s,1.7,4,11,'metal')
    if(s)part(p-1,w+2,s-3,3,-3,t+6,'oak')
    if(kind==='entry'||kind==='open')continue
+   const privacy=(index===1&&[1,2].includes(opens.findIndex(o=>o[0]===p)))||(index===3&&p>=430)
    const sliding=kind==='slide',n=w>118?2:1
    for(let i=sliding?1:0;i<n;i++){
     const a=p+i*w/n,b=w/n
-    part(a+3,b-6,s+2,h-5,9,1,s>140?'frost':'glass')
+    part(a+3,b-6,s+2,h-5,9,1,privacy?'frost':'glass')
     for(let j of [a+2,a+b-4])part(j,2,s,h,7,5,'metal')
     if(s&&w>90)part(a+7,2.1,s+h*.5,14,sign>0?3:12,5,'brass')
    }
   }
  }
+ walls.forEach(buildWall)
+ facade(null)
  // Timber door leaf standing outside, terrace leaf and sliding panels
  box(832,600,0,4,96,226,'oak',.55);box(836,675,101,5,14,2,'metal')
  box(651,-97,0,3,97,228,'glass')
@@ -95,10 +100,18 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
  box(829,681,87,2,2,44,'metal')
  // Architectural accents
  for(const [x,z] of lamps){cyl(x,z,268,6.8,2,'cream');cyl(x,z,267.6,5.6,.4,'led')}
- for(const [a,b] of [[150,361],[923,1144],[1471,1676]]){
-  box(a-31,28,265,b-a+62,3,3,'metal')
-  for(let xx of [a-9,b+10])curtain(xx,29,30,265)
+ function drapes(opens){
+  facade(0)
+  for(const [a,w] of [opens[0],opens[2],opens[3]]){
+  const b=a+w
+  const left=Math.max(a-31,a<600?20:a<1200?851:1450)
+  const right=Math.min(b+31,b<600?410:b<1200?1180:1780)
+  box(left,28,265,right-left,3,3,'metal')
+  for(let xx of [Math.max(a-9,left+15),Math.min(b+10,right-15)])curtain(xx,29,30,265)
+  }
+  facade(null)
  }
+ drapes(walls[0][5])
  function slats(x,z,d,sign=1,h=270){
   box(x,z,0,2,d,h,'walnut')
   for(let n=0;n<d-2;n+=4.5)box(x+(sign===1?2:-2),z+n,0,2,3.55,h,'oak')
@@ -107,7 +120,19 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
   cyl(x,z,y,8,2,'brass');cyl(x,z,y+2,1.1,17,'brass')
   orb(x,z,y+25,10,10,10,'led')
  }
+ function suiteDecor([p,w,s,h]){
+  facade(3)
+  for(const [a,b] of (s>132?[[64,346]]:[[64,Math.min(346,p-2)],[Math.max(64,p+w+2),346]])){
+   if(b-a<4)continue
+   slats(1778,a,b-a,-1,130)
+   box(1775,a,130,3,b-a,1,'led')
+  }
+  if(p>269||p+w<151||s>226||s+h<148)art(1778,210,187,115,74,-PI/2,false)
+  facade(null)
+ }
  function bed(x,z,d,right=false,child=false){
+  const id=child?'child':right?'master':'guest'
+  piece(id,child?'Детская кровать':right?'Кровать · 180 × 200':'Кровать · 160 × 200')
   block(x,z,200,d)
   const c=z+d/2,s=right?-1:1,x0=right?x+200:x,px=v=>x0+s*v
   box(x,z,8,200,d,24,'oak',2)
@@ -116,15 +141,18 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
   for(let i of child?[0]:[-1,1])add(pillow(46,child?65:71,19,i),'linen',px(35),c+i*d*.242,61,0,i*.05,-s*.2)
   add(blanket(143,d,32,1.8),'linen',px(129),c,60)
   add(blanket(48,d+6,32,3.7),child?'sage':'basket',px(159),c,65)
-  if(child)return
+  if(child){piece();return}
   box(x+7,z-33,.28,218,d+66,1,'rug')
   for(const Z of [z-28,z+d+28]){
    const X=px(25)
+   piece(id+(Z<z?'A':'B'),'Прикроватная тумба',id)
    block(X-21,Z-20,42,40);box(X-21,Z-20,5,42,40,44,'walnut',1.5)
    box(X-21,Z-20,31,42,40,.75,'metal');lamp(X,Z,49)
   }
-  slats(right?1778:20,z-56,d+(right?102:112),s,130)
-  box(right?1775:22,z-56,130,3,d+(right?102:112),1,'led')
+  piece()
+  if(right){suiteDecor(walls[3][5][0]);return}
+  slats(20,z-56,d+112,s,130)
+  box(22,z-56,130,3,d+112,1,'led')
   art(right?1778:22,c,187,115,74,s*PI/2,!right)
  }
  bed(25,90,160);bed(1575,120,180,true);bed(84,482,90,false,true)
@@ -136,7 +164,7 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
    else{box(x+i*w/n,z+d,4,w/n-.6,2,h-5,'cream',.3);box(x+(i+.86)*w/n,z+d+2,79,2,2,53,'brass')}
   }
  }
- cabinet(350,422,58,150,224,true);cabinet(938,434,60,142,250,true)
+ piece("closet","Шкаф в детской");cabinet(350,422,58,150,224,true);piece();cabinet(938,434,60,142,250,true)
  function rack(x,z,w){
   block(x,z,w,56)
   for(const y of [6,43,199,244])box(x,z,y,w,56,3,'oak')
@@ -172,9 +200,12 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
    for(let n=0;n<2+(j+y)%3;n++)box(1206,27+j*59+rand()*5,y+3+n*6,46+rand()*5,41,6,['sage','mat','linen','upholstery'][(n+j+y)%4],2.4)
   }}
  box(1201,205,0,60,2,246,'oak')
+ piece('dresser','Комод')
  box(372,32,0,36,116,75,'oak',1);books(379,48,75);plant(390,120,75,10,40);block(372,32,36,116)
+ piece()
  art(405,91,157,72,93,-PI/2)
  // Living room
+ piece('sofa','Угловой диван',null,831.5,265)
  block(733,258,197,72);block(858,200,72,61)
  box(715,196,.2,220,140,1.1,'rug')
  for(const [x,z,w,d] of [[733,258,197,72],[858,200,72,65]]){
@@ -191,9 +222,11 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
  box(914,200,21,16,115,53,'upholstery',5)
  box(899,201,43,17,65,41,'linen',8,0,0,-.17)
  add(pillow(40,38,15,2),'sage',876,283,62,-1,-.38)
+ piece('tv','ТВ и тумба')
  box(620,148,19,21,155,25,'walnut',1.2);block(620,148,21,155)
  box(625,154,69,4.7,144,82,'black',1.3);box(629.8,155,70,.25,142,80,'screen')
  plant(630,165,44,7,30);vase(631,286,44,7,17,'ceramic')
+ piece()
  box(781,23,.4,86,103,3,'stone',.7)
  block(793,27,61,52)
  cyl(824,51,3.4,22,74,'black',22,0,0,.92)
@@ -215,10 +248,13 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
   for(let j=0;j<p.count;j++){let u=p.getX(j)/22;p.setZ(j,p.getZ(j)-u*u*7)}
   g.computeVertexNormals();add(g,'oak',x+sin(a)*21,z+cos(a)*21,75,-.13,a)
  }
+ piece('table','Обеденный стол')
  box(986,160,70,120,75,4,'oak',1.95);block(986,160,120,75)
  for(let i of [996,1096])for(let j of [170,225])cyl(i,j,0,3.4,70,'walnut',2.5)
  for(let x of [1016,1076])for(let z of [139,256]){
+  piece('chair'+x+z,'Обеденный стул','table')
   chair(x,z,z<200?PI:0)
+  piece('table')
   const Z=z<200?178:217
   cyl(x,Z,74.1,16,.3,'basket')
   cyl(x,Z,74.4,12,1.6,'ivory',9)
@@ -256,18 +292,22 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
  cyl(1046,197,189,.45,81,'black')
  cyl(1046,197,178,6,13,'brass',21)
  cyl(1046,197,177.6,20,.4,'led')
+ piece('fig','Напольное растение')
  plant(1150,53,0,16,138);block(1135,35,32,32)
+ piece()
  art(1178,129,148,70,96,-PI/2,true)
  function desk(x,z,side=false){
+  const id=side?'study':'desk'
+  piece(id,side?'Стол в детской':'Стол с монитором')
   const w=side?58:180,d=side?145:62
   block(x,z,w,d);box(x,z,72,w,d,4,'oak',1.2)
   for(let X of [x+6,x+w-6])for(let Z of [z+6,z+d-6])cyl(X,Z,0,2.4,72,'walnut')
   if(side){
-   chair(x+83,z+69,PI/2);books(x+10,z+108,76);lamp(x+15,z+17,76)
+   piece('smallSeat','Стул в детской',id);chair(x+83,z+69,PI/2);piece(id);books(x+10,z+108,76);lamp(x+15,z+17,76)
    box(x+19,z+50,76,28,41,.3,'ivory');box(x+27,z+68,76.4,1,18,1,'walnut')
   }else{
    const X=x+90
-   chair(X,z-32,PI);box(X-12,z+37,76,24,16,2,'steel',.5)
+   piece('seat','Рабочий стул',id);chair(X,z-32,PI);piece(id);box(X-12,z+37,76,24,16,2,'steel',.5)
    cyl(X,z+45,78,2,23,'steel')
    box(X-32,z+40,88,64,4,38,'steel',1.3);box(X-31,z+39.7,89,62,.32,36,'screen')
    box(X-19,z+11,76,38,13,1.2,'metal',.45)
@@ -277,10 +317,13 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
   }
  }
  desk(1218,516);desk(21,362,true)
+ piece()
  art(221,332,147,90,98,0,true)
+ piece('child')
  orb(154,523,78,11,10,11,'basket');orb(154,523,64,13,10,13,'basket')
  for(let s of [-1,1]){orb(154+s*8,523,86,5,3,5,'basket');orb(154+s*4,514,79,1,1,1,'black')}
  orb(154,512,76,2,1.6,1.3,'mat')
+ piece('shelves','Книжный стеллаж')
  block(1401,336,37,134)
  for(let j=0;j<6;j++){
   const y=j*38
@@ -291,6 +334,7 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
   else vase(1418,439,y+3,9,23,'ivory')
  }
  for(let Z of [336,467])box(1401,Z,0,37,3,193,'oak')
+ piece()
  art(1372,332,145,79,93,0)
  art(512,212,153,100,83,0,true);art(1322,222,151,110,70,0)
  // Utility. The appliance doors are on the vertical west face.
@@ -355,14 +399,15 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
   cyl(x+45,z+44,4.5,4,.4,'steel')
   block(x,z,90,90)
  }
- shower(621,431,false);shower(1689,489,true)
+ shower(621,431,false)
+ bathtub({add,box,rod,tube,cyl,block})
  box(840,490,.4,80,77,1.2,'mat')
  // Linen rails, soap dispensers and shelves.
- for(const x of [710,1680]){
-   const X=x===710?625:1775,Z=x===710?453:567
+ {
+   const X=625,Z=453
    box(X-5,Z-10,134,10,20,2,'steel',.6)
    for(let j=0;j<2;j++){
-    const bx=X+(x===710?3:-3),bz=Z-5+j*10
+    const bx=X+3,bz=Z-5+j*10
     cyl(bx,bz,136,3.8,14+j*3,j?'amber':'cream')
     cyl(bx,bz,150+j*3,2,3,'black')
     cyl(bx,bz,143,3.86,5,'ivory')
@@ -382,11 +427,13 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
  // Entry mirror frame, hooks, stool and shoe shelf
  box(830,471,87,2,96,116,'oak',1)
  box(831,475,91,1,88,108,'steel')
+ piece('bench','Банкетка')
  box(832,477,4,30,91,3,'oak',1)
  box(832,477,40,30,91,4,'oak',1)
  for(let z of [478,564])box(832,z,4,30,3,36,'oak')
  box(832,477,44,30,91,6,'sage',2.8)
  block(830,476,32,93)
+ piece()
  // Coffee machine, mugs and handle profiles on the kitchen run.
  box(1137,532,89,38,33,33,'device',1.8)
  box(1134,533,115,5,31,7,'steel',.8)
@@ -403,6 +450,7 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
  // Terrace chairs and coffee table
  layer('Deck')
  for(let x of [960,1185]){
+  piece('patio'+x,'Кресло на террасе')
   block(x-40,-190,80,80)
   for(let X of [x-34,x+34])for(let Z of [-185,-118])cyl(X,Z,-1,3,56,'oak')
   box(x-38,-190,32,76,78,6,'oak',2)
@@ -410,7 +458,15 @@ export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,p
   box(x-36,-191,40,72,14,54,'upholstery',6,-.13)
   for(let X of [x-38,x+32])box(X,-190,55,6,79,4,'oak',1)
  }
+ piece('coffee','Столик на террасе')
  block(1040,-177,63,63);cyl(1071,-146,0,13,38,'walnut',19);cyl(1071,-146,38,32,4,'oak')
  plant(1071,-146,42,7,27)
- for(let x of [694,1700]){plant(x,-186,0,22,152);block(x-23,-209,46,46)}
+ for(let x of [694,1700]){piece("pot"+x,"Кашпо");plant(x,-186,0,22,152);block(x-23,-209,46,46)}
+ piece()
+ return (index,wall)=>{
+  buildWall(wall,index)
+  if(index===0)drapes(wall[5])
+  if(index===3)suiteDecor(wall[5][0])
+  facade(null)
+ }
 }

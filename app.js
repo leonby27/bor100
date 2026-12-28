@@ -1,3 +1,4 @@
+import {editor} from './house108/editor.js'
 import {spots} from './walkPlan.js'
 import {initHeader} from './site/header.js'
 import {duration,story} from './film/story.js'
@@ -7,14 +8,14 @@ import {manual} from './manual.js'
 import {walk,walkPanel,walkControls} from './walk.js'
 import {assembly} from './assembly.js'
 import {cad} from './cad.js'
-import {createIcons,Mouse,ArrowDown,BookOpen,Wrench,ShoppingCart,Trees,Tags,CircleCheck,Play,Pause,SkipBack,SkipForward,List,LayoutDashboard,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Images,Zap,Lightbulb,Droplets,Wind,RotateCcw,Move3d,SquareDashed,FileSpreadsheet,Printer,Check,Info,Grid2x2,ClipboardList,PackageOpen,Ruler,Waypoints,Calculator,PanelTop,Fullscreen,Eye,Image} from 'lucide'
+import {createIcons,Undo2,Redo2,RotateCw,Mouse,ArrowDown,BookOpen,Wrench,ShoppingCart,Trees,Tags,CircleCheck,Play,Pause,SkipBack,SkipForward,List,LayoutDashboard,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Images,Zap,Lightbulb,Droplets,Wind,RotateCcw,Move3d,SquareDashed,FileSpreadsheet,Printer,Check,Info,Grid2x2,ClipboardList,PackageOpen,Ruler,Waypoints,Calculator,PanelTop,Fullscreen,Eye,Image} from 'lucide'
 import {rooms,fmt,total,openings,voids,grossWall,panelRate,roofArea} from './geometry.js'
 import {plan,T,P,R} from './drawing.js'
 import {section,facades,panel,network,networks} from './technical.js'
 import {display,glb} from './model.js'
 import {phases,refs,costs} from './data.js'
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)], main=$('main'), dialog=$('dialog')
-const icons={Mouse,ArrowDown,BookOpen,Wrench,ShoppingCart,Trees,Tags,CircleCheck,Play,Pause,SkipBack,SkipForward,List,LayoutDashboard,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Images,Zap,Lightbulb,Droplets,Wind,RotateCcw,Move3d,SquareDashed,FileSpreadsheet,Printer,Check,Info,Grid2x2,ClipboardList,PackageOpen,Ruler,Waypoints,Calculator,PanelTop,Fullscreen,Eye,Image}
+const icons={Undo2,Redo2,RotateCw,Mouse,ArrowDown,BookOpen,Wrench,ShoppingCart,Trees,Tags,CircleCheck,Play,Pause,SkipBack,SkipForward,List,LayoutDashboard,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Images,Zap,Lightbulb,Droplets,Wind,RotateCcw,Move3d,SquareDashed,FileSpreadsheet,Printer,Check,Info,Grid2x2,ClipboardList,PackageOpen,Ruler,Waypoints,Calculator,PanelTop,Fullscreen,Eye,Image}
 function icon(name){return '<i data-lucide="'+name+'"></i>'}
 function paint(){createIcons({icons,attrs:{width:19,height:19,'stroke-width':1.75}})}
 initHeader()
@@ -94,8 +95,14 @@ function redraw(){
  viewer?.dispose();viewer=null
  if(walking()){
    try{
-     viewer=walk(el,eyeHeight,h=>{eyeHeight=h;save('eyeHeight',h)})
      const spot=location.hash.split('/')[1]
+     if(spot==='edit'){
+       history.replaceState(null,'','#walk/living')
+       dialog.addEventListener('close',()=>{if(!viewer&&walking())render()},{once:true})
+       openEditor()
+       return
+     }
+     viewer=walk(el,eyeHeight,h=>{eyeHeight=h;save('eyeHeight',h)})
      const index=spots[spot]
      if(index!==undefined)viewer.visit(index)
    }
@@ -163,6 +170,15 @@ function download(name,data,type){let url=URL.createObjectURL(new Blob([data],{t
 function csv(){let c=[['Статья','Кол-во','Цена BYN','Сумма BYN'],...costs.map(([n],i)=>[n,i==2?count:1,price[i],line(i)]),['Резерв '+price[11]+'%','','',sum()*price[11]/100],['Итого','','',sum()*(1+price[11]/100)]]
 download('смета.csv','\ufeff'+c.map(row=>row.map(x=>typeof x=='number'?x.toFixed(2).replace('.',','):x).join(';')).join('\r\n'),'text/csv;charset=utf-8')}
 function showPhoto(){modal('<img src="'+housePhotos[photo]+'" alt="Визуализация"><div class="photos">'+btn('other','chevron-left','','Предыдущий вид')+'<b>'+(photo?'Кухня-гостиная':'Вид из сада')+' · '+(photo+1)+' / 2</b>'+btn('other','chevron-right','','Следующий вид')+'</div><p>Визуализация передаёт материалы и атмосферу. Ориентируйтесь на размеры в чертежах. Настил можно добавить позже.</p>','gallery')}
+function openEditor(){
+ if(!walking()||dialog.open)return
+ viewer?.stop()
+ editor(dialog,paint,(room,target,saved)=>{
+   render()
+   viewer.visit(room,target)
+   if(!saved)$('#toast').textContent='Браузер запретил сохранение. Скачайте JSON в редакторе.'
+ })
+}
 function goto(p,m=0,fromHistory=false){
  const name=p?pageRoutes[p]+(m?'/'+m:''):viewRoutes[m]
  const hash=name?'#'+name:''
@@ -186,6 +202,7 @@ document.addEventListener('click',async e=>{
  if(/^p\d/.test(a))goto(+a[1])
  if(/^m\d/.test(a))goto(page,+a[1])
  if(a==='terrace'){location.hash='walk/terrace'}
+ if(a==='furniture')openEditor()
  if(a==='toGarden')viewer?.visit?.(spots.garden)
  if(a==='entrance')viewer?.visit?.()
  if(a.startsWith('net'))goto(1,+a[3])

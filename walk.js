@@ -1,3 +1,5 @@
+import {windows,opening} from './house108/windows.js'
+import {applied,routes} from './house108/placement.js'
 import {lightSelector} from './daylight.js'
 import {gardenMap,siteBox} from './garden/map.js'
 import {buildings} from './garden/layout.js'
@@ -19,7 +21,7 @@ export function walkPanel(height, icons, icon) {
       ${gardenMap()}<g class="floor-map">${map}<g class="furniture"></g></g><g id="walker"><path d="M0 0L-100 -157Q0 -214 100 -157Z" fill="#ed5d22" opacity=".29"/>
       <circle r="43" fill="#db5625" stroke="white" stroke-width="9"/><path d="M0 -28L21 19 0 10 -21 19Z" fill="white"/></g>
     </svg></div>
-    <div class="map-key">${buildings.map(({name},i)=>`<button data-visit="${19+i}"><b>${i+1}</b>${name}</button>`).join('')}</div>
+    <button class="pill fp-inline" data-act="furniture">Мебель и окна</button><div class="map-key">${buildings.map(({name},i)=>`<button data-visit="${19+i}"><b>${i+1}</b>${name}</button>`).join('')}</div>
     <div class="garden-stops">
       <button class="overview-stop" data-visit="${spots.site}">${icon('move-3d')}Весь участок</button>
       <button data-visit="${spots.garden}">${icon('door-open')}Выход в сад</button>
@@ -40,6 +42,7 @@ export function walkPanel(height, icons, icon) {
 
 export function walkControls(btn,full) {
   return `<button class="walk-options pill" aria-expanded="false" aria-label="План и настройки обзора"><span>План и обзор</span><i data-lucide="layers"></i></button>
+    <button class="pill fp-open" data-act="furniture"><i data-lucide="armchair"></i>Мебель и окна</button>
     <div class="walk-stick" aria-label="Джойстик для движения"><span></span></div>
     <div class="bottom">
       ${btn('entrance','door-open','<span>Ко входу</span>','Вернуться ко входу','pill entry')}
@@ -51,7 +54,7 @@ export function walkControls(btn,full) {
 }
 
 export function walk(container,height,saveHeight) {
-  let current,spot,closed=false
+  let current,spot,look,closed=false
   const classic=location.hash.endsWith('/classic')
   const waiting=document.createElement('span')
   waiting.className='walk-help'
@@ -64,7 +67,7 @@ export function walk(container,height,saveHeight) {
     current=null
     try{
       current=mount(container,height,saveHeight,waiting)
-      current.visit(spot)
+      current.visit(spot,look)
     }catch(e){
       container.innerHTML='<div class="error">Для прогулки нужен WebGPU или WebGL 2. Проверьте аппаратное ускорение браузера.</div>'
       console.warn(e)
@@ -77,12 +80,12 @@ export function walk(container,height,saveHeight) {
     if(closed)return
     if(!gpu)return fallback()
     current=mount(container,height,saveHeight,waiting,gpu,fallback)
-    current.visit(spot)
+    current.visit(spot,look)
   }
   if(!classic&&navigator.gpu)start().catch(fallback)
   else fallback()
   return {
-    visit(index){spot=index;current?.visit(index)},
+    visit(index,target){spot=index;look=target;current?.visit(index,target)},
     stop(){current?.stop()},
     dispose(){closed=true;current?.dispose()}
   }
@@ -119,7 +122,11 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
   const controller=new AbortController()
   const on=(target,type,fn)=>target.addEventListener(type,fn,{signal:controller.signal})
   const person={}, rad=Math.PI/180
-  $('.furniture').innerHTML=fixtures.map(r=>R(...r,'#c7c7bd',5)).join('')
+  $('.furniture').innerHTML=fixtures.map(r=>R(...r,'#c7c7bd',5)).join('')+
+    Array.from(windows.values(),o=>{
+      const [p,w]=opening(applied,o.id)
+      return R(...(o.vertical?[o.wall===2?0:1780,p,20,w]:[p,o.wall===0?0:580,w,20]),'#77c3c6')
+    }).join('')
   const marker=$('#walker'), title=$('.walk-location h2'), slider=$('.walk-height input')
   const panel=$('.walk-panel'),options=$('.walk-options'),fov=$('.walk-fov input')
   try{fov.value=localStorage.getItem('bor-walk-fov')||108}catch{}
@@ -205,7 +212,8 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
     cancelAnimationFrame(frame)
     frame=0
   }
-  function visit(index){
+  const stops=routes(applied).stops
+  function visit(index,target){
     setOpen(false)
     panel.scrollTop=0
     const wasOverview=gpu?.overview
@@ -221,8 +229,14 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
         return
       }
     }
-    const [x,z,heading,pitch=0]=viewpoints[index]??entrance
-    Object.assign(person,{x,z,yaw:heading*rad,pitch})
+    const [a,b,heading,pitch=0]=viewpoints[index]??entrance
+    let [x,z]=stops?.[index]??[a,b]
+    if(index===spots.garden&&fixtures.some(([u,v,w,d])=>Math.max(0,u-x,x-u-w)**2+Math.max(0,v-z,z-v-d)**2<289)){
+      x=694;z=42
+    }
+    const distance=target&&Math.hypot(target[0]-x,target[1]-z)
+    Object.assign(person,{x,z,yaw:target?Math.atan2(target[0]-x,z-target[1]):heading*rad,
+      pitch:target?-Math.min(1.05,Math.atan2(height-(target[2]??64),distance)):pitch})
     if(wasOverview)fit()
     else draw()
     if(index>=19&&index<=21){

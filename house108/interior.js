@@ -1,3 +1,6 @@
+import {windows,wallAt} from './windows.js'
+import {reframe} from './reframe.js'
+import {catalogue,applied,transform} from './placement.js'
 import {pillow,blanket} from './furnishing.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
@@ -51,11 +54,15 @@ function solid(w,h,d,r,step){
   return g
 }
 
-export function interior(layers=false){
+export function interior(layers=false,staticOnly=false){
   // The garden can hide the roof and the terrace independently. Split only
   // consecutive runs within each material to preserve the baked vertex order.
+  const layout=catalogue()
   let part=''
   function layer(name){if(layers)part=name}
+  let face=null,redrawing=false
+  const facade=index=>{face=index}
+  const extras=new Map()
   const groups=new Map(),tmp=new T.Object3D()
   let seed=513
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -95,6 +102,13 @@ export function interior(layers=false){
         }else uv.setXY(i,uv.getX(i)*(s.x+s.y)/scale,uv.getY(i)*(s.z+s.y)/scale)
       }
       g.applyMatrix4(tmp.matrix)
+    }
+    g.userData.owner=layout.owner()
+    g.userData.facade=face
+    if(redrawing){
+      if(!extras.has(k))extras.set(k,[])
+      extras.get(k).push(g)
+      return g
     }
     if(!groups.has(k))groups.set(k,[])
     const runs=groups.get(k)
@@ -183,12 +197,27 @@ export function interior(layers=false){
       add(new T.TorusGeometry(2.35,.4,5,14),'brass',x+(side?0:5.7*i),z+(side?5.7*i:0),265.5,0,side?0:PI/2)
   }
 
-  build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,pillow,blanket,rand})
+  const rebuild=build({...layout,facade,layer,box,cyl,add,plant,vase,piping,curtain,books,solid,pillow,blanket,rand})
+  layout.finish()
+  const changed=new Set([...windows.values()].filter(o=>applied[o.id]).map(o=>o.wall))
+  redrawing=true
+  for(const index of changed)rebuild(index,wallAt(applied,index))
+  // World-space centimetres, positive Z points towards the street. Keep the
+  // original vertex order and UVs for both lighting and garden layers.
+  for(const runs of groups.values())for(const {list} of runs)for(const g of list){
+    const o=g.userData.owner
+    if(!o||!applied[o.id])continue
+    const [dx,dz,r]=transform(o,applied[o.id])
+    g.translate(900,0,300).rotateY(-r*Math.PI/2).translate(dx-900,0,dz-300)
+  }
   const house=new T.Group()
   house.scale.setScalar(.01)
-  for(const [k,runs] of groups)for(const {part,list} of runs){
+  for(const [k,runs] of groups)for(const run of runs){
+    const {part}=run,list=staticOnly?run.list.filter(g=>!g.userData.owner):run.list
+    if(!list.length)continue
     const [color,roughness,,metalness=0]=surface[k]
-    const g=mergeGeometries(list)
+    const g=changed.size?reframe(list,run===runs[0]?extras.get(k)||[]:[],changed):mergeGeometries(list)
+    if(!g)continue
     const m=new T.MeshStandardMaterial({color,roughness,metalness})
     m.name=k
     if(['foliage','olive','linen','clay','sage','rug'].includes(k))m.side=T.DoubleSide

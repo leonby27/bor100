@@ -1,3 +1,6 @@
+import {smoothWall} from './reframe.js'
+import shell from './lighting/shell.js'
+import {applied} from './placement.js'
 import {printTexture} from './roomFinishes.js'
 import * as T from 'three'
 import indirect from './lighting/indirect.js'
@@ -43,11 +46,26 @@ export function prepareInterior(house,load){
   const tint={value:new T.Vector3(1,1,1)}
   house.userData.bounceTint=tint
   const rgb=atob(indirect)
+  // After edits, use unoccupied walls and floors so a sofa cannot leave
+  // a baked silhouette behind. Direct shadows and contact shading remain live.
+  const neutral={},starts={}
+  if(Object.keys(applied).length)for(const [name,data] of Object.entries(shell)){
+    neutral[name]=atob(data);starts[name]=0
+  }
   let offset=0
   for(const {geometry:g,material:m} of house.children){
     if(m.transparent)continue
     const values=new Uint8Array(g.attributes.position.count*3)
-    for(let i=0;i<values.length;i++)values[i]=rgb.charCodeAt(offset++)
+    const data=neutral[m.name]||rgb
+    const base=starts[m.name]??offset
+    const map=g.userData.lightMapIndex
+    const length=map?g.userData.originalCount*3:values.length
+    if(map){
+      for(let j=0;j<map.length;j++)for(let c=0;c<3;c++)values[j*3+c]=data.charCodeAt(base+map[j]*3+c)
+      if(m.name==='paint')smoothWall(g,values)
+    }else for(let i=0;i<values.length;i++)values[i]=data.charCodeAt(base+i)
+    if(neutral[m.name])starts[m.name]+=length
+    offset+=length
     g.setAttribute('bounce',new T.BufferAttribute(values,3,true))
     if(m.name==='hills'||m.name==='dunes')m.map=printTexture(m.name==='dunes')
     const entry=textures[m.name]
