@@ -1,3 +1,4 @@
+import {defaults,sameLayout} from './defaults.js'
 import {windows,fits} from './windows.js'
 import {rooms,solids,walls,fixtures} from './layout.js'
 
@@ -6,9 +7,9 @@ import {rooms,solids,walls,fixtures} from './layout.js'
 export const items=new Map(),fixed=[]
 const key='bor108.01v.layout.1'
 export const identity=[0,0,0]
-export function serialize(poses){return JSON.stringify({plan:'108-01V',version:1,poses},null,2)}
-export function parse(text){
- const data=JSON.parse(text)
+export function serialize(poses,custom=false){return JSON.stringify({plan:'108-01V',version:1,poses,...(custom?{custom:true}:{})},null,2)}
+export function parse(text){return readPoses(JSON.parse(text))}
+function readPoses(data){
  if(data?.plan!=='108-01V'||data.version!==1||!data.poses||typeof data.poses!=='object'||Array.isArray(data.poses))throw Error('Нужен файл расстановки «Бор 108 · 01В».')
  const poses={}
  for(const [id,p] of Object.entries(data.poses)){
@@ -25,7 +26,12 @@ export let applied={}
 let initialized=false
 export function save(poses){
  applied=poses
- try{localStorage.setItem(key,serialize(poses));return true}catch{return false}
+ if(typeof window==='undefined')return false
+ try{
+  if(sameLayout(poses))localStorage.removeItem(key)
+  else localStorage.setItem(key,serialize(poses,true))
+  return true
+ }catch{return false}
 }
 export const turn=([x,z],r)=>[[x,z],[-z,x],[-x,-z],[z,-x]][r]
 export function transform(o,pose=identity){
@@ -52,6 +58,19 @@ export function moved(poses,id,dx,dz,rot,linked){
  }
  return copy
 }
+// Read only after furniture and its fixed obstacles have been registered.
+export function loadLayout(){
+ try{
+  const data=JSON.parse(localStorage.getItem(key))
+  if(data){
+   const saved=readPoses(data)
+   // An empty legacy save meant “original”. A deliberate import of that
+   // layout after the default changed is a personal choice.
+   if((Object.keys(saved).length||data.custom===true)&&!conflict(saved)&&!routes(saved).error)return saved
+  }
+ }catch{}
+ return defaults
+}
 export function catalogue(){
  let owner
  items.clear();fixed.length=0
@@ -68,10 +87,7 @@ export function catalogue(){
  function finish(){
   if(!initialized&&typeof window!=='undefined'){
    initialized=true
-   try{
-    const saved=parse(localStorage.getItem(key))
-    if(!conflict(saved)&&!routes(saved).error)applied=saved
-   }catch{}
+   applied=loadLayout()
   }
   fixtures.splice(0,fixtures.length,...obstacles(applied))
  }

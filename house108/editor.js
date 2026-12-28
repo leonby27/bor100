@@ -1,3 +1,4 @@
+import {defaults,samePose,sameLayout,restored} from './defaults.js'
 import {windows,opening,slide,changedWindow,windowPoint,fits} from './windows.js'
 import {applied,save,items,conflict,moved,transform,identity,serialize,parse,routes,rectangles} from './placement.js'
 import {interior} from './interior.js'
@@ -44,6 +45,11 @@ export function editor(dialog,paint,done){
  const picker=$('.fp-window-list'),inputs=[...dialog.querySelectorAll('[data-field]')]
  const tip=$('.fp-tip'),furnitureHint=tip.textContent
  const selectedWindow=()=>windows.get(selected)
+ function selection(){
+  const ids=[selected]
+  if(link.checked)for(const o of items.values())if(o.parent===selected)ids.push(o.id)
+  return ids
+ }
  function selectWindow(id,zoomToRoom=false){
   selected=id
   if(zoomToRoom){
@@ -129,7 +135,8 @@ export function editor(dialog,paint,done){
   el('windows').setAttribute('aria-pressed',!!win)
   $('.fp-fields').hidden=!win
   el('undo').disabled=!undo.length;el('redo').disabled=!redo.length
-  el('reset').disabled=!Object.keys(state).length
+  el('reset').disabled=sameLayout(state)
+  el('restore').disabled=selection().every(id=>samePose(state[id],defaults[id]))
   if(win){
    const v=opening(poses,selected)
    picker.value=selected
@@ -138,7 +145,6 @@ export function editor(dialog,paint,done){
     input.min=i===0?win.min-win.origin:i===1||i===3?30:0
     input.max=[win.max-win.origin-v[1],win.max-win.min,265-v[3],265-v[2]][i]
    }
-   el('restore').disabled=!state[selected]
    tip.textContent='Тяните за середину окна для перемещения, за оранжевые края для изменения ширины. Отступ считается от '+(win.vertical?'верхней':'левой')+' внутренней грани стены комнаты. Подоконник измеряется от пола.'
    return
   }
@@ -146,17 +152,17 @@ export function editor(dialog,paint,done){
   const o=items.get(selected),[x,z,r]=poses[selected]||identity
   const bounds=rectangles(o,poses[selected])
   const span=i=>Math.max(...bounds.map(a=>a[i]+a[i+2]))-Math.min(...bounds.map(a=>a[i]))
+  const [baseX,baseZ]=defaults[selected]||identity
   $('.fp-info strong').textContent=o.name
-  $('.fp-info div').textContent=span(0)+' × '+span(1)+' см  ·  '+r*90+'°  ·  ΔX '+x+'  ΔY '+z+' см'
+  $('.fp-info div').textContent=span(0)+' × '+span(1)+' см  ·  '+r*90+'°  ·  ΔX '+(x-baseX)+'  ΔY '+(z-baseZ)+' см'
   $('.fp-link').hidden=![...items.values()].some(p=>p.parent===selected)
   $('.fp-link span').textContent=selected==='table'?'Со стульями':['desk','study'].includes(selected)?'Со стулом':'С тумбами'
   el('turn').disabled=selected==='tv'
-  el('restore').disabled=![...items.values()].some(p=>(p.id===selected||group&&p.parent===selected)&&state[p.id])
  }
  function commit(next){
   const error=conflict(next)
   if(error){draw();say(error,true);return}
-  if(serialize(next)!==serialize(state)){
+  if(!sameLayout(next,state)){
    undo.push(state);redo.length=0;state=next
   }
   draw();say()
@@ -180,8 +186,8 @@ export function editor(dialog,paint,done){
   windows:()=>{if(selectedWindow()){selected='sofa';draw()}else selectWindow(['win.lounge','win.garden','win.lounge','win.suite','win.lounge'][zone]||'win.lounge',zone===4||zone<0)},
   apply,close:()=>dialog.close(),
   turn:()=>{if(!selectedWindow())commit(shift(0,0,1))},
-  restore:()=>{const p={...state};delete p[selected];if(link.checked)for(const o of items.values())if(o.parent===selected)delete p[o.id];commit(p)},
-  reset:()=>commit({}),
+  restore:()=>commit(restored(state,selection())),
+  reset:()=>commit(defaults),
   undo:()=>{if(undo.length){redo.push(state);state=undo.pop();say();draw()}},
   redo:()=>{if(redo.length){undo.push(state);state=redo.pop();say();draw()}},
   fit:()=>focus(0),in:()=>zoom(1.34),out:()=>zoom(1/1.34),
