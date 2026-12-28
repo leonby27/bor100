@@ -1,0 +1,416 @@
+import * as T from 'three'
+import {walls,lamps,block,fixtures} from './layout.js'
+const {cos,sin,PI}=Math
+export function build({layer,box,cyl,add,plant,vase,piping,curtain,books,solid,pillow,blanket,rand}){
+ fixtures.length=0
+ const plane=(x,z,w,d,y,k,up=true)=>add(new T.PlaneGeometry(w,d,Math.ceil(w/6),Math.ceil(d/6)).rotateX(up?-PI/2:PI/2),k,x+w/2,z+d/2,y)
+ const orb=(x,z,y,w,d,h,k)=>add(new T.SphereGeometry(1,20,12).scale(w,d===0?w:h,d||w),k,x,z,y)
+ const rod=(a,b,r,k)=>{
+  let A=new T.Vector3(a[0],a[2],a[1]),B=new T.Vector3(b[0],b[2],b[1]),v=B.clone().sub(A),m=A.add(B).multiplyScalar(.5)
+  add(new T.CylinderGeometry(r,r,v.length(),10).applyQuaternion(new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),v.normalize())),k,m.x,m.z,m.y)
+ }
+ const tube=(pts,r,k)=>add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(([x,z,y])=>new T.Vector3(x,y,z))),22,r,9),k,0,0,0)
+ const art=(x,z,y,w,h,ang,warm=false)=>{
+  const panel=(size,key,off)=>box(x+sin(ang)*off-(w-size)/2,z+cos(ang)*off-1,y-(h-size)/2,w-size,2,h-size,key,0,0,ang)
+  panel(0,'walnut',0);panel(2.6,'ivory',.65)
+  add(new T.PlaneGeometry(w-12,h-12),warm?'dunes':'hills',x+sin(ang)*1.8,z+cos(ang)*1.8,y,0,ang)
+ }
+ // Structure, continuous reveals and glazing
+ add(solid(1800,30,600,0,60),'stone',900,300,-15.3)
+ plane(0,0,1800,600,0,'floor')
+ plane(0,0,1800,600,270,'top',false)
+ for(const [x,z,w,d] of [[420,430,180,150],[620,430,200,150],[1450,430,330,150],[830,430,170,150]]){
+  for(let i=0;i<w;i+=60)for(let j=0;j<d;j+=60)plane(x+i,z+j,Math.min(w-i,60)-.26,Math.min(d-j,60)-.26,.29,'tile')
+ }
+ for(const [axis,x,z,len,t,opens] of walls){
+  const v=axis==='z',p0=v?z:x,end=p0+len,ext=x===0&&v||x===1780&&v||!v&&(z===0||z===580),sign=(v?x:z)===0?-1:1
+  const part=(p,w,y,h,u=0,d=t,k='paint',r=0)=>{if(w>0&&h>0)return v?box(x+u,p,y,d,w,h,k,r):box(p,z+u,y,w,d,h,k,r)}
+  function span(p,w,y,h){
+   if(h<=0||w<=0)return
+   part(p,w,y,h)
+   if(!y){for(const u of [-1.1,t])part(p,w,.2,7,u,1.1,'cream')}
+   if(ext){
+    const u=sign>0?t:-2
+    part(p,w,y,h,u,2,'exterior')
+    for(let i=p+3;i<p+w-1;i+=11)part(i,2.1,y,h,u+(sign>0?2:-2),2,'shade')
+   }
+  }
+  let last=p0
+  for(const [p,w,s,h,kind] of [...opens,[end,0]]){
+   span(last,p-last,0,270);last=p+w;if(!w)break
+   span(p,w,0,s);span(p,w,s+h,270-s-h)
+   if(kind==='pass'){
+    for(let a of [p,p+w-2.3])part(a,2.3,0,h,-.7,t+1.4,'oak')
+    part(p,w,h-3,3,-.7,t+1.4,'oak')
+    continue
+   }
+   for(let a of [p,p+w-5])part(a,5,s,h,4,11,'metal')
+   part(p,w,s+h-5,5,4,11,'metal');part(p,w,s,1.7,4,11,'metal')
+   if(s)part(p-1,w+2,s-3,3,-3,t+6,'oak')
+   if(kind==='entry'||kind==='open')continue
+   const sliding=kind==='slide',n=w>118?2:1
+   for(let i=sliding?1:0;i<n;i++){
+    const a=p+i*w/n,b=w/n
+    part(a+3,b-6,s+2,h-5,9,1,s>140?'frost':'glass')
+    for(let j of [a+2,a+b-4])part(j,2,s,h,7,5,'metal')
+    if(s&&w>90)part(a+7,2.1,s+h*.5,14,sign>0?3:12,5,'brass')
+   }
+  }
+ }
+ // Timber door leaf standing outside, terrace leaf and sliding panels
+ box(832,600,0,4,96,226,'oak',.55);box(836,675,101,5,14,2,'metal')
+ box(651,-97,0,3,97,228,'glass')
+ for(const z of [-97,-4])box(650,z,0,5,4,230,'metal')
+ for(const h of [1,225])box(650,-96,h,5,96,5,'metal')
+ block(832,601,5,94);block(650,-96,5,96)
+ // Low base and two simple roof pitches, gable ends and edge trim
+ layer('Roof')
+ const rise=147,angle=Math.atan2(rise,300)
+ box(-7,-8,271.5,1814,616,9,'roof')
+ for(const s of [-1,1]){
+  const D=342/cos(angle),a=s*angle
+  add(solid(1880,10,D,0,42),'roof',900,300+s*171,427-171*rise/300,a)
+  for(let i=-38;i<1841;i+=46)add(solid(2.4,2.2,D,0,80),'metal',i,300+s*171,427-171*rise/300+6.6,a)
+  for(const xx of [1,1797]){
+   for(let j=0;j<50;j++)box(xx,s<0?294-j*6:300+j*6,277,2,6,147-j*2.94,'exterior')
+  }
+ }
+ for(const [x,z,w,d] of [[635,-240,1120,240],[760,600,245,140]]){
+  layer(z<0?'Deck':'')
+  box(x,z,-28,w,d,23,'shade')
+  for(let j=0;j<d;j+=15)box(x,z+j,-5,w,Math.min(14.55,d-j),4,'deck',.5)
+ }
+ box(760,740,-28,245,37,13,'deck')
+ layer('Deck')
+ box(644,-278,-28,190,38,13,'deck')
+ layer('')
+ box(758,601,243,250,134,9,'roof')
+ for(let x=762;x<1005;x+=9)box(x,604,240,7,128,3,'exterior')
+ for(const x of [784,982]){
+  cyl(x,669,239,6,1.5,'led')
+  box(x-4,604,128,8,7,39,'metal',1)
+  box(x-3,611,132,6,1,31,'led')
+ }
+ for(let z=609;z<696;z+=10)box(831,z,1,1,1,224,'walnut')
+ box(829,681,87,2,2,44,'metal')
+ // Architectural accents
+ for(const [x,z] of lamps){cyl(x,z,268,6.8,2,'cream');cyl(x,z,267.6,5.6,.4,'led')}
+ for(const [a,b] of [[150,361],[923,1144],[1471,1676]]){
+  box(a-31,28,265,b-a+62,3,3,'metal')
+  for(let xx of [a-9,b+10])curtain(xx,29,30,265)
+ }
+ function slats(x,z,d,sign=1,h=270){
+  box(x,z,0,2,d,h,'walnut')
+  for(let n=0;n<d-2;n+=4.5)box(x+(sign===1?2:-2),z+n,0,2,3.55,h,'oak')
+ }
+ function lamp(x,z,y){
+  cyl(x,z,y,8,2,'brass');cyl(x,z,y+2,1.1,17,'brass')
+  orb(x,z,y+25,10,10,10,'led')
+ }
+ function bed(x,z,d,right=false,child=false){
+  block(x,z,200,d)
+  const c=z+d/2,s=right?-1:1,x0=right?x+200:x,px=v=>x0+s*v
+  box(x,z,8,200,d,24,'oak',2)
+  box(x,z,31,200,d,21,'linen',6)
+  box(x0+(right?-9:0),z-2,12,9,d+4,91,'upholstery',4)
+  for(let i of child?[0]:[-1,1])add(pillow(46,child?65:71,19,i),'linen',px(35),c+i*d*.242,61,0,i*.05,-s*.2)
+  add(blanket(143,d,32,1.8),'linen',px(129),c,60)
+  add(blanket(48,d+6,32,3.7),child?'sage':'basket',px(159),c,65)
+  if(child)return
+  box(x+7,z-33,.28,218,d+66,1,'rug')
+  for(const Z of [z-28,z+d+28]){
+   const X=px(25)
+   block(X-21,Z-20,42,40);box(X-21,Z-20,5,42,40,44,'walnut',1.5)
+   box(X-21,Z-20,31,42,40,.75,'metal');lamp(X,Z,49)
+  }
+  slats(right?1778:20,z-56,d+(right?102:112),s,130)
+  box(right?1775:22,z-56,130,3,d+(right?102:112),1,'led')
+  art(right?1778:22,c,187,115,74,s*PI/2,!right)
+ }
+ bed(25,90,160);bed(1575,120,180,true);bed(84,482,90,false,true)
+ function cabinet(x,z,w,d,h=238,side=false){
+  block(x,z,w,d);box(x,z,1,w,d,h,'oak')
+  const n=Math.max(1,Math.round((side?d:w)/49))
+  for(let i=0;i<n;i++){
+   if(side){box(x-2,z+i*d/n,4,2,d/n-.65,h-5,'cream',.3);box(x-4,z+(i+.85)*d/n,79,2,2,53,'brass')}
+   else{box(x+i*w/n,z+d,4,w/n-.6,2,h-5,'cream',.3);box(x+(i+.86)*w/n,z+d+2,79,2,2,53,'brass')}
+  }
+ }
+ cabinet(350,422,58,150,224,true);cabinet(938,434,60,142,250,true)
+ function rack(x,z,w){
+  block(x,z,w,56)
+  for(const y of [6,43,199,244])box(x,z,y,w,56,3,'oak')
+  for(const xx of [x,x+w-2])box(xx,z,0,2,56,246,'oak')
+  cyl(x+w/2,z+29,181-w/2,1.5,w,'brass',1.5,0,PI/2)
+  for(let i=10;i<w-6;i+=9+rand()*5){
+   const H=80+rand()*41
+   tube([[x+i,z+30,183],[x+i,z+27,184],[x+i,z+26,179],[x+i,z+29,175]],.55,'brass')
+   const m=['clothes','linen','sage','walnut','upholstery','mat'][Math.floor(rand()*6)]
+   rod([x+i,z+29,175],[x+i,z+9,164],1,'oak')
+   rod([x+i,z+29,175],[x+i,z+49,164],1,'oak')
+   const coat=new T.CylinderGeometry(1,1,1,28,14),p=coat.attributes.position
+   for(let j=0;j<p.count;j++){
+    const t=.5-p.getY(j),u=p.getX(j),v=p.getZ(j),q=Math.min(1,t*7)
+    p.setXYZ(j,u*(2.3+t*1.1)+.75*sin(12*v+t*3+i)+.6*t*sin(i),-t*H+1.55*sin(v*4+i)*t,v*(8+13*q+t*1.5)+.6*sin(i+t*5))
+   }
+   coat.computeVertexNormals();add(coat,m,x+i,z+29,175,0,.06*sin(i))
+   const L=H*(rand()<.4?.28:.59)
+   for(let sign of [-1,1]){
+    const Z=z+29+sign*20
+    add(new T.CylinderGeometry(5,3.6,L,14,8).scale(.7,1,1),m,x+i,Z,164-L/2,-sign*.09,0,sin(i)*.035)
+    orb(x+i,Z-sign*2,163,3.6,5.2,5,m)
+   }
+  }
+  for(let j=6;j<w-34;j+=40){box(x+j,z+3,202,33,45,27,'basket',1);box(x+j+10,z+48,217,12,1,4,'cream')}
+  box(x+3,z+51,198,w-6,1,1,'led')
+ }
+ rack(421,21,116);cabinet(539,21,60,175,245,true)
+ rack(1264,21,174);block(1201,21,60,186)
+ for(let y=5;y<243;y+=34){box(1201,21,y,60,186,3,'oak')
+  for(let j=0;j<3;j++){
+   if(y>175||y<10){box(1205,23+j*60,y+3,52,54,24,'basket',2);box(1257,44+j*60,y+16,1,12,4,'ivory');continue}
+   for(let n=0;n<2+(j+y)%3;n++)box(1206,27+j*59+rand()*5,y+3+n*6,46+rand()*5,41,6,['sage','mat','linen','upholstery'][(n+j+y)%4],2.4)
+  }}
+ box(1201,205,0,60,2,246,'oak')
+ box(372,32,0,36,116,75,'oak',1);books(379,48,75);plant(390,120,75,10,40);block(372,32,36,116)
+ art(405,91,157,72,93,-PI/2)
+ // Living room
+ block(733,258,197,72);block(858,200,72,61)
+ box(715,196,.2,220,140,1.1,'rug')
+ for(const [x,z,w,d] of [[733,258,197,72],[858,200,72,65]]){
+  for(const u of [x+6,x+w-6])for(const v of [z+7,z+d-7])cyl(u,v,0,3,14,'walnut')
+  box(x,z,10,w,d,21,'upholstery',4)
+ }
+ for(let i=0;i<3;i++){
+  const x=733+i*65.6
+  box(x,258,28,65,58,18,'upholstery',6);piping(x+32,287,38,64,56)
+  box(x,313,22,65,17,50,'upholstery',5)
+  box(x+1,300,42,63,18,40,'linen',8,-.165)
+ }
+ box(858,201,28,58,57,18,'upholstery',6)
+ box(914,200,21,16,115,53,'upholstery',5)
+ box(899,201,43,17,65,41,'linen',8,0,0,-.17)
+ add(pillow(40,38,15,2),'sage',876,283,62,-1,-.38)
+ box(620,148,19,21,155,25,'walnut',1.2);block(620,148,21,155)
+ box(625,154,69,4.7,144,82,'black',1.3);box(629.8,155,70,.25,142,80,'screen')
+ plant(630,165,44,7,30);vase(631,286,44,7,17,'ceramic')
+ box(781,23,.4,86,103,3,'stone',.7)
+ block(793,27,61,52)
+ cyl(824,51,3.4,22,74,'black',22,0,0,.92)
+ box(805,68,22,38,6,40,'black',3)
+ box(808,74,26,32,.6,32,'device',.15)
+ for(const y of [5,17,75])cyl(824,51,y,22.3,1.3,'metal',22.3,0,0,.93)
+ box(805,73,30,1,2,24,'steel');box(804,75,31,2,2,21,'metal',.8)
+ box(817,71,13,14,2,1.8,'steel')
+ for(let j=0;j<3;j++)rod([810,75.2,28+3*j],[837,75.2,32-j],1.6,'walnut')
+ cyl(824,51,76,7.8,386,'black')
+ cyl(824,51,461,13,4,'metal');cyl(824,51,264,12,6,'metal')
+ function chair(x,z,a){
+  block(x-20,z-20,40,40)
+  for(const i of [-1,1])for(const j of [-1,1])cyl(x+i*15,z+j*15,0,2,43,'walnut',1.45,-j*.12,i*.12)
+  box(x-20,z-20,40,40,40,5,'oak',2)
+  box(x-20,z-20,44,40,40,6,'upholstery',2.9)
+  for(let i of [-1,1])cyl(x+sin(a)*17+cos(a)*i*15,z+cos(a)*17-sin(a)*i*15,43,1.4,32,'walnut')
+  const g=solid(44,20,5,2.4,3),p=g.attributes.position
+  for(let j=0;j<p.count;j++){let u=p.getX(j)/22;p.setZ(j,p.getZ(j)-u*u*7)}
+  g.computeVertexNormals();add(g,'oak',x+sin(a)*21,z+cos(a)*21,75,-.13,a)
+ }
+ box(986,160,70,120,75,4,'oak',1.95);block(986,160,120,75)
+ for(let i of [996,1096])for(let j of [170,225])cyl(i,j,0,3.4,70,'walnut',2.5)
+ for(let x of [1016,1076])for(let z of [139,256]){
+  chair(x,z,z<200?PI:0)
+  const Z=z<200?178:217
+  cyl(x,Z,74.1,16,.3,'basket')
+  cyl(x,Z,74.4,12,1.6,'ivory',9)
+  cyl(x,Z,76,8,4,'sageGlaze',5);cyl(x,Z,80,7.3,.14,'ivory')
+  box(x+14,Z-9,74.6,1.3,18,.5,'steel',.2)
+ }
+ vase(1046,197,74,8,19,'ceramic')
+  // Spreading stems, paired eucalyptus leaves and small ivory blossoms.
+  for(let i=0;i<11;i++){
+    const a=2.4*i,r=12+8*sin(i*3.6),height=29+9*cos(i*2.7)
+    const at=t=>[1046+cos(a)*(2+r*t*t),197+sin(a)*(2+r*t*t),91+height*t]
+    tube([at(0),at(.36),at(.75),at(1)],.168,'olive')
+    for(let j=1;j<=6;j++){
+      const [x,z,y]=at(.16+.12*j)
+      const b=a+(j%2?1:-1)*1.3
+      const leaf=new T.PlaneGeometry(1,1,4,6),p=leaf.attributes.position
+      for(let l=0;l<p.count;l++){
+        const t=p.getY(l)+.5,u=p.getX(l)
+        p.setXYZ(l,u*4.4*(.01+sin(t*PI)**.63),t*6.8,sin(t*PI)*.91-u*u*.9)
+      }
+      leaf.computeVertexNormals()
+      add(leaf,j%3?'olive':'foliage',x,z,y,.85+.4*cos(j+i),b,j*.09)
+    }
+    const [x,z,y]=at(1)
+    if(i%3)for(let f=0;f<3;f++){
+      const u=x+cos(2.1*f)*1.34,v=z+sin(2.1*f)*1.34,h=y+.67*f
+      for(let k=0;k<6;k++){
+        const b=k*PI/3
+        add(new T.SphereGeometry(1,6,4).scale(.57,.24,1.08),'ivory',u+sin(b)*.98,v+cos(b)*.98,h,-.51,b)
+      }
+      cyl(u,v,h,.48,.56,'ochre')
+    }
+  }
+
+ cyl(1046,197,189,.45,81,'black')
+ cyl(1046,197,178,6,13,'brass',21)
+ cyl(1046,197,177.6,20,.4,'led')
+ plant(1150,53,0,16,138);block(1135,35,32,32)
+ art(1178,129,148,70,96,-PI/2,true)
+ function desk(x,z,side=false){
+  const w=side?58:180,d=side?145:62
+  block(x,z,w,d);box(x,z,72,w,d,4,'oak',1.2)
+  for(let X of [x+6,x+w-6])for(let Z of [z+6,z+d-6])cyl(X,Z,0,2.4,72,'walnut')
+  if(side){
+   chair(x+83,z+69,PI/2);books(x+10,z+108,76);lamp(x+15,z+17,76)
+   box(x+19,z+50,76,28,41,.3,'ivory');box(x+27,z+68,76.4,1,18,1,'walnut')
+  }else{
+   const X=x+90
+   chair(X,z-32,PI);box(X-12,z+37,76,24,16,2,'steel',.5)
+   cyl(X,z+45,78,2,23,'steel')
+   box(X-32,z+40,88,64,4,38,'steel',1.3);box(X-31,z+39.7,89,62,.32,36,'screen')
+   box(X-19,z+11,76,38,13,1.2,'metal',.45)
+   for(let j=0;j<4;j++)for(let i=0;i<13;i++)box(X-18+i*2.78,z+12+j*2.9,77.2,2.4,2.45,.35,'cream')
+   orb(X-28,z+18,77,3,5,1.6,'metal')
+   books(x+7,z+20,76);lamp(x+157,z+40,76)
+  }
+ }
+ desk(1218,516);desk(21,362,true)
+ art(221,332,147,90,98,0,true)
+ orb(154,523,78,11,10,11,'basket');orb(154,523,64,13,10,13,'basket')
+ for(let s of [-1,1]){orb(154+s*8,523,86,5,3,5,'basket');orb(154+s*4,514,79,1,1,1,'black')}
+ orb(154,512,76,2,1.6,1.3,'mat')
+ block(1401,336,37,134)
+ for(let j=0;j<6;j++){
+  const y=j*38
+  box(1401,336,y,37,134,3,'oak')
+  if(j===5)break
+  for(let i=0;i<16;i++)box(1405+rand()*6,340+i*4.4,y+3,23,4,19+rand()*12,['clay','linen','sage','mat','basket','cream'][Math.floor(rand()*6)])
+  if(j%2)plant(1418,443,y+3,8,32)
+  else vase(1418,439,y+3,9,23,'ivory')
+ }
+ for(let Z of [336,467])box(1401,Z,0,37,3,193,'oak')
+ art(1372,332,145,79,93,0)
+ art(512,212,153,100,83,0,true);art(1322,222,151,110,70,0)
+ // Utility. The appliance doors are on the vertical west face.
+ for(let z of [467,536]){
+  box(535,z-30,1,62,60,85,'ceramic',1.25)
+  cyl(534,z,45,22,4,'steel',22,0,PI/2)
+  add(new T.TorusGeometry(18,2,10,36),'metal',531,z,47,0,PI/2)
+  cyl(531,z,46.5,17,1,'greenGlass',17,0,PI/2)
+  box(534,z-22,72,1,28,8,'device');cyl(534,z+15,74.5,4,3,'steel',4,0,PI/2)
+ }
+ block(530,432,69,145);box(530,432,87,69,145,4,'oak',1)
+ box(549,432,155,50,145,80,'cream');box(548,502,155,1,1,80,'walnut')
+ box(540,508,91,41,46,22,'basket',4);box(544,513,112,32,36,6,'linen',3)
+ // Kitchen and washrooms
+ function basin(x,z,k='ceramic'){
+  box(x-22,z-16,89,44,32,1,k);cyl(x,z,90.01,2.35,.2,'metal')
+  for(let dx of [-22,20])box(x+dx,z-16,89,2,32,8,k,.8)
+  for(let dz of [-16,14])box(x-21,z+dz,89,42,2,8,k,.8)
+  tube([[x,z+21,89],[x,z+21,114],[x,z+5,115],[x,z+4,109]],1.3,'steel')
+ }
+ block(1011,520,169,60);block(1120,370,60,150)
+ box(1011,521,6,109,58,79,'oak');box(1120,430,6,60,150,79,'oak')
+ for(let i of [1011,1065])box(i,520,6,53,2,79,'cream')
+ for(let i of [7,33,59])box(1119,431,i,2,88,25.4,'cream')
+ box(1011,520,85,110,60,4,'stone',.5);box(1120,430,85,60,150,4,'stone',.5)
+ basin(1054,550,'steel')
+ box(1125,449,89,51,32,1,'device',.45)
+ for(let z of [1138,1163])add(new T.TorusGeometry(9,.3,5,32),'steel',z,465,90.1,PI/2)
+ box(1120,370,0,59,60,219,'steel',1.5)
+ for(let y of [76,169])box(1119,371,y,1,58,1,'metal')
+ box(1143,431,148,37,146,101,'oak')
+ for(let i=0;i<3;i++)box(1141,431+i*49,149,2,48.5,99,'cream')
+ box(1143,435,147,2,137,1,'led');box(1135,440,144,45,51,4,'steel')
+ for(let z of [500,516,532])cyl(1165,z,89,7,14+rand()*8,'ivory')
+ plant(1100,557,89,9,37)
+ function vanity(x,w){
+  block(x,536,w,44)
+  box(x,536,30,w,43,55,'oak',1);box(x,535,85,w,44,4,'stone',.6)
+  box(x,535,60,w,1,1,'walnut');basin(x+w*.5,554)
+  box(x,577,119,w,2,95,'metal',1)
+  box(x,575,118,w,1,1,'led')
+ }
+ vanity(622,56);vanity(1461,84)
+ function wc(x,z,a){
+  const X=x+sin(a)*21,Z=z+cos(a)*21
+  box(X-18,Z-8,0,36,16,80,'ceramic',3,0,a)
+  add(new T.CylinderGeometry(17,12,39,32,5).scale(1,1,1.32),'ceramic',x,z,19.5,0,a)
+  add(new T.CylinderGeometry(17.5,17.5,3,44).scale(1,1,1.36),'ceramic',x-sin(a)*7,z-cos(a)*7,41,0,a)
+  cyl(X,Z,80,2.8,.4,'steel')
+  block(x-(a?31:18),z-(a?18:31),a?62:36,a?36:62)
+ }
+ wc(789,549,PI/2);wc(1605,549,0)
+ function shower(x,z,mirror){
+  box(x,z,.5,90,90,4,'stone',1)
+  const X=x+(mirror?87:3),A=x+(mirror?1:89)
+  box(A,z+1,4,1,88,204,'glass')
+  box(x,z+(mirror?1:89),4,90,1,204,'glass')
+  for(const Z of [z+1,z+89])cyl(A,Z,4,.9,204,'metal')
+  cyl(X,z+45,90,1.4,117,'steel');rod([X,z+45,207],[X+(mirror?-32:32),z+45,207],1.2,'steel')
+  cyl(X+(mirror?-32:32),z+45,203,12,4,'metal')
+  box(X-3,z+32,101,6,26,4,'steel',1)
+  cyl(x+45,z+44,4.5,4,.4,'steel')
+  block(x,z,90,90)
+ }
+ shower(621,431,false);shower(1689,489,true)
+ box(840,490,.4,80,77,1.2,'mat')
+ // Linen rails, soap dispensers and shelves.
+ for(const x of [710,1680]){
+   const X=x===710?625:1775,Z=x===710?453:567
+   box(X-5,Z-10,134,10,20,2,'steel',.6)
+   for(let j=0;j<2;j++){
+    const bx=X+(x===710?3:-3),bz=Z-5+j*10
+    cyl(bx,bz,136,3.8,14+j*3,j?'amber':'cream')
+    cyl(bx,bz,150+j*3,2,3,'black')
+    cyl(bx,bz,143,3.86,5,'ivory')
+   }
+ }
+ for(const x of [765,1652]){
+   const z=578
+   rod([x-19,z-4,141],[x+19,z-4,141],1,'metal')
+   for(const a of [-19,19])rod([x+a,z-4,141],[x+a,z+2,141],1,'metal')
+   box(x-14,z-7,83,28,2,59,'sage',.95)
+   box(x-14,z-7.15,87,28,.25,1,'linen')
+ }
+ for(const [x,z] of [[674,569],[1534,570]]){
+   cyl(x,z,89,3.1,10,'amber');cyl(x,z,99,1.3,3,'metal')
+   box(x-1,z-5,102,2,6,1,'metal',.3)
+ }
+ // Entry mirror frame, hooks, stool and shoe shelf
+ box(830,471,87,2,96,116,'oak',1)
+ box(831,475,91,1,88,108,'steel')
+ box(832,477,4,30,91,3,'oak',1)
+ box(832,477,40,30,91,4,'oak',1)
+ for(let z of [478,564])box(832,z,4,30,3,36,'oak')
+ box(832,477,44,30,91,6,'sage',2.8)
+ block(830,476,32,93)
+ // Coffee machine, mugs and handle profiles on the kitchen run.
+ box(1137,532,89,38,33,33,'device',1.8)
+ box(1134,533,115,5,31,7,'steel',.8)
+ box(1125,533,89,18,31,2,'metal',.7)
+ for(let z of [541,555]){
+   cyl(1132,z,91,4.7,8,'ceramic',3.3)
+   cyl(1132,z,99,4,.2,'coffee')
+   cyl(1133,z,111,1.2,5,'steel')
+   add(new T.TorusGeometry(2.5,.65,6,14),'ceramic',1132,z+4,95,0,PI/2)
+ }
+ for(let x of [1020,1074])box(x,518,79,34,2,1.25,'metal')
+ for(let y of [28,54,80])box(1117,446,y,2,56,1.2,'metal')
+ box(1117,383,82,2,2,63,'metal')
+ // Terrace chairs and coffee table
+ layer('Deck')
+ for(let x of [960,1185]){
+  block(x-40,-190,80,80)
+  for(let X of [x-34,x+34])for(let Z of [-185,-118])cyl(X,Z,-1,3,56,'oak')
+  box(x-38,-190,32,76,78,6,'oak',2)
+  box(x-34,-182,38,68,66,12,'linen',5)
+  box(x-36,-191,40,72,14,54,'upholstery',6,-.13)
+  for(let X of [x-38,x+32])box(X,-190,55,6,79,4,'oak',1)
+ }
+ block(1040,-177,63,63);cyl(1071,-146,0,13,38,'walnut',19);cyl(1071,-146,38,32,4,'oak')
+ plant(1071,-146,42,7,27)
+ for(let x of [694,1700]){plant(x,-186,0,22,152);block(x-23,-209,46,46)}
+}

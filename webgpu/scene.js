@@ -1,3 +1,4 @@
+import {presets} from '../daylight.js'
 import {partitionGarden} from './vegetation.js'
 import {contactLight} from './contact.js'
 import * as T from 'three/webgpu'
@@ -6,17 +7,12 @@ import {attribute, uniform, float, vec2, vec3, vec4, color, positionLocal, posit
   sin, cos, smoothstep, pass, uv} from 'three/tsl'
 import {bloom} from 'three/addons/tsl/display/BloomNode.js'
 import {walkScene} from '../walkScene.js'
+import {lamps as ceiling} from '../house108/layout.js'
 import {lamps} from '../garden/layout.js'
 
 const V=(...a)=>new T.Vector3(...a)
 const eye=cameraPosition.sub(positionWorld).normalize()
 const edge=eye.dot(normalWorld).abs().saturate().oneMinus()
-const presets=[
-  {sun:[11,18,16],power:4.7,tone:0xfff0d7,sky:0xe9f3ff,haze:0xd9e4ed,ambient:1.04,env:.54,bounce:[1,1.02,1.04],lamp:.12},
-  {sun:[8,6.8,20],power:5.7,tone:0xffc184,sky:0xffdbba,haze:0xffdcba,ambient:.74,env:.37,bounce:[1.03,.82,.65],lamp:.43},
-  {sun:[-4,9,16],power:.31,tone:0x96baff,sky:0x5577b0,haze:0x50688e,ambient:.32,env:.13,bounce:[.22,.23,.33],lamp:1}
-]
-
 function makeSky(scene,sunDir,skyTint,glow){
   const photo=scene.background
   scene.background=null
@@ -66,7 +62,7 @@ export async function makeScene(renderer){
   // Replace all WebGL-only passes before the first frame.
   let loaded
   const ready=new Promise(r=>loaded=r)
-  const scene=walkScene(loaded)
+  const scene=walkScene(loaded,true)
   const plot=scene.children.find(o=>o.userData.clusters)
   const house=scene.children.find(o=>o.isGroup&&o!==plot)
   const sun=scene.children.find(o=>o.isDirectionalLight)
@@ -92,7 +88,7 @@ export async function makeScene(renderer){
     return map
   }
   const mirrors=[]
-  let television
+  const indoorMirrors=[]
   scene.traverse(o=>{if(o.isReflector)mirrors.push(o)})
   for(const o of mirrors){
     const parent=o.parent
@@ -106,25 +102,17 @@ export async function makeScene(renderer){
     }else if(parent===plot){
       const pane=plot.getObjectByName(o.name.replace('Reflection','_tint'))
       if(pane)pane.visible=true
-    }else if(Math.abs(o.position.x-1.144)<.01){
-      const reflection=reflectionMap({resolutionScale:.28,generateMipmaps:true,bounces:false})
-      reflection.levelNode=float(1.15)
+    }else if(o.userData.amount){
+      const tv=o.userData.amount<.2
+      const reflection=reflectionMap({resolutionScale:tv?.28:.65,generateMipmaps:tv,bounces:false})
+      if(tv)reflection.levelNode=float(1.15)
       const material=new T.MeshBasicNodeMaterial()
-      material.colorNode=reflection.rgb.mul(.084).add(vec3(.004,.006,.008))
-      television=new T.Mesh(o.geometry,material)
-      television.position.copy(o.position)
-      television.rotation.copy(o.rotation)
-      television.add(reflection.target)
-      scene.add(television)
-    }else if(Math.abs(o.position.x-1.528)<.01){
-      const reflection=reflectionMap({resolutionScale:.65,bounces:false})
-      const material=new T.MeshBasicNodeMaterial()
-      material.colorNode=reflection.rgb.mul(.89)
+      material.colorNode=reflection.rgb.mul(o.userData.amount).add(tv?vec3(.004,.006,.008):vec3(0))
       const glass=new T.Mesh(o.geometry,material)
       glass.rotation.copy(o.rotation);glass.position.copy(o.position)
       glass.add(reflection.target)
       scene.add(glass)
-      glass.name='Vanity'
+      indoorMirrors.push([glass,o.userData.room])
     }else o.geometry.dispose()
   }
   scene.userData={}
@@ -135,6 +123,7 @@ export async function makeScene(renderer){
     delete m.customProgramCacheKey
     delete m.onBeforeCompile
     const k=m.name
+    if(k==='frost')continue
     if(k==='glass'){
       m.opacityNode=edge.pow(3).mul(.42).add(.065)
       m.metalness=.35
@@ -148,6 +137,7 @@ export async function makeScene(renderer){
     const bounce=attribute('bounce','vec3').mul(bounceTint)
     m.aoNode=float(.105)
     let extra=diffuseColor.rgb.mul(bounce)
+    if(k==='ember')extra=extra.add(vec3(5,.42,.015))
     if(k==='led')extra=extra.add(vec3(1,.69,.36).mul(lamp.mul(7).add(.65)))
     if(['sage','rug','linen','clay','upholstery'].includes(k))
       extra=extra.add(edge.pow(3).mul(.25).mul(materialColor.rgb.sqrt()).mul(bounceTint))
@@ -188,7 +178,7 @@ export async function makeScene(renderer){
     }
     if(o.name==='Grass'){
       // Fade the blades into the photographic ground at distance.
-      const distance=positionLocal.sub(cameraPosition.sub(vec3(-6.5,-.29,14)).mul(vec3(-1,1,-1))).length()
+      const distance=positionWorld.sub(cameraPosition).length()
       const height=smoothstep(6,19,distance).oneMinus()
       m.positionNode=m.positionNode.mul(vec3(1,height,1))
     }
@@ -207,15 +197,13 @@ export async function makeScene(renderer){
     scene.add(light)
     fixtures.push([light,power])
   }
-  bulb(3.58,1.59,0,2.55,2.25)
-  bulb(1.95,2.53,1.37,5.6,3.1)
-  bulb(4.79,2.52,2.32,5.2,3.1)
-  bulb(4.79,2.47,-2.14,6.6,3.1)
-  bulb(-4.39,2.49,1.9,6.4,3.15)
-  bulb(-.73,2.49,1.88,6.4,3.1)
-  bulb(-4.25,2.46,-2.34,6.5,2.85)
-  bulb(.41,2.46,-2.54,5.9,2.65)
-  bulb(-1.4,2.49,-.38,6.1,3.5)
+  // The downlights follow the actual 01V ceiling plan. Use one pool per zone.
+  for(const i of [0,2,4,5,6,7,9,10,11,12,13,14,16,17,19]){
+    const [x,z]=ceiling[i]
+    bulb(x/100-9,2.49,z/100-3,5.6,3.05)
+  }
+  bulb(-.76,.46,-2.14,.86,1.32)
+  bulb(-.17,2.25,3.74,4.6,2.9)
   // Soft pools of light under the path fixtures, batched into one mesh.
   const pools=new T.InstancedMesh(new T.PlaneGeometry(2.6,2.6),new T.MeshBasicNodeMaterial({
     transparent:true,blending:T.AdditiveBlending,depthWrite:false
@@ -253,7 +241,6 @@ export async function makeScene(renderer){
     for(const [light,power] of fixtures)light.intensity=p.lamp*power
   }
   illuminate()
-  const mirror=scene.getObjectByName('Vanity')
   const viewer=V()
   function dispose(){
     cleanup()
@@ -270,8 +257,7 @@ export async function makeScene(renderer){
     plot.worldToLocal(viewer)
     for(const o of blades)o.visible=o.boundingSphere.center.distanceTo(viewer)<19+o.boundingSphere.radius
     if(inside!==indoor)illuminate(preset,indoor)
-    if(mirror)mirror.visible=room===4
-    if(television)television.visible=room===0&&camera.position.x>television.position.x
+    for(const [glass,id] of indoorMirrors)glass.visible=room===id
   }}
 }
 

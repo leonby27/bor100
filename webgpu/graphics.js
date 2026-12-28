@@ -1,5 +1,6 @@
+import {lightSelector} from '../daylight.js'
 import * as T from 'three/webgpu'
-import {Camera,Sun,Sunset,Moon,SlidersHorizontal,createElement} from 'lucide'
+import {Camera,SlidersHorizontal,createElement} from 'lucide'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {FrameBudget} from './pacing.js'
 import {pixelRatio} from './lens.js'
@@ -59,8 +60,8 @@ function attach(renderer,world,{container,camera,waiting,on,stop,fit,fallback,pa
     root.classList.toggle('overhead',value)
     map.classList.toggle('overhead',value)
     if(value){
-      camera.position.set(19,31,-13)
-      orbit.target.set(-6.5,0,10.8)
+      camera.position.set(-17,37,18)
+      orbit.target.set(7.8,0,-8)
       orbit.update()
     }
   }
@@ -68,7 +69,6 @@ function attach(renderer,world,{container,camera,waiting,on,stop,fit,fallback,pa
   const controls=document.createElement('div')
   controls.className='walk-graphics'
   controls.innerHTML=`
-    <div class="tabs sky-choices" role="group" aria-label="Освещение"></div>
     <button class="pill capture" title="Сделать фото" aria-label="Сделать фото"><span>Фото</span></button>
     <button class="pill adjust" title="Изображение" aria-label="Изображение" aria-expanded="false"></button>`
   $('.bottom').insertBefore(controls,$('[data-act=full]'))
@@ -109,29 +109,11 @@ function attach(renderer,world,{container,camera,waiting,on,stop,fit,fallback,pa
     panel.hidden=!open
     $('.adjust').setAttribute('aria-expanded',String(open))
   }
-  const sky=$('.sky-choices')
-  for(const [i,[title,shape]] of [['День',Sun],['Закат',Sunset],['Сумерки',Moon]].entries()){
-    const b=document.createElement('button')
-    b.title=title
-    b.setAttribute('aria-label',title)
-    const label=document.createElement('span')
-    label.textContent=title
-    b.append(icon(shape),label)
-    sky.append(b)
-    b.onclick=()=>{
-      light=i
-      world.illuminate(i)
-      markLight()
-      invalidate()
-    }
-  }
-  function markLight(){
-    Array.from(sky.children).forEach((b,i)=>{
-      b.classList.toggle('active',light===i)
-      b.setAttribute('aria-pressed',String(light===i))
-    })
-  }
-  markLight()
+  lightSelector(controls,light,i=>{
+    light=i
+    world.illuminate(i)
+    invalidate()
+  })
   on($('.adjust'),'click',()=>showPanel(panel.hidden))
   on(document,'pointerdown',e=>{
     if(!panel.contains(e.target)&&!$('.adjust').contains(e.target))showPanel(false)
@@ -177,7 +159,7 @@ function attach(renderer,world,{container,camera,waiting,on,stop,fit,fallback,pa
     fx.contact.autoUpdate=true
     resolution(1,'fine')
     orbit.enabled=false
-    photo.start(overview?camera.position.distanceTo(orbit.target):inside?(room===3?1.4:2.6):8)
+    photo.start(overview?camera.position.distanceTo(orbit.target):inside?(room===10?1.4:2.6):8)
     schedule()
   })
   on(preview.lastElementChild,'click',back)
@@ -190,7 +172,7 @@ function attach(renderer,world,{container,camera,waiting,on,stop,fit,fallback,pa
     if(download){
       download=false
       const a=document.createElement('a')
-      a.download='Bor-100-'+['day','sunset','dusk'][light]+'.png'
+      a.download='Bor-108-'+['day','sunset','dusk'][light]+'.png'
       a.href=canvas.toDataURL('image/png')
       a.click()
     }

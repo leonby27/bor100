@@ -1,3 +1,4 @@
+import {spots} from './walkPlan.js'
 import {initHeader} from './site/header.js'
 import {duration,story} from './film/story.js'
 import {film} from './film/player.js'
@@ -95,7 +96,7 @@ function redraw(){
    try{
      viewer=walk(el,eyeHeight,h=>{eyeHeight=h;save('eyeHeight',h)})
      const spot=location.hash.split('/')[1]
-     const index=new Map([['living',0],['bedroom',1],['office',3],['terrace',8],['pond',9],['facade',11],['garden',15],['door',15],['site',16]]).get(spot)
+     const index=spots[spot]
      if(index!==undefined)viewer.visit(index)
    }
    catch(e){el.innerHTML='<div class="error">Для прогулки нужен WebGL 2. Откройте проект в браузере с аппаратным ускорением.</div>';console.warn(e)}
@@ -112,6 +113,7 @@ function move(){if(!$('.sheet'))return
  if($('.scale')){let [, ,w,h]=viewBox.split(' ').map(Number),el=$('#drawing'),meters=zoom>2?1:zoom<.75?4:2;let d=Math.min(el.clientWidth/w,el.clientHeight/h)*100*zoom*meters;$('.scale').style.width=d+'px';$('.scale div').innerHTML='0<span>'+fmt(meters/2,meters==1?1:0)+'</span>'+meters+' м'}}
 function reset(){zoom=1;tx=ty=0;viewer?.home?.();move()}
 function render(){
+ document.title=walking()?'Бор 108 · Прогулка по дому и саду':onPlot()?'Бор 108 · Участок':'Бор 100 · Проект СИП-дома'
  measuring=false;points=[];$('#toast').textContent='';
  viewer?.dispose();viewer=null;zoom=1;tx=ty=0
  for(const el of $$('.project-nav button,.mobile-sections button')){
@@ -184,7 +186,7 @@ document.addEventListener('click',async e=>{
  if(/^p\d/.test(a))goto(+a[1])
  if(/^m\d/.test(a))goto(page,+a[1])
  if(a==='terrace'){location.hash='walk/terrace'}
- if(a==='toGarden')viewer?.visit?.(15)
+ if(a==='toGarden')viewer?.visit?.(spots.garden)
  if(a==='entrance')viewer?.visit?.()
  if(a.startsWith('net'))goto(1,+a[3])
  if(a=='home')goto(0)

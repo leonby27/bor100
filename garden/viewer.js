@@ -1,14 +1,17 @@
+import {home} from './layout.js'
+import {furnish} from '../walkScene.js'
+import {flame} from '../house108/flame.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {garden} from './scene.js'
 import {landscape} from './landscape.js'
 const shots=[
  ['Общий вид','Дом и сад','Слева мастерская и баня. За костровой площадкой стоит гостевой домик. К пруду ведёт дорожка от террасы.','01-site.png',[0,59,61],[0,.7,3],42],
- ['С террасы','Вид в сад','Выход из кухни-гостиной обращён на запад. Слева мастерская, за яблонями баня и гостевой домик. Справа виден пруд с причалом.','02-west.png',[-10.13,1.87,9.73],[-4.7,1.2,1.25],76],
- ['Из сада','Западный фасад','Стеклянная дверь шириной 3 м выходит на будущую террасу. Второе панорамное окно гостиной обращено на юг.','03-garden.png',[-12.6,2.4,.15],[-6.56,2,13.2],49],
+ ['С террасы','Вид в сад','Выход из кухни-гостиной обращён на запад. Слева мастерская, за яблонями баня и гостевой домик. Справа виден пруд с причалом.','02-west.png',[-10.25,1.96,10.65],[-4.7,1.2,1.25],76],
+ ['Из сада','Западный фасад','На террасу можно выйти из кухни-гостиной и мастер-спальни.','03-garden.png',[-11.8,2.4,1.35],[-8.6,2,13.2],81],
  ['К дороге','Сад перед домом','Вид с запада на восток. Парковка у северного торца дома. С террасы можно пройти к пруду, не пересекая въезд.','04-reverse.png',[1.1,15,-11],[0,1.3,11],54],
- ['План сверху','Границы участка','Север вверху, дорога справа. За домом остаётся 35 м до западной границы. Уберите крышу, чтобы увидеть комнаты.',null,[0,76,.01],[0,0,0],42],
- ['Из гостиной','У панорамной двери','Сравните вид из комнаты с будущей террасой и без неё. Справа от газона видны пруд и деревянный причал.',null,[-10.29,1.87,10.43],[-5.3,1.05,1],74]]
+ ['План сверху','Границы участка','Север вверху, дорога справа. За домом остаётся около 37 м до западной границы. Уберите крышу, чтобы увидеть комнаты.',null,[0,76,.01],[0,0,0],42],
+ ['Из гостиной','У панорамной двери','Сравните вид из комнаты с террасой и без неё. Справа от газона видны пруд и деревянный причал.',null,[-10.56,1.96,13.12],[-10.56,1.25,2],74]]
 export function gardenWorkspace(bar,btn,icon){
  return `<section class="canvas plot">${bar}
    <img id="photo" hidden alt=""><div id="world"></div>
@@ -22,7 +25,7 @@ export function gardenWorkspace(bar,btn,icon){
    </div>
  </section>
  <aside class="plot-panel">
-   <div class="kicker">Участок · 20 соток</div>
+   <div class="kicker">Бор 108 · Участок 20 соток</div>
    <h2 aria-live="polite"></h2><p id="caption"></p>
    <div id="shots"></div>
    <div id="settings">
@@ -32,15 +35,15 @@ export function gardenWorkspace(bar,btn,icon){
    </div>
    ${btn('terrace','footprints','Прогулка с террасы'+icon('chevron-right'),'','garden-link')}
    <div class="sum"><span>Размер участка</span><strong>40 × 50 м</strong></div>
-   <div class="sum"><span>До восточного забора</span><strong>7 м</strong></div>
-   <div class="sum"><span>Будущая терраса</span><strong>4,9 × 2,6 м</strong></div>
-   <p>Границы и отступы показаны условно. Детали на иллюстрациях могут отличаться от модели.</p>
+   <div class="sum"><span>До восточного забора</span><strong>6,1 м</strong></div>
+   <div class="sum"><span>Терраса</span><strong>11,2 × 2,4 м</strong></div>
+   <p>Границы и отступы показаны условно. В галерее сохранены виды исходного дома «Бор 100».</p>
  </aside>`
 }
 
 export function gardenView(main){
 const $=q=>main.querySelector(q), world=$('#world')
-let three=true,current=0,scene,camera,renderer,controls,site,environment
+let three=true,current=0,scene,camera,renderer,controls,site,house,environment
 const observer=new ResizeObserver(()=>{if(three&&renderer&&world.clientWidth)resize()})
 const position=([x,y,z])=>new T.Vector3(z,y,-x)
 function draw(){
@@ -52,6 +55,11 @@ function init(){
  scene=new T.Scene()
  site=garden(true)
  environment=landscape(scene,site,draw)
+ house=furnish(environment.load,true)
+ const group=new T.Group()
+ group.position.set(home[0],.29,home[1])
+ group.add(house,flame())
+ site.add(group)
  camera=new T.PerspectiveCamera(42,1,.045,360)
  renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
  renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65))
@@ -67,10 +75,9 @@ function init(){
 }
 function layers(){
  if(!renderer||!site)return
- for(let o of site.children){
-   if(o.name.startsWith('Roof_'))o.visible=$('#roof').checked
-   if(/^(Trim|Rainwater)_/.test(o.name))o.visible=$('#roof').checked
-   if(o.name.startsWith('Deck_'))o.visible=$('#deck').checked
+ for(const o of house.children){
+   if(o.name==='Roof'||o.material.name==='top')o.visible=$('#roof').checked
+   if(o.name==='Deck')o.visible=$('#deck').checked
  }
  renderer.shadowMap.needsUpdate=true
  draw()

@@ -47,12 +47,13 @@ test('the project loads the walk renderer separately and shares the baked scene'
  const home=file('../index.html').toString()
  const project=file('../project.html').toString()
  const app=file('../bundle.js').toString()
- const graphics=file('../modules/graphics.js').toString()
- assert.doesNotMatch(home,/modules\/graphics\.js|bundle\.js/)
+ const graphicsFile=app.match(/import\(['"]\.\/(modules\/graphics-[A-Z0-9]+\.js)['"]\)/)[1]
+ const shared=app.match(/modules\/chunk-[A-Z0-9]+\.js/)[0]
+ const graphics=file('../'+graphicsFile).toString()
+ assert.doesNotMatch(home,/modules\/graphics-|bundle\.js/)
  assert.match(project,/import\(['"]\.\/bundle\.js/)
  assert.match(project,/Bor-100\.html/)
- assert.match(app,/import\(['"]\.\/modules\/graphics\.js/)
- assert.match(app,/modules\/chunk\.js/)
- assert.match(graphics,/chunk\.js/)
+ assert.ok(file('../'+shared).length>0)
+ assert.ok(graphics.includes(shared.slice('modules/'.length)))
  assert.doesNotMatch(graphics,/data:image\/jpeg;base64,/)
 })

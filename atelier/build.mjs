@@ -1,5 +1,5 @@
 import {build} from 'esbuild'
-import {readFileSync as read, writeFileSync as write,copyFileSync,readdirSync} from 'node:fs'
+import {readFileSync as read, writeFileSync as write,copyFileSync,readdirSync,unlinkSync,existsSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const web='../dist/atelier/',assets=web+'assets/'
@@ -10,6 +10,12 @@ function page(template,home,project,subnav=''){
 }
 const shared=source('../site/header.css')
 const style=source('style.css')+'\n'+source('tour/stage.css')+'\n'+shared
+write('../dist/project.html',page('../site/project.html','index.html','',source('../site/subnav.html')))
+write('../dist/site.css',shared+'\n'+source('../site/project.css'))
+const previous=existsSync('../dist/bundle.js')?source('../dist/bundle.js').match(/modules\/(?:graphics|chunk)(?:-[A-Z0-9]+)?\.js/g):[]
+await build({absWorkingDir:process.cwd(),entryPoints:{bundle:'../app.js'},format:'esm',splitting:true,chunkNames:'modules/[name]-[hash]',bundle:true,target:'es2021',minify:true,outdir:'../dist'})
+const bundle=source('../dist/bundle.js')
+for(const name of new Set(previous))if(!bundle.includes(name)&&existsSync('../dist/'+name))unlinkSync('../dist/'+name)
 write(web+'style.css',style)
 write(web+'index.html',page('page.html','','../project.html'))
 const home=page('page.html','','project.html')
@@ -18,9 +24,7 @@ const home=page('page.html','','project.html')
  .replace('src="main.js"','src="atelier/main.js"')
  .replace('<title>',()=>'<script>'+source('../site/legacy.js')+'</script>\n<title>')
 write('../dist/index.html',home)
-write('../dist/project.html',page('../site/project.html','index.html','',source('../site/subnav.html')))
-write('../dist/site.css',shared+'\n'+source('../site/project.css'))
-await build({absWorkingDir:process.cwd(),entryPoints:{bundle:'../app.js'},format:'esm',splitting:true,chunkNames:'modules/[name]',bundle:true,target:'es2021',minify:true,outdir:'../dist'})
+if(process.argv.includes('--project'))process.exit(0)
 copyFileSync('../dist/Lucide-LICENSE.txt',assets+'Lucide-LICENSE.txt')
 await build({absWorkingDir:process.cwd(),entryPoints:['main.js'],format:'iife',bundle:true,target:'es2021',minify:true,outfile:web+'main.js'})
 await build({absWorkingDir:process.cwd(),loader:{'.wasm':'binary'},entryPoints:['tour/show.js'],format:'iife',bundle:true,target:'es2021',minify:true,outfile:web+'house.js'})

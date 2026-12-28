@@ -1,5 +1,5 @@
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {paths,orchard,lamps,buildings,fireSeats} from './layout.js'
+import {paths,orchard,lamps,originalPaths,originalLamps,originalOrchard,buildings,fireSeats} from './layout.js'
 import * as T from 'three'
 import {model} from '../model.js'
 
@@ -11,7 +11,7 @@ const cushion=new RoundedBoxGeometry(.61,.115,.63,3,.047)
 const backrest=new RoundedBoxGeometry(.61,.6,.112,3,.047)
 const plane=new T.PlaneGeometry(1,1).rotateX(-PI/2)
 const metal=0x32383b, board=0xbd8b58, frame=0x272b2c, bark=0x705038
-export function garden(live=false,walk=false){
+export function garden(live=false){
  let seed=412,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),jitter=()=>rand()*2-1,
  pick=a=>a[Math.floor(rand()*a.length)]
  const clusters=[],plants=[]
@@ -81,7 +81,7 @@ export function garden(live=false,walk=false){
      }
    })
  }
- for(const points of paths)path(points)
+ for(const points of live?paths:originalPaths)path(points)
  for(let z=25.3;z<27;z+=.52)box(0xcabda7,-5.13,.025,z,1.22,.08,.44)
  layer='Fence'
  function fence(x,z,length,side=false){
@@ -102,42 +102,54 @@ export function garden(live=false,walk=false){
    for(let a=-w/2;a<=w/2+.001;a+=.1)box(frame,x+a,.8,25,.03,1.4,.035)
    if(w>2)box(frame,x,.8,25,2.82,.05,.04,0,0,x<4?.48:-.48)
  }
- const siteLayers=new Set(buckets.keys())
- const home=model(true,true,false)
- home.position.set(-4,.29,-13.5);home.updateMatrixWorld(true)
- home.traverse(o=>{
-   if(!o.isMesh)return
-   layer=['Base','Walls','Roof','Interior'][home.children.indexOf(o.parent)]||'House'
-   const p=new V(),s=new V(),q=new T.Quaternion()
-   o.matrixWorld.decompose(p,q,s)
-   let c=o.material.color.getHex()
-   if(c===0xcc9965)c=board
-   add(o.geometry,c,p.x,p.y,p.z,s.x,s.y,s.z,0,0,0,o.material.transparent?'glass':'matte',q)
- })
- layer='Trim'
- for(let z of [-17.9,-9.1]){
-   box(frame,-4,2.92,z,13.32,.16,.12)
-   for(let x of [-10.2,2.2])disc(frame,x,1.48,z,.055,2.94,.055)
+ // Interactive views add the furnished house after the landscape is textured.
+ if(!live){
+   const siteLayers=new Set(buckets.keys())
+   const home=model(true,true,false)
+   home.position.set(-4,.29,-13.5);home.updateMatrixWorld(true)
+   home.traverse(o=>{
+     if(!o.isMesh)return
+     layer=['Base','Walls','Roof','Interior'][home.children.indexOf(o.parent)]||'House'
+     const p=new V(),s=new V(),q=new T.Quaternion()
+     o.matrixWorld.decompose(p,q,s)
+     let c=o.material.color.getHex()
+     if(c===0xcc9965)c=board
+     add(o.geometry,c,p.x,p.y,p.z,s.x,s.y,s.z,0,0,0,o.material.transparent?'glass':'matte',q)
+   })
+   layer='Trim'
+   for(let z of [-17.9,-9.1]){
+     box(frame,-4,2.92,z,13.32,.16,.12)
+     for(let x of [-10.2,2.2])disc(frame,x,1.48,z,.055,2.94,.055)
+   }
+   // Ceiling, linen curtains and dining pendant behind the patio door.
+   box(0xfff8ec,-4,3.015,-13.5,12,.08,7.5)
+   for(let [x,z,width] of [[-8.15,-9.87,1.5],[-4.65,-9.87,1.5],[-.37,-9.87,3]]){
+     for(let i=0;i<8;i++)for(let side of [-1,1])
+       disc(0xe4d6c1,x+side*(width/2-.043*i),1.635,z+.02*(i%2),.034,2.59,.046)
+   }
+   disc(frame,-.42,2.61,-13.49,.012,.76,.012)
+   add(new T.CylinderGeometry(.09,.28,.21,22),0xffd69a,-.42,2.2,-13.49,1,1,1,0,0,0,'light')
+   layer='Porch';deck(-5.35,-18.9,3.5,2.8)
+   box(board,-5.35,.067,-20.47,2,.134,.34)
+   layer='Deck';deck(-.5,-8.2,4.9,2.6)
+   box(board,-.37,.067,-6.72,2.45,.134,.36)
+   chair(-1.89,-7.94,.35);chair(.91,-7.94,-.35)
+   disc(bark,-1.15,.49,-7.85,.19,.41,.19)
+   disc(board,-1.15,.702,-7.85,.25,.04,.25)
+   // Original plan north (entrance) now points east, the patio faces west.
+   // Move the entire building including its fit-out together.
+   for(let [key,b] of buckets)if(!siteLayers.has(key)){
+     for(let i=0;i<b.pos.length;i+=3){
+       b.pos[i]=-10.5-b.pos[i]; b.pos[i+2]=.5-b.pos[i+2]
+       b.normal[i]*=-1;b.normal[i+2]*=-1
+     }
+   }
  }
- // Ceiling, linen curtains and dining pendant behind the patio door.
- box(0xfff8ec,-4,3.015,-13.5,12,.08,7.5)
- for(let [x,z,width] of [[-8.15,-9.87,1.5],[-4.65,-9.87,1.5],[-.37,-9.87,3]]){
-   for(let i=0;i<8;i++)for(let side of [-1,1])
-     disc(0xe4d6c1,x+side*(width/2-.043*i),1.635,z+.02*(i%2),.034,2.59,.046)
- }
- disc(frame,-.42,2.61,-13.49,.012,.76,.012)
- add(new T.CylinderGeometry(.09,.28,.21,22),0xffd69a,-.42,2.2,-13.49,1,1,1,0,0,0,'light')
  function deck(x,z,w,d,y=.275){
    box(0x765034,x,y/2-.024,z,w-.08,y-.048,d-.04)
    let count=Math.ceil(d/.14)
    for(let i=0;i<count;i++)box(wood(),x,y-.025,z-d/2+(i+.5)*d/count,w,.05,d/count-.006)
  }
- layer='Porch';deck(-5.35,-18.9,3.5,2.8)
- if(walk)layer='EntryDetails'
- box(board,-5.35,.067,-20.47,2,.134,.34)
- layer='Deck';deck(-.5,-8.2,4.9,2.6)
- if(walk)layer='PatioDetails'
- box(board,-.37,.067,-6.72,2.45,.134,.36)
  function chair(x,z,angle,y=.28){
    const part=(c,xx,yy,zz,w,h,d,a=0)=>box(c,x+xx*cos(angle)+zz*sin(angle),y+yy,z-xx*sin(angle)+zz*cos(angle),w,h,d,a,angle)
    for(let i of [-1,1]){
@@ -149,29 +161,6 @@ export function garden(live=false,walk=false){
    add(cushion,0xe2d3b7,x,y+.375,z,1,1,1,0,angle,0,'fabric')
    part(board,0,.6,-.41,.7,.66,.05,-.28)
    add(backrest,0xd3c5a5,x-.36*sin(angle),y+.65,z-.36*cos(angle),1,1,1,-.28,angle,0,'fabric')
- }
- chair(-1.89,-7.94,.35);chair(.91,-7.94,-.35)
- disc(bark,-1.15,.49,-7.85,.19,.41,.19)
- disc(board,-1.15,.702,-7.85,.25,.04,.25)
- if(live){
-   for(const dx of [-.09,.09]){
-     disc(0xe6d9c0,-1.15+dx,.728,-7.85,.081,.009,.081)
-     disc(0xf4f0e2,-1.15+dx,.774,-7.85,.046,.09,.046)
-     disc(0x412814,-1.15+dx,.82,-7.85,.04,.003,.04)
-     add(new T.TorusGeometry(.025,.005,7,18),0xf4f0e2,-1.15+dx*1.52,.779,-7.85,1,1,1)
-   }
- }
- if(walk){
-   box(bark,-.5,.072,-8.2,4.87,.14,2.58)
-   box(bark,-5.35,.072,-18.9,3.47,.14,2.78)
- }
- // Original plan north (entrance) now points east, the patio faces west.
- // Move the entire building including its fit-out together.
- for(let [key,b] of buckets)if(!siteLayers.has(key)){
-   for(let i=0;i<b.pos.length;i+=3){
-     b.pos[i]=-10.5-b.pos[i]; b.pos[i+2]=.5-b.pos[i+2]
-     b.normal[i]*=-1;b.normal[i+2]*=-1
-   }
  }
  function roof(x,z,y,w,d,slope=.42){
    const a=Math.atan(slope),len=(d/2+.24)/Math.cos(a)
@@ -363,12 +352,14 @@ export function garden(live=false,walk=false){
  }
  layer='Jetty';box(board,3.18,.09,2.7,.36,.18,2.35);deck(5,2.7,3.28,2.45,.38);chair(5.42,2.8,1.97,.38)
  // Downpipes and standing seam eaves on the main house.
- layer='Rainwater'
- for(const z of [9.58,18.42]){
-   box(metal,-6.5,2.935,z,13.33,.115,.115)
-   for(const x of [-12.67,-.33]){
-     disc(metal,x,1.49,z,.046,2.86,.046)
-     for(const y of [.42,1.56,2.54])disc(frame,x,y,z,.056,.04,.056)
+ if(!live){
+   layer='Rainwater'
+   for(const z of [9.58,18.42]){
+     box(metal,-6.5,2.935,z,13.33,.115,.115)
+     for(const x of [-12.67,-.33]){
+       disc(metal,x,1.49,z,.046,2.86,.046)
+       for(const y of [.42,1.56,2.54])disc(frame,x,y,z,.056,.04,.056)
+     }
    }
  }
  // Beyond the actual fence. A 40 x 75 m meadow, cottages to the south.
@@ -424,7 +415,7 @@ export function garden(live=false,walk=false){
  }
  seed=beforeEdge
  layer='Orchard'
- for(let p of orchard)tree(...p)
+ for(let p of live?orchard:originalOrchard)tree(...p)
  layer='Beds'
  function flowers(x,z,size,kind){
    if(live)plants.push({x,z,size,kind})
@@ -460,12 +451,12 @@ export function garden(live=false,walk=false){
    plants.push({x,z,size:.54+.47*sin(i*.47)**2,kind:i%7?3:2})
  }
  layer='Lighting'
- for(let [x,z] of lamps){
+ for(let [x,z] of live?lamps:originalLamps){
    disc(frame,x,.31,z,.066,.61,.066)
    disc(0xffcc79,x,.631,z,.063,.125,.063,0,0,0,'light')
    disc(frame,x,.714,z,.073,.042,.073)
  }
- root.userData.plants=plants
+ root.userData.plants=plants.filter(o=>!(o.z>9&&o.z<18.5&&o.x<.6&&o.x>-17.7))
  for(let [name,b] of buckets){
    if(live&&name==='Beds_matte')continue
    const geo=new T.BufferGeometry()

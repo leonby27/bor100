@@ -5,14 +5,14 @@ import {FrameBudget} from './pacing.js'
 import {photoMode} from './photo.js'
 import {Camera,Sun,Sunset,Moon,Maximize,SlidersHorizontal,createElement} from 'lucide'
 import {makeScene,optics} from './scene.js'
-import {viewpoints,moveBy,locationAt,floorHeight,outdoors} from '../walkPlan.js'
-import {rooms} from '../geometry.js'
+import {spots,viewpoints,moveBy,locationAt,floorHeight,outdoors} from '../walkPlan.js'
+import {rooms} from '../house108/layout.js'
 
 const $=q=>document.querySelector(q)
 const rad=Math.PI/180
 const shots=[
- ['living','Гостиная',0],['bedroom','Спальня',1],['office','Кабинет',3],
- ['door','Выход в сад',15],['terrace','Терраса',8],['pond','Пруд',9],['facade','Фасад',11],['site','Весь участок',null]
+ ['living','Гостиная',spots.living],['bedroom','Спальня',spots.bedroom],['office','Кабинет',spots.office],
+ ['door','Выход в сад',spots.door],['terrace','Терраса',spots.terrace],['pond','Пруд',spots.pond],['facade','Фасад',spots.facade],['site','Весь участок',null]
 ]
 const lights=[['day','День',Sun],['sunset','Закат',Sunset],['dusk','Сумерки',Moon]]
 const icon=data=>createElement(data,{width:18,height:18,'stroke-width':1.65})
@@ -83,10 +83,10 @@ async function start(){
     selectView(i)
     orbit.enabled=spot===null
     if(orbit.enabled){
-      camera.position.set(19,31,-13);orbit.target.set(-6.5,0,10.8);orbit.update()
+      camera.position.set(-17,37,18);orbit.target.set(7.8,0,-8);orbit.update()
     }else{
-      const [x,z,yaw]=viewpoints[spot]
-      Object.assign(person,{x,z,yaw:yaw*rad,pitch:0})
+      const [x,z,yaw,pitch=0]=viewpoints[spot]
+      Object.assign(person,{x,z,yaw:yaw*rad,pitch})
     }
     $('#compare').href='/project.html#'+(orbit.enabled?'garden':'walk/'+shots[view][0]+'/classic')
     $('#hint').textContent=orbit.enabled?'Потяните, чтобы вращать   ·   Колесо для приближения':'W A S D  или стрелки — идти    ·    Мышь — осмотреться    ·    Shift — быстрее'
@@ -207,11 +207,11 @@ async function start(){
     const sin=Math.sin(yaw),cos=Math.cos(yaw)
     moveBy(person,speed*(sin*f+cos*s),speed*(sin*s-cos*f))
     const {x,z}=person,room=locationAt(x,z)
-    camera.position.set((x-625)/100,1.69+floorHeight(x,z),(z-400)/100)
+    camera.position.set((x-900)/100,1.69+floorHeight(x,z),(z-300)/100)
     camera.rotation.set(pitch,-yaw,0,'YXZ')
     if(f||s){
       selectView(-1)
-      $('h1').textContent=typeof room==='string'?room:rooms[room]?.name||'Дом'
+      $('h1').textContent=typeof room==='string'?room:rooms[room]?.[0]||'Дом'
     }
     world.update(!outdoors(x,z),room,camera)
   }
@@ -232,7 +232,7 @@ async function start(){
     if(download){
       download=false
       const a=document.createElement('a')
-      a.download='Bor-100-'+shots[view][0]+'-'+lights[light][0]+'.png'
+      a.download='Bor-108-'+shots[view][0]+'-'+lights[light][0]+'.png'
       a.href=canvas.toDataURL('image/png')
       a.click()
     }

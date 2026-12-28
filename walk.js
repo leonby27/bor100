@@ -1,30 +1,32 @@
-import {gardenMap} from './garden/map.js'
+import {lightSelector} from './daylight.js'
+import {gardenMap,siteBox} from './garden/map.js'
 import {buildings} from './garden/layout.js'
 import * as THREE from 'three'
-import {rooms, items, walls, fmt} from './geometry.js'
-import {wallSvg, R} from './drawing.js'
+import {rooms,solids,fixtures} from './house108/layout.js'
+import {fmt} from './geometry.js'
+import {R} from './drawing.js'
 import {setLens} from './webgpu/lens.js'
 import {walkScene} from './walkScene.js'
-import {entrance, viewpoints, porch, terrace, moveBy, locationAt, floorHeight, outdoors} from './walkPlan.js'
+import {entrance, viewpoints, spots, moveBy, locationAt, floorHeight, outdoors} from './walkPlan.js'
 
 export function walkPanel(height, icons, icon) {
-  const map = R(...porch,'#e1d3c1') + R(...terrace,'#e1d3c1') +
-    rooms.map(r=>'<polygon data-space="'+r.i+'" points="'+r.p.join(' ')+'"/>').join('') +
-    items.filter(([k])=>k!=='rug').map(([,x,z,w,d])=>R(x,z,w,d,'#c7c7bd',5)).join('') +
-    walls.map(wallSvg).join('')
-  return `<button class="walk-dismiss pill" aria-label="Закрыть настройки">${icon('x')}</button><div class="walk-location"><div class="kicker">Вы здесь</div><h2 aria-live="polite">Крыльцо</h2></div>
-    <div class="walk-map"><svg viewBox="-35 -305 1320 1395" aria-label="Положение и направление взгляда на плане">
-      ${gardenMap()}<g class="floor-map">${map}</g><g id="walker"><path d="M0 0L-100 -157Q0 -214 100 -157Z" fill="#ed5d22" opacity=".29"/>
+  const roomIcons=[1,7,2,6,7,0,5,4,1,7,3,4,7,0]
+  const map=R(760,600,245,140,'#e1d3c1')+R(635,-240,1120,240,'#e1d3c1')+
+    rooms.slice(0,14).map(([,x,z,w,d],i)=>'<polygon data-space="'+i+'" points="'+[[x,z],[x+w,z],[x+w,z+d],[x,z+d]].join(' ')+'"/>').join('')+
+    solids.map(r=>R(...r,'#465753')).join('')
+  return `<button class="walk-dismiss pill" aria-label="Закрыть настройки">${icon('x')}</button><div class="walk-location"><div class="kicker">Бор 108 · 01В</div><h2 aria-live="polite">Крыльцо</h2></div>
+    <div class="walk-map"><svg viewBox="-55 -285 1910 1070" aria-label="Положение и направление взгляда на плане">
+      ${gardenMap()}<g class="floor-map">${map}<g class="furniture"></g></g><g id="walker"><path d="M0 0L-100 -157Q0 -214 100 -157Z" fill="#ed5d22" opacity=".29"/>
       <circle r="43" fill="#db5625" stroke="white" stroke-width="9"/><path d="M0 -28L21 19 0 10 -21 19Z" fill="white"/></g>
     </svg></div>
-    <div class="map-key">${buildings.map(({name},i)=>`<button data-visit="${12+i}"><b>${i+1}</b>${name}</button>`).join('')}</div>
+    <div class="map-key">${buildings.map(({name},i)=>`<button data-visit="${19+i}"><b>${i+1}</b>${name}</button>`).join('')}</div>
     <div class="garden-stops">
-      <button class="overview-stop" data-visit="16">${icon('move-3d')}Весь участок</button>
-      <button data-visit="15">${icon('door-open')}Выход в сад</button>
-      <button data-visit="8">${icon('trees')}Терраса</button>
-      <button data-visit="9">${icon('droplets')}Причал</button>
-      <button data-visit="10">${icon('armchair')}У костра</button>
-      <button data-visit="11">${icon('house')}Из сада</button>
+      <button class="overview-stop" data-visit="${spots.site}">${icon('move-3d')}Весь участок</button>
+      <button data-visit="${spots.garden}">${icon('door-open')}Выход в сад</button>
+      <button data-visit="${spots.terrace}">${icon('trees')}Терраса</button>
+      <button data-visit="${spots.pond}">${icon('droplets')}Причал</button>
+      <button data-visit="${spots.fire}">${icon('armchair')}У костра</button>
+      <button data-visit="${spots.facade}">${icon('house')}Из сада</button>
     </div>
     <label class="walk-height">${icon('eye')} Высота глаз <output>${height} см</output>
       <input type="range" min="140" max="190" value="${height}" aria-label="Высота глаз в сантиметрах">
@@ -33,7 +35,7 @@ export function walkPanel(height, icons, icon) {
       <input type="range" min="80" max="124" step="2" value="108" aria-label="Горизонтальный угол обзора">
     </label>
     <div class="break"></div><h3>Перейти в комнату</h3>
-    <div class="roomlist">${rooms.map(({i,name,area})=>`<button class="row" data-visit="${i}">${icon(icons[i])}${name}<b>${fmt(area)} м²</b></button>`).join('')}</div>`
+    <div class="roomlist">${[5,13,6,7,4,0,1,2,3,12,8,9,10,11].map(i=>`<button class="row" data-visit="${i}">${icon(icons[roomIcons[i]])}${rooms[i][0]}<b>${fmt(rooms[i][3]*rooms[i][4]/10000)} м²</b></button>`).join('')}</div>`
 }
 
 export function walkControls(btn,full) {
@@ -117,6 +119,7 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
   const controller=new AbortController()
   const on=(target,type,fn)=>target.addEventListener(type,fn,{signal:controller.signal})
   const person={}, rad=Math.PI/180
+  $('.furniture').innerHTML=fixtures.map(r=>R(...r,'#c7c7bd',5)).join('')
   const marker=$('#walker'), title=$('.walk-location h2'), slider=$('.walk-height input')
   const panel=$('.walk-panel'),options=$('.walk-options'),fov=$('.walk-fov input')
   try{fov.value=localStorage.getItem('bor-walk-fov')||108}catch{}
@@ -149,13 +152,13 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
     if(exterior!==outside){
       exterior=outside
       panel.classList.toggle('outside',outside)
-      $('.walk-map svg').setAttribute('viewBox',outside?'-2125 -800 4200 5200':'-35 -305 1320 1395')
+      $('.walk-map svg').setAttribute('viewBox',outside?siteBox:'-55 -285 1910 1070')
       if(!gpu){
         scene.userData.shadows(!outside)
         renderer.shadowMap.needsUpdate=true
       }
     }
-    camera.position.set((x-625)/100,height/100+floorHeight(x,z),(z-400)/100)
+    camera.position.set((x-900)/100,height/100+floorHeight(x,z),(z-300)/100)
     camera.rotation.set(pitch,-yaw,0,'YXZ')
     const here=locationAt(x,z)
     if(gpu)gpu.draw(!outside,here,motion)
@@ -165,11 +168,11 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
       if(!motion&&outside&&pond&&!software)waterFrame=requestAnimationFrame(ripple)
       waiting.remove()
     }
-    const point=outside?[-50-x,3600-z]:[x,z]
-    marker.setAttribute('transform',`translate(${point.join(' ')}) rotate(${yaw/rad+(outside?180:0)}) scale(${outside?2.45:1})`)
+    const point=[x,z]
+    marker.setAttribute('transform',`translate(${point.join(' ')}) rotate(${yaw/rad}) scale(${outside?2.45:1})`)
     if(previous!==here && here!==-1){
       previous=here
-      title.textContent=rooms[here]?.name??here
+      title.textContent=rooms[here]?.[0]??here
       document.querySelectorAll('[data-visit],[data-space]').forEach(el=>{
         el.classList.toggle('chosen',Number(el.dataset.visit??el.dataset.space)===here)
       })
@@ -206,24 +209,24 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
     setOpen(false)
     panel.scrollTop=0
     const wasOverview=gpu?.overview
-    if(gpu&&(index===16||wasOverview)){
-      gpu.setOverview(index===16)
+    if(gpu&&(index===spots.site||wasOverview)){
+      gpu.setOverview(index===spots.site)
       previous=exterior=undefined
-      if(index===16){
+      if(index===spots.site){
         title.textContent='Весь участок'
         panel.classList.add('outside')
-        $('.walk-map svg').setAttribute('viewBox','-2125 -800 4200 5200')
+        $('.walk-map svg').setAttribute('viewBox',siteBox)
         panel.querySelectorAll('.chosen').forEach(el=>el.classList.remove('chosen'))
         fit()
         return
       }
     }
-    const [x,z,heading]=viewpoints[index]??entrance
-    Object.assign(person,{x,z,yaw:heading*rad,pitch:0})
+    const [x,z,heading,pitch=0]=viewpoints[index]??entrance
+    Object.assign(person,{x,z,yaw:heading*rad,pitch})
     if(wasOverview)fit()
     else draw()
-    if(index>=12&&index<=14){
-      title.textContent='Вид на '+['мастерскую','баню','гостевой домик'][index-12]
+    if(index>=19&&index<=21){
+      title.textContent='Вид на '+['мастерскую','баню','гостевой домик'][index-19]
       previous=undefined
     }
   }
@@ -337,6 +340,18 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
     visit(+button.dataset.visit)
     if(innerWidth<=820)container.closest('section').scrollIntoView()
   })
+  if(!gpu){
+    const controls=document.createElement('div')
+    controls.className='walk-graphics'
+    container.closest('.walk').classList.add('enhanced')
+    $('.walk .bottom').insertBefore(controls,$('.walk [data-act=full]'))
+    lightSelector(controls,0,i=>{
+      scene.userData.illuminate(i)
+      renderer.toneMappingExposure=i===2?1.27:1.03
+      renderer.shadowMap.needsUpdate=true
+      draw()
+    })
+  }
   gpu?.connect({container,camera,waiting,on,stop,fit,fallback,panel})
   const observer=new ResizeObserver(fit)
   observer.observe(container)

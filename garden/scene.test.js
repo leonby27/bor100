@@ -4,7 +4,7 @@ import {garden} from './scene.js'
 import {borders} from './borders.js'
 
 test('outdoor finishes have complete texture coordinates and finite geometry',()=>{
-  const plot=garden(true,true)
+  const plot=garden(true)
   const finishes=new Set(['grass','gravel','timber','stone','bark','fabric'])
   for(const node of plot.children){
     const {position,uv}=node.geometry.attributes

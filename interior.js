@@ -2,8 +2,25 @@ import {pillow,blanket,fittings} from './furnishing.js'
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {model} from './model.js'
-import {items} from './geometry.js'
-import {barriers,porch,terrace} from './walkPlan.js'
+import {items,walls} from './geometry.js'
+
+// The original Bor 100 interior is still used in the workshop presentation.
+const porch = [315, -280, 350, 280], terrace = [730, 800, 490, 260]
+const barriers = []
+for (const [axis, start, at, end, depth, holes] of walls) {
+  let prev = start
+  function segment(to) {
+    if (to > prev) barriers.push(axis === 'x' ? [prev, at, to-prev, depth] : [at, prev, depth, to-prev])
+  }
+  for (const [x, w, sill, , type] of holes) {
+    if (sill || !type) continue
+    // Only the central panel opens onto the terrace.
+    const inset = type === 'patio' ? w/3 + 3 : 3
+    segment(x + inset)
+    prev = x + w - inset
+  }
+  segment(end)
+}
 
 const {sin,cos,PI}=Math
 const V=T.Vector3

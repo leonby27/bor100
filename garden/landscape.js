@@ -5,7 +5,7 @@ import {foliage} from './finish.js'
 import {planting} from '../planting.js'
 import indoor from '../lighting/materials.js'
 import surfaces from './surfaces.js'
-import {buildings,paths,orchard,pond,lamps,fireSeats} from './layout.js'
+import {home,porch,terrace,buildings,paths,orchard,pond,lamps,fireSeats} from './layout.js'
 
 // Both cameras use the same local materials. A late image load must not
 // revive the renderer after switching tabs.
@@ -103,7 +103,7 @@ function lawn(plot){
         shade[k]=Math.min(shade[k],255-darkness*Math.max(0,1-dist/fade)**2)
       }
   }
-  for(const rect of [[-6.5,14,12.5,8],[-10,8.7,4.9,2.6],[-5.15,19.4,3.5,2.8],
+  for(const rect of [home,terrace,porch,
       ...buildings.map(({rect:[x,z,w,d]})=>[x,z+.8,w,d+1.6])])patch(...rect,1.35,170)
   for(const [x,z] of lamps)patch(x,z,.1,.1,.32,168)
   for(const [x,z] of orchard)patch(x,z,.13,.13,1.2,170)
@@ -186,10 +186,10 @@ export function landscape(scene,plot,ready,walk=false){
   sun.shadow.bias=-.000047
   scene.add(sun,sun.target)
   // Rotate the sunlight with the site when changing between the two cameras.
-  const light=walk?[9.8,9.1,20]:[-20,9.1,9.8]
+  const light=walk?[8.8,11.2,-20]:[-20,11.2,-8.8]
   function shadows(indoors){
     const size=indoors?12:36
-    sun.target.position.set(0,0,!indoors&&walk?12:0)
+    sun.target.position.set(...(!indoors&&walk?plot.position.toArray():[0,0,0]))
     sun.position.fromArray(light).multiplyScalar(indoors?1:2.5).add(sun.target.position)
     Object.assign(sun.shadow.camera,{left:-size,right:size,top:size,bottom:-size,near:.1,far:indoors?65:130})
     sun.shadow.camera.updateProjectionMatrix()
