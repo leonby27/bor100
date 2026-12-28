@@ -96,8 +96,7 @@ export function catalogue(){
 export function obstacles(poses){return fixed.concat(...Array.from(items.values(),o=>rectangles(o,poses[o.id])))}
 const doors=walls.flatMap(([axis,x,z,len,t,opens])=>opens.flatMap(([p,w,s,h,k])=>{
  if(!k)return []
- const width=k==='slide'?98:w
- return [axis==='z'?[x-35,p,t+70,width]:[p,z-35,width,t+70]]
+ return [axis==='z'?[x-35,p,t+70,w]:[p,z-35,w,t+70]]
 }))
 const overlaps=([x,z,w,d],[u,v,a,b])=>x<u+a&&x+w>u&&z<v+b&&z+d>v
 function intersection([x,z,w,d],[u,v,a,b]){
@@ -158,7 +157,7 @@ export function routes(poses){
   if(i===15){stops.push([X,Z]);continue}
   const target=i===13?5:i
   const [,a,b,u,v]=rooms[target]
-  for(let j=b;j<=b+v;j+=5)for(let k=a;k<=a+u;k+=5){
+  for(let j=Math.ceil(b/5)*5;j<=b+v;j+=5)for(let k=Math.ceil(a/5)*5;k<=a+u;k+=5){
    const dist=(X-k)**2+(Z-j)**2
    if(dist<best&&map[idx(k/5,(j+240)/5)]===2){best=dist;point=[k,j]}
   }

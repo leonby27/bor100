@@ -1,3 +1,4 @@
+import {terraceDoor} from '../house108/terraceDoor.js'
 import {home} from './layout.js'
 import {furnish} from '../walkScene.js'
 import {flame} from '../house108/flame.js'
@@ -58,7 +59,7 @@ function init(){
  house=furnish(environment.load,true)
  const group=new T.Group()
  group.position.set(home[0],.29,home[1])
- group.add(house,flame())
+ group.add(house,flame(),terraceDoor())
  site.add(group)
  camera=new T.PerspectiveCamera(42,1,.045,360)
  renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})

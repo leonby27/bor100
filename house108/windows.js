@@ -12,8 +12,8 @@ for(const [id,name,wall,slot,room,min,max] of [
  ['sink','Кухня',1,4,13,1014,1176],
  ['office','Кабинет',1,5,10,1204,1436],
  ['kidsSide','Детская · торец',2,0,2,334,576],
- ['suite','Мастер-спальня · лес',3,0,8,24,416],
- ['bath','Личный санузел',3,1,11,434,576]
+ ['suite','Мастер-спальня · лес',3,0,8,24,396],
+ ['bath','Личный санузел',3,1,11,414,576]
 ]){
  const key='win.'+id
  const vertical=wall>=2,origin=rooms[room][vertical?2:1],length=rooms[room][vertical?4:3]

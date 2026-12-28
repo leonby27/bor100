@@ -1,3 +1,4 @@
+import {doorAngle} from './house108/terraceDoor.js'
 import {windows,opening} from './house108/windows.js'
 import {applied,routes} from './house108/placement.js'
 import {lightSelector} from './daylight.js'
@@ -98,6 +99,7 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
     loaded=true
     textureFrame=requestAnimationFrame(()=>draw())
   })
+  const suiteLeaf=scene.getObjectByName('SuiteDoor')
   const renderer=gpu?.renderer??new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance",preserveDrawingBuffer:true})
   const canvas=renderer.domElement, camera=new THREE.PerspectiveCamera(70,1,gpu ? .04 : .025,gpu?230:190)
   if(!gpu){
@@ -151,10 +153,12 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
       if(motion)settleTimer=setTimeout(()=>draw(),220)
     }
     if(gpu?.overview){
+      suiteLeaf.rotation.y=0
       gpu.draw(false,-1,motion)
       return
     }
     const {x,z,yaw,pitch}=person
+    suiteLeaf.rotation.y=doorAngle(x,z)
     const outside=outdoors(x,z)
     if(exterior!==outside){
       exterior=outside

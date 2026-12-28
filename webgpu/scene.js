@@ -123,7 +123,7 @@ export async function makeScene(renderer){
     delete m.customProgramCacheKey
     delete m.onBeforeCompile
     const k=m.name
-    if(k==='frost')continue
+    if(k==='frost'||k==='privacy')continue
     if(k==='glass'){
       m.opacityNode=edge.pow(3).mul(.42).add(.065)
       m.metalness=.35

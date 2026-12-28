@@ -1,6 +1,6 @@
 import {windows,opening,windowPoint} from './windows.js'
 import {items,fixed,rectangles} from './placement.js'
-import {walls,solids} from './layout.js'
+import {walls,solids,tiledRooms} from './layout.js'
 const ink='#29423d',mint='#acc6b7',paper='#fffdf6',wood='#dfbd91',line='#536960'
 const rect=(x,z,w,d,c,r=0,s='none',t=1.6)=>`<rect x="${x}" y="${z}" width="${w}" height="${d}" rx="${r}" fill="${c}" stroke="${s}" stroke-width="${t}"/>`
 const dot=(x,z,r,c,s='none')=>`<circle cx="${x}" cy="${z}" r="${r}" fill="${c}" stroke="${s}" stroke-width="1.5"/>`
@@ -32,7 +32,7 @@ export function planArt(){
  let floor=`<defs><pattern id="fp-grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#667366" stroke-opacity=".14" stroke-width="1.5"/></pattern>
  <pattern id="fp-deck" width="15" height="15" patternUnits="userSpaceOnUse"><rect width="15" height="15" fill="#ecdfca"/><path d="M0 0V15" stroke="#d3ba96" stroke-width="1.6"/></pattern></defs>`
  floor+=rect(635,-240,1120,240,'url(#fp-deck)')+rect(760,600,245,140,'url(#fp-deck)')+rect(0,0,1800,600,'#fffcf4')
- for(const [x,z,w,d] of [[420,430,180,150],[620,430,200,150],[1450,430,330,150]])floor+=rect(x,z,w,d,'#e1e9e9')
+ for(const [x,z,w,d] of tiledRooms)floor+=rect(x,z,w,d,'#e1e9e9')
  floor+=rect(0,0,1800,600,'url(#fp-grid)')
  for(const [axis,x,z,len,t,opens] of walls){
   const v=axis==='z',base=v?z:x
@@ -41,20 +41,23 @@ export function planArt(){
   for(const [p,w,s,h,k] of [...opens,[base+len,0]]){
    if(p>a)floor+=part(a,p-a,ink)
    if(w&&!k)floor+=part(p,w,ink)
-   if(w&&k==='slide'){
-    const u=p+(k==='slide'?98:0),l=p+w-u
-    floor+=part(u,l,'#cfe8e8')+path(v?`M${x+10} ${u}v${l}`:`M${u} ${z+10}h${l}`,'#448187',3)
+   if(k==='terrace'){
+    const l=w-10
+    floor+='<g><title>Стеклянная дверь на террасу · '+w+' × '+h+' см</title>'+
+     rect(p+3,-l,5,l,'#bde3e5',0,'#246f77',1.8)+path(`M${p+5} ${-l}a${l} ${l} 0 0 1 ${l} ${l}`,'#678781')+'</g>'
    }
    a=p+w
   }
  }
  for(const [x,z,w,d] of fixed){
   floor+=rect(x,z,w,d,'#dddcd2',3,'#93998e')
-  if(w===70&&d===150){
-   floor+=rect(x,z,w,d,paper,4,line)+rect(x+7,z+10,56,130,'#d7e9e9',20,'#8da5a2')+
-    rect(x+12,z+20,46,109,'#e5f1ef',19,'#bccdcb')+dot(x+35,z+118,3,line)+
-    path('M'+(x+24)+' '+(z+143)+'h22m-11 0v-14',line,3)
+  if(w===70&&d===170){
+   floor+=rect(x,z,w,d,paper,4,line)+rect(x+7,z+10,56,d-20,'#d7e9e9',20,'#8da5a2')+
+    rect(x+12,z+20,46,d-41,'#e5f1ef',19,'#bccdcb')+dot(x+35,z+d-32,3,line)+
+    path('M'+(x+24)+' '+(z+d-7)+'h22m-11 0v-14',line,3)
   }
+  if(x===1120&&z===310)floor+='<g><title>Холодильник</title>'+rect(x,z,w,d,'#c5cecb',3,line)+label(x+30,z+36,'Х',17)+'</g>'
+  if(x===1120&&z===370)floor+='<g><title>Кухонный шкаф · 60 × 60 см</title>'+rect(x,z,w,d,'#f3e7d2',2,line)+rect(x+3,z+13,3,34,line)+'</g>'
   if(w===90)floor+=path(`M${x} ${z}l90 90m0 -90l-90 90`,'#a9b5b4')
   if(z===536)floor+=rect(x+w/2-21,z+6,42,30,paper,6,line)
  }
@@ -110,7 +113,7 @@ export function windowArt(poses,selected,scale){
   out+='<g data-win="'+o.id+'" transform="translate('+x+' '+y+') rotate('+(o.vertical?90:0)+')" class="'+(o.vertical?'vertical':'horizontal')+(active?' chosen':'')+'">'
   out+='<title>'+o.name+' · '+w+' × '+h+' см</title>'
   out+=rect(-w/2,-10,w,20,active?'#ffe4cd':'#bde3e5',0,color,1.8)
-  out+=path('M'+(-w/2)+' -3h'+w+'M'+(-w/2)+' 3h'+w+(w>118?'M0 -10v20':''),color,1.8)
+  out+=path('M'+(-w/2)+' -3h'+w+'M'+(-w/2)+' 3h'+w+((w>118&&o.id!=='win.bath')?'M0 -10v20':''),color,1.8)
   out+=rect(-w/2,-14,w,28,'transparent')
   if(active){
    for(const side of [-1,1]){

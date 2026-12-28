@@ -126,8 +126,8 @@ export function prepareInterior(house,load){
         float gloss=1.-roughnessFactor;
         float windowLight=0.;
         if(orig.z<1.6){
-          float center=orig.x<-3.?-6.44:orig.x<3.?1.32:6.73;
-          windowLight=opening(vec3(orig.xy,-orig.z),vec3(ray.xy,-ray.z),2.90,vec2(center,1.3),vec2(1.,1.1),roughnessFactor);
+          float center=orig.x<-3.?-6.44:orig.x<3.?1.22:6.2225;
+          windowLight=opening(vec3(orig.xy,-orig.z),vec3(ray.xy,-ray.z),2.90,vec2(center,1.17),vec2(orig.x>=3.?.46:1.,1.1),roughnessFactor);
         }else{
           float center=orig.x<-3.?-5.7:orig.x<3.?1.7:4.2;
           windowLight=opening(orig,ray,2.9,vec2(center,1.54),vec2(.72,.62),roughnessFactor);

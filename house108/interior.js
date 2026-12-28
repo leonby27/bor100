@@ -9,7 +9,7 @@ const V=T.Vector3
 const oak=0xb88153,ink=0x343b3c,trim=0xe6dfd1,white=0xf5f2ea
 import {build} from './design.js'
 const surface={
-  frost:[0xd9e1df,.88],
+  frost:[0xd9e1df,.88],privacy:[0xd9e1df,.88],
   ember:[0xff7931,.6],top:[0xfdfbf5,.86,250],roof:[0x343b3c,.52,100,.32],clothes:[0xa2a39b,.8,53],
   hills:[0xffffff,.82],dunes:[0xffffff,.82],ivory:[0xfff8ea,.48],coffee:[0x351e11,.14],
   tile:[0xeeeae4,.36,220],basket:[0xd0ad7b,.89,35],steel:[0xa2a4a4,.29,70,.63],
@@ -221,7 +221,7 @@ export function interior(layers=false,staticOnly=false){
     const m=new T.MeshStandardMaterial({color,roughness,metalness})
     m.name=k
     if(['foliage','olive','linen','clay','sage','rug'].includes(k))m.side=T.DoubleSide
-    if(k==='frost')Object.assign(m,{transparent:true,opacity:.77,depthWrite:false})
+    if(k==='frost'||k==='privacy')Object.assign(m,{transparent:true,opacity:k==='privacy'?.98:.77,depthWrite:false})
     if(k==='glass')Object.assign(m,{transparent:true,opacity:.095,side:T.DoubleSide,depthWrite:false})
     if(k==='ember')m.emissive.set(0xff5110).multiplyScalar(5)
     if(k==='led')m.emissive.set(0xffdb9c).multiplyScalar(3)

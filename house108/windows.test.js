@@ -1,6 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Raycaster,Vector3} from 'three'
+import {rooms,suiteDoor,walls} from './layout.js'
+import {doorAngle,terraceDoor} from './terraceDoor.js'
 import {interior} from './interior.js'
 import {windows,slide,opening,wallAt,fits} from './windows.js'
 import {parse,serialize,save,fixed} from './placement.js'
@@ -12,7 +14,7 @@ function hits(house,material,origin,direction,far=60){
  return ray.intersectObjects(house.children.filter(o=>o.material.name===material),false)
 }
 test('bath has an open bowl, the smaller shared shower remains',()=>{
- assert.ok(fixed.some(([x,z,w,d])=>x===1710&&z===430&&w===70&&d===150))
+ assert.ok(fixed.some(([x,z,w,d])=>x===1710&&z===410&&w===70&&d===170))
  assert.equal(fixed.filter(([, ,w,d])=>w===90&&d===90).length,1)
  base.updateMatrixWorld(true)
  const bowl=hits(base,'ceramic',[8.45,1.1,2.1],[0,-1,0],1.2)
@@ -27,7 +29,7 @@ test('all windows fit their wall and slide without crossing a partition',()=>{
  }
  assert.throws(()=>parse(serialize({'win.bath':[540,90,120,100]})))
  assert.throws(()=>parse(serialize({'win.lounge':[900,174,140,200]})))
- assert.deepEqual(opening(parse(serialize({})),'win.bath'),[441,68,146,84])
+ assert.deepEqual(opening(parse(serialize({})),'win.bath'),[425,140,99,135])
 })
 test('the opening and glass change together without losing baked vertex references',()=>{
  const poses={'win.lounge':[900,174,65,154],'win.suite':[45,290,95,145],'win.bath':[441,90,120,100],'win.kidsSide':[350,150,0,240],'win.office':[1214,78,100,130]}
@@ -53,4 +55,30 @@ test('the opening and glass change together without losing baked vertex referenc
   assert.equal(count,Buffer.from(indirect,'base64').length)
  }
  save({})
+})
+test('private bath and bedroom glazing match the partition and floor',()=>{
+ assert.deepEqual(rooms[8].slice(1,5),[1450,20,330,380])
+ assert.deepEqual(rooms[11].slice(1,5),[1450,410,330,170])
+ assert.deepEqual(opening({},'win.suite'),[344,52,0,234])
+ base.updateMatrixWorld(true)
+ const glass=(z,y,mat)=>hits(base,mat,[8.6,y,(z-300)/100],[1,0,0],.54)
+ assert.ok(glass(370,.12,'glass').length)
+ assert.ok(glass(495,1.3,'privacy').length)
+ assert.ok(glass(495,1.9,'glass').length)
+ assert.ok(glass(495,.86,'paint').length)
+ assert.ok(hits(base,'paint',[7,1.4,.87],[0,0,1],.22).length)
+})
+test('suite terrace door clears the passage on approach from either side',()=>{
+ assert.equal(suiteDoor[1],205/2)
+ const leaf=terraceDoor()
+ assert.equal(leaf.children.filter(o=>o.material.transparent).length,1)
+ assert.equal(doorAngle(1515,303),0)
+ for(const z of [-115,0,42])assert.equal(doorAngle(1515,z),Math.PI/2)
+})
+test('the 60 cm kitchen module follows the fridge and leaves the hall accessible',()=>{
+ assert.deepEqual(walls[5][5][0].slice(0,2),[210,94])
+ assert.deepEqual(fixed.filter(([x])=>x===1120),[[1120,310,60,60],[1120,370,60,60],[1120,430,60,90]])
+ assert.ok(hits(base,'steel',[2,1.3,.4],[1,0,0],.4).length)
+ assert.ok(hits(base,'cream',[2,.7,1],[1,0,0],.4).length)
+ assert.ok(hits(base,'cream',[2,1.8,1],[1,0,0],.55).length)
 })

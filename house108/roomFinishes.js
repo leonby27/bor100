@@ -72,6 +72,10 @@ export function roomReflections(scene){
     const [p,w,s,h]=opening(applied,id)
     return mirror(p+w/2,11,s+h/2,w-10,h-10,0,0,room)
   }
+  function suiteGlass(){
+    const [p,w,s,h]=opening(applied,'win.suite')
+    return mirror(1788,p+w/2,s+h/2,w-10,h-10,-Math.PI/2,0,8)
+  }
   const mirrors=[
     mirror(832.1,519,145,86,106,Math.PI/2,.87,6),
     mirror(650,576.85,166,53,91,Math.PI,.91,7),
@@ -79,7 +83,7 @@ export function roomReflections(scene){
     mirror(630.15,226+(applied.tv?.[1]||0),110,142,80,Math.PI/2,.095,5),
     gardenGlass("win.lounge",5),
     gardenGlass("win.garden",0),
-    mirror(1624,12,117,98,220,0,0,8),
+    suiteGlass(),
   ]
   return {dispose(){for(const m of mirrors)m.surface.dispose()},show(room){for(const m of mirrors)m.surface.visible=m.room===room}}
 }

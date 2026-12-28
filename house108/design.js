@@ -1,6 +1,6 @@
 import {bathtub} from './bath.js'
 import * as T from 'three'
-import {walls,lamps} from './layout.js'
+import {walls,lamps,tiledRooms} from './layout.js'
 const {cos,sin,PI}=Math
 export function build({facade,layer,piece,block,box,cyl,add,plant,vase,piping,curtain,books,solid,pillow,blanket,rand}){
 
@@ -20,7 +20,7 @@ export function build({facade,layer,piece,block,box,cyl,add,plant,vase,piping,cu
  add(solid(1800,30,600,0,60),'stone',900,300,-15.3)
  plane(0,0,1800,600,0,'floor')
  plane(0,0,1800,600,270,'top',false)
- for(const [x,z,w,d] of [[420,430,180,150],[620,430,200,150],[1450,430,330,150],[830,430,170,150]]){
+ for(const [x,z,w,d] of [...tiledRooms,[830,430,170,150]]){
   for(let i=0;i<w;i+=60)for(let j=0;j<d;j+=60)plane(x+i,z+j,Math.min(w-i,60)-.26,Math.min(d-j,60)-.26,.29,'tile')
  }
  function buildWall([axis,x,z,len,t,opens],index){
@@ -49,20 +49,25 @@ export function build({facade,layer,piece,block,box,cyl,add,plant,vase,piping,cu
    for(let a of [p,p+w-5])part(a,5,s,h,4,11,'metal')
    part(p,w,s+h-5,5,4,11,'metal');part(p,w,s,1.7,4,11,'metal')
    if(s)part(p-1,w+2,s-3,3,-3,t+6,'oak')
-   if(kind==='entry'||kind==='open')continue
-   const privacy=(index===1&&[1,2].includes(opens.findIndex(o=>o[0]===p)))||(index===3&&p>=430)
-   const sliding=kind==='slide',n=w>118?2:1
-   for(let i=sliding?1:0;i<n;i++){
+   if(kind)continue
+   const bath=index===3&&p>=410
+   const privacy=index===1&&[1,2].includes(opens.findIndex(o=>o[0]===p))
+   const n=w>118&&!bath?2:1
+   for(let i=0;i<n;i++){
     const a=p+i*w/n,b=w/n
-    part(a+3,b-6,s+2,h-5,9,1,privacy?'frost':'glass')
+    if(bath){
+     const opaque=Math.min(h-5,Math.max(0,160-s-2))
+     part(a+3,b-6,s+2,opaque,9,1,'privacy')
+     part(a+3,b-6,s+2+opaque,h-5-opaque,9,1,'glass')
+    }else part(a+3,b-6,s+2,h-5,9,1,privacy?'frost':'glass')
     for(let j of [a+2,a+b-4])part(j,2,s,h,7,5,'metal')
-    if(s&&w>90)part(a+7,2.1,s+h*.5,14,sign>0?3:12,5,'brass')
+    if(s&&w>90&&!bath)part(a+7,2.1,s+h*.5,14,sign>0?3:12,5,'brass')
    }
   }
  }
  walls.forEach(buildWall)
  facade(null)
- // Timber door leaf standing outside, terrace leaf and sliding panels
+ // Timber door leaf standing outside, and living-room terrace door
  box(832,600,0,4,96,226,'oak',.55);box(836,675,101,5,14,2,'metal')
  box(651,-97,0,3,97,228,'glass')
  for(const z of [-97,-4])box(650,z,0,5,4,230,'metal')
@@ -143,7 +148,7 @@ export function build({facade,layer,piece,block,box,cyl,add,plant,vase,piping,cu
   add(blanket(48,d+6,32,3.7),child?'sage':'basket',px(159),c,65)
   if(child){piece();return}
   box(x+7,z-33,.28,218,d+66,1,'rug')
-  for(const Z of [z-28,z+d+28]){
+  for(const Z of [z-28,z+d+(right?23:28)]){
    const X=px(25)
    piece(id+(Z<z?'A':'B'),'Прикроватная тумба',id)
    block(X-21,Z-20,42,40);box(X-21,Z-20,5,42,40,44,'walnut',1.5)
@@ -193,13 +198,13 @@ export function build({facade,layer,piece,block,box,cyl,add,plant,vase,piping,cu
   box(x+3,z+51,198,w-6,1,1,'led')
  }
  rack(421,21,116);cabinet(539,21,60,175,245,true)
- rack(1264,21,174);block(1201,21,60,186)
- for(let y=5;y<243;y+=34){box(1201,21,y,60,186,3,'oak')
+ rack(1264,21,174);block(1201,21,60,174)
+ for(let y=5;y<243;y+=34){box(1201,21,y,60,174,3,'oak')
   for(let j=0;j<3;j++){
-   if(y>175||y<10){box(1205,23+j*60,y+3,52,54,24,'basket',2);box(1257,44+j*60,y+16,1,12,4,'ivory');continue}
-   for(let n=0;n<2+(j+y)%3;n++)box(1206,27+j*59+rand()*5,y+3+n*6,46+rand()*5,41,6,['sage','mat','linen','upholstery'][(n+j+y)%4],2.4)
+   if(y>175||y<10){box(1205,23+j*57,y+3,52,54,24,'basket',2);box(1257,44+j*57,y+16,1,12,4,'ivory');continue}
+   for(let n=0;n<2+(j+y)%3;n++)box(1206,27+j*57+rand()*5,y+3+n*6,46+rand()*5,41,6,['sage','mat','linen','upholstery'][(n+j+y)%4],2.4)
   }}
- box(1201,205,0,60,2,246,'oak')
+ box(1201,193,0,60,2,246,'oak')
  piece('dresser','Комод')
  box(372,32,0,36,116,75,'oak',1);books(379,48,75);plant(390,120,75,10,40);block(372,32,36,116)
  piece()
@@ -336,7 +341,7 @@ export function build({facade,layer,piece,block,box,cyl,add,plant,vase,piping,cu
  for(let Z of [336,467])box(1401,Z,0,37,3,193,'oak')
  piece()
  art(1372,332,145,79,93,0)
- art(512,212,153,100,83,0,true);art(1322,222,151,110,70,0)
+ art(512,212,153,100,83,0,true);art(1322,210,151,110,70,0)
  // Utility. The appliance doors are on the vertical west face.
  for(let z of [467,536]){
   box(535,z-30,1,62,60,85,'ceramic',1.25)
@@ -355,19 +360,24 @@ export function build({facade,layer,piece,block,box,cyl,add,plant,vase,piping,cu
   for(let dz of [-16,14])box(x-21,z+dz,89,42,2,8,k,.8)
   tube([[x,z+21,89],[x,z+21,114],[x,z+5,115],[x,z+4,109]],1.3,'steel')
  }
- block(1011,520,169,60);block(1120,370,60,150)
- box(1011,521,6,109,58,79,'oak');box(1120,430,6,60,150,79,'oak')
+ block(1011,520,169,60);block(1120,310,60,60);block(1120,370,60,60);block(1120,430,60,90)
+ box(1011,521,6,109,58,79,'oak');box(1120,370,6,60,210,79,'oak')
+ for(const y of [7,33,59]){
+  box(1119,370.5,y,2,59,25.4,'cream')
+  box(1117,383,y+21,2,34,1.2,'metal')
+ }
  for(let i of [1011,1065])box(i,520,6,53,2,79,'cream')
  for(let i of [7,33,59])box(1119,431,i,2,88,25.4,'cream')
- box(1011,520,85,110,60,4,'stone',.5);box(1120,430,85,60,150,4,'stone',.5)
+ box(1011,520,85,110,60,4,'stone',.5);box(1120,370,85,60,210,4,'stone',.5)
  basin(1054,550,'steel')
  box(1125,449,89,51,32,1,'device',.45)
  for(let z of [1138,1163])add(new T.TorusGeometry(9,.3,5,32),'steel',z,465,90.1,PI/2)
- box(1120,370,0,59,60,219,'steel',1.5)
- for(let y of [76,169])box(1119,371,y,1,58,1,'metal')
- box(1143,431,148,37,146,101,'oak')
+ box(1120,310,0,59,60,219,'steel',1.5)
+ for(let y of [76,169])box(1119,311,y,1,58,1,'metal')
+ box(1143,370,148,37,207,101,'oak')
+ box(1141,370.5,149,2,59,99,'cream')
  for(let i=0;i<3;i++)box(1141,431+i*49,149,2,48.5,99,'cream')
- box(1143,435,147,2,137,1,'led');box(1135,440,144,45,51,4,'steel')
+ box(1143,373,147,2,199,1,'led');box(1135,440,144,45,51,4,'steel')
  for(let z of [500,516,532])cyl(1165,z,89,7,14+rand()*8,'ivory')
  plant(1100,557,89,9,37)
  function vanity(x,w){
@@ -446,7 +456,7 @@ export function build({facade,layer,piece,block,box,cyl,add,plant,vase,piping,cu
  }
  for(let x of [1020,1074])box(x,518,79,34,2,1.25,'metal')
  for(let y of [28,54,80])box(1117,446,y,2,56,1.2,'metal')
- box(1117,383,82,2,2,63,'metal')
+ box(1117,323,82,2,2,63,'metal')
  // Terrace chairs and coffee table
  layer('Deck')
  for(let x of [960,1185]){

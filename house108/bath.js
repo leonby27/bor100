@@ -1,20 +1,20 @@
 import * as T from 'three'
 
 // Rim, sloped back and inner bowl are one continuous ceramic surface.
-// The origin is at the centre of the 70 × 150 cm niche.
+// The origin is at the centre of the 70 × 170 cm niche.
 export function bathtub({add,box,rod,tube,cyl,block}){
- const x=1745,z=505
- block(1710,430,70,150)
- box(1711,431,.4,68,148,5,'shade',1)
- box(1710.7,430.5,5,3.2,149,48.5,'ivory',.65)
- box(1776.1,430.5,5,3.2,149,48.5,'ivory',.65)
- for(const edge of [430.5,576.3])box(1713.9,edge,5,62.2,3.2,48.5,'ivory',.6)
- box(1723,430,97,46,12,2.4,'stone',.7)
+ const x=1745,z=495
+ block(1710,410,70,170)
+ box(1711,411,.4,68,168,5,'shade',1)
+ box(1710.7,410.5,5,3.2,169,48.5,'ivory',.65)
+ box(1776.1,410.5,5,3.2,169,48.5,'ivory',.65)
+ for(const edge of [410.5,576.3])box(1713.9,edge,5,62.2,3.2,48.5,'ivory',.6)
+ box(1723,410,97,46,12,2.4,'stone',.7)
  for(let i=0;i<3;i++){
   const u=1730+11*i,h=[14,18,11][i]
-  cyl(u,436,99.4,3.5,h,['amber','sageGlaze','ivory'][i])
-  cyl(u,436,99.4+h,1.8,2.7,'metal')
-  cyl(u,436,103,3.55,5,'cream')
+  cyl(u,416,99.4,3.5,h,['amber','sageGlaze','ivory'][i])
+  cyl(u,416,99.4+h,1.8,2.7,'metal')
+  cyl(u,416,103,3.55,5,'cream')
  }
  const profiles=[
   [34,74,2,52,0],[34.9,74.9,2,53,0],[34.9,74.9,2,55,0],[34.6,74.6,2,55.7,0],
@@ -23,12 +23,13 @@ export function bathtub({add,box,rod,tube,cyl,block}){
   [21,48,14,15,8],[18,45,13,13,8],[15,42,12,12,8],[10,31,9,11.8,9],[3,12,2,11.7,10]
  ]
  const verts=[],indices=[],uv=[],N=48
- for(const [row,[w,d,r,y,offset]] of profiles.entries()){
+ for(const [row,[w,depth,r,y,offset]] of profiles.entries()){
+  const d=depth+10
   for(let i=0;i<N;i++){
    const k=Math.floor(i/12),a=(k+(i%12)/11)*Math.PI/2
    const u=(k===0||k===3?1:-1)*(w-r)+r*Math.cos(a)
    const v=(k<2?1:-1)*(d-r)+r*Math.sin(a)+offset
-   verts.push(u,y,v);uv.push(u/70+.5,v/150+.5)
+   verts.push(u,y,v);uv.push(u/70+.5,v/170+.5)
    const j=row*N+i,l=row*N+(i+1)%N
    if(row)indices.push(j-N,j,l,l,l-N,j-N)
   }
