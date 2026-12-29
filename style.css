@@ -59,27 +59,22 @@ main.full{position:fixed;inset:0;height:100dvh;grid-template-columns:100%;z-inde
 /* Architecture · site and house */
 .plot [hidden],.plot-panel [hidden]{display:none!important}
 .plot{background:#e8e9e3}
-.plot #world,.plot canvas,.plot #photo{width:100%;height:100%;display:block}
+.plot #world,.plot canvas{width:100%;height:100%;display:block}
 .plot #world{cursor:grab}
 .plot #world:active{cursor:grabbing}
-.plot #photo{object-fit:contain;cursor:zoom-in;background:#252b27}
-.full .plot #photo{cursor:zoom-out}
-.plot .bottom .tabs{margin-right:auto}
-.plot .tabs button:disabled{opacity:.55;cursor:default}
+.plot .bottom{justify-content:flex-end}
 .plot #compass{gap:1px;flex-direction:column;font-size:11px;padding:4px}
 .plot .bottom .pill{flex-shrink:0}
 .plot-panel #shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.plot-panel #shots button{border:1px solid var(--line);border-radius:11px;display:grid;gap:6px;padding:5px 5px 7px;font-size:.84rem;min-height:42px;grid-template-columns:1fr}
+.plot-panel #shots button{border:1px solid var(--line);border-radius:11px;display:grid;align-items:center;padding:12px;font-size:.84rem;min-height:42px;grid-template-columns:1fr}
 .plot-panel #shots button:hover{background:#f5f6f4}
 .plot-panel #shots button[aria-pressed=true]{border-color:var(--orange);background:var(--light);color:#ab3911}
-.plot-panel #shots img{width:100%;height:clamp(54px,8vh,90px);object-fit:cover;border-radius:6px}
 .plot-panel #settings{display:flex;flex-wrap:wrap;gap:14px 18px;font-size:.9rem;margin:20px 0}
 .plot-panel label{display:flex;align-items:center;gap:8px;cursor:pointer}
 .plot-panel #reset{font-size:.875rem;color:var(--muted)}
 .plot-panel .garden-link{width:100%}
 .plot-panel .sum{font-size:.875rem;margin:0;padding:10px 0}
 .plot-panel .sum strong{font-size:.9rem}
-.plot-panel .webgl-note{color:#ab3911}
 @media(min-width:821px) and (max-width:1310px){
  .canvas .tabs:has([data-act=m5]) button svg{display:none}
  .canvas .tabs:has([data-act=m5]) button{padding-inline:9px}
@@ -92,14 +87,11 @@ main.full{position:fixed;inset:0;height:100dvh;grid-template-columns:100%;z-inde
  .plot-panel{padding:16px}
  .plot-panel #shots{order:-2;margin-bottom:12px;display:flex;overflow-x:auto}
  .plot-panel #shots button{min-width:102px;font-size:.78rem}
- .plot-panel #shots img{height:48px}
  .plot-panel #settings{order:-1;margin:4px 0 10px}
  .plot-panel .garden-link{margin-top:0}
  .plot .bottom{gap:6px}
- .plot .bottom .tabs button{padding-inline:8px}
 }
 @media(max-width:480px){
- .plot .bottom .tabs button{font-size:.75rem;padding-inline:5px}
  .plot .bottom>.pill{width:38px;height:42px}
  .canvas .tabs:has([data-act=m5]) button{padding-inline:5px;font-size:.765rem}
 }

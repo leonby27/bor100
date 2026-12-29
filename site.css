@@ -276,3 +276,25 @@ dialog.fp{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-he
  .canvas .top .tabs button{padding-inline:7px;font-size:12px}
  .canvas .top .tabs button svg{display:none}
 }
+
+.site-head .stage-switch{display:flex;align-items:center;gap:2px;flex-shrink:0;padding:3px;border-radius:22px;background:#eeeee9}
+.site-head .stage-switch button{display:inline-block;white-space:nowrap;min-height:30px;padding:0 13px;border:0;border-radius:19px;background:transparent;color:#54574e;font:inherit;font-size:13px;font-weight:550;letter-spacing:-.02em}
+.site-head .stage-switch button:hover{color:#ae3d18;background:#fff9}
+.site-head .stage-switch button[aria-pressed=true]{color:white;background:#262821}
+.site-head .stage-switch button:focus-visible{outline:2px solid #d8531b;outline-offset:1px}
+@media(max-width:1020px){
+ .site-head .stage-switch button span{display:none}
+ .site-head .stage-switch button{padding:0 10px}
+ .site-head .stage-switch{margin-left:auto}
+}
+@media(max-width:700px){
+ .site-head .project-row .project-nav{display:none}
+ .site-head .project-row{gap:7px}
+ .site-head .stage-switch button{padding:0 8px;font-size:12px}
+}
+
+@media(max-width:530px){
+ .site-head .project-row .to-house{display:none}
+ .site-head .project-row .stage-switch{flex:1;min-width:0;margin:0}
+ .site-head .project-row .stage-switch button{white-space:normal;line-height:1.05;font-size:11px;padding:2px 5px;flex:auto;min-width:0}
+}
