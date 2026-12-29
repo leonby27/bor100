@@ -1,3 +1,4 @@
+import {hasLeft,activeRoom} from './stage.js'
 import {walls,rooms} from './layout.js'
 
 // Position along the wall, clear opening width, sill and height, in cm.
@@ -5,17 +6,18 @@ import {walls,rooms} from './layout.js'
 export const windows=new Map()
 for(const [id,name,wall,slot,room,min,max] of [
  ['garden','Комната у сада',0,0,0,24,356],
- ['study','Рабочая ниша · сад',0,1,1,364,596],
+ ['study','Рабочее место · сад',0,1,1,364,596],
  ['lounge','Гостиная · сад',0,3,5,852,1176],
  ['road','Спальня у дороги',1,0,2,24,356],
  ['sink','Кухня',1,2,12,954,1176],
- ['office','Кабинет',1,3,10,1204,1436],
- ['suite','Мастер-спальня · лес',3,0,8,24,396],
- ['bath','Личный санузел',3,1,11,414,576]
+ ['office','Кабинет',0,4,9,1204,1481],
+ ['suite','Мастер-спальня · лес',3,0,8,24,396]
 ]){
+ if(!activeRoom(room))continue
+ const index=hasLeft||wall>=2?slot:slot-(wall===0?2:1)
  const key='win.'+id
  const vertical=wall>=2,origin=rooms[room][vertical?2:1],length=rooms[room][vertical?4:3]
- windows.set(key,{id:key,name,wall,slot,room,min,max,vertical,origin,length,base:walls[wall][5][slot]})
+ windows.set(key,{id:key,name,wall,slot:index,room,min,max,vertical,origin,length,base:walls[wall][5][index]})
 }
 export function fits(o,v){
  if(!Array.isArray(v)||v.length!==4||!v.every(Number.isFinite))return false

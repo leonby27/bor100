@@ -1,20 +1,20 @@
+import {stage,hasRight,area,activeRoom,left,right,deckWidth} from './stage.js'
 import {defaults,sameLayout} from './defaults.js'
 import {windows,fits} from './windows.js'
-import {rooms,solids,walls,fixtures} from './layout.js'
+import {rooms,solids,walls,fixtures,openLeaves} from './layout.js'
 
 // Reference rectangles are collected before the 3D meshes are merged. Each
 // pose is a translation in cm plus clockwise quarter turns about a fixed pivot.
 export const items=new Map(),fixed=[]
-const legacyKey='bor108.01v.layout.1',key='bor108.01v.layout.2'
+const variant=area===72?'72-'+stage:area
+const key='bor'+variant+'.01v.layout.3',planId=variant+'-01V'
 export const identity=[0,0,0]
-export function serialize(poses,custom=false){return JSON.stringify({plan:'108-01V',version:2,poses,...(custom?{custom:true}:{})},null,2)}
+export function serialize(poses,custom=false){return JSON.stringify({plan:planId,version:3,poses,...(custom?{custom:true}:{})},null,2)}
 export function parse(text){return readPoses(JSON.parse(text))}
 function readPoses(data){
- if(data?.plan!=='108-01V'||![1,2].includes(data.version)||!data.poses||typeof data.poses!=='object'||Array.isArray(data.poses))throw Error('Нужен файл расстановки «Бор 108 · 01В».')
- // Only the suite and deck still share origins with the first revision.
- const poses=data.version===1?{...defaults}:{}
+ if(data?.plan!==planId||data.version!==3||!data.poses||typeof data.poses!=='object'||Array.isArray(data.poses))throw Error('Нужен файл расстановки «Бор '+area+' · 01В», версия 3.')
+ const poses={}
  for(const [id,p] of Object.entries(data.poses)){
-  if(data.version===1&&!/^(win\.(office|suite|bath)|desk|seat|shelves|master[AB]?|coffee|patio\d+|pot\d+)$/.test(id))continue
   if(windows.has(id)){
    if(!fits(windows.get(id),p))throw Error('Проверьте размеры окна.')
    poses[id]=p;continue
@@ -30,7 +30,7 @@ export function save(poses){
  applied=poses
  if(typeof window==='undefined')return false
  try{
-  if(sameLayout(poses)&&!localStorage.getItem(legacyKey))localStorage.removeItem(key)
+  if(sameLayout(poses))localStorage.removeItem(key)
   else localStorage.setItem(key,serialize(poses,true))
   return true
  }catch{return false}
@@ -63,11 +63,9 @@ export function moved(poses,id,dx,dz,rot,linked){
 // Read only after furniture and its fixed obstacles have been registered.
 export function loadLayout(){
  try{
-  const data=JSON.parse(localStorage.getItem(key)??localStorage.getItem(legacyKey))
+  const data=JSON.parse(localStorage.getItem(key))
   if(data){
    const saved=readPoses(data)
-   // An empty legacy save meant “original”. A deliberate import of that
-   // layout after the default changed is a personal choice.
    if((Object.keys(saved).length||data.custom===true)&&!conflict(saved)&&!routes(saved).error)return saved
   }
  }catch{}
@@ -75,7 +73,7 @@ export function loadLayout(){
 }
 export function catalogue(){
  let owner
- items.clear();fixed.length=0
+ items.clear();fixed.length=0;fixed.push(...openLeaves)
  function piece(id,name,parent,cx,cz){
   owner=id?(items.get(id)||{id,name,parent,cx,cz,boxes:[]}):null
   if(owner)items.set(id,owner)
@@ -112,8 +110,8 @@ export function conflict(poses){
   if(id==='tv'&&(pose[0]||pose[2]))return 'ТВ перемещается вдоль стены'
   for(const b of rectangles(o,pose)){
    const [x,z,w,d]=b
-   const onDeck=x>=635&&x+w<=1755&&z>=-240&&z+d<=0
-   if(o.cz<0?!onDeck:x<20||x+w>1780||z<20||z+d>580)return 'За границей помещения'
+   const onDeck=x>=635&&x+w<=635+deckWidth&&z>=-300&&z+d<=0
+   if(o.cz<0?!onDeck:x<left+20||x+w>right-20||z<20||z+d>580)return 'За границей помещения'
    if(solids.some(a=>overlaps(a,b)))return 'Здесь стена'
    if(fixed.some(a=>overlaps(a,b)))return 'Здесь стационарное оборудование'
    if(doors.some(a=>overlaps(a,b)&&!o.boxes.some(orig=>intersection(a,orig)>=intersection(a,b))))return 'Оставьте проход у двери'
@@ -127,41 +125,42 @@ export function conflict(poses){
 // Choose the nearest reachable place in each room if furniture covers a stop.
 export function routes(poses){
  const barriers=[...solids,...obstacles(poses)]
- const W=361,H=197,map=new Uint8Array(W*H),idx=(i,j)=>i+j*W
+ const W=361,H=209,map=new Uint8Array(W*H),idx=(i,j)=>i+j*W
  for(const [x,z,w,d] of barriers){
   for(let i=Math.max(0,Math.floor((x-17)/5));i<=Math.min(W-1,(x+w+17)/5);i++)
-  for(let j=Math.max(0,Math.floor((z+223)/5));j<=Math.min(H-1,(z+d+257)/5);j++){
-   const X=i*5,Z=j*5-240
+  for(let j=Math.max(0,Math.floor((z+283)/5));j<=Math.min(H-1,(z+d+317)/5);j++){
+   const X=i*5,Z=j*5-300
    if(Math.max(0,x-X,X-x-w)**2+Math.max(0,z-Z,Z-z-d)**2<289)map[idx(i,j)]=1
   }
  }
  const stops=[]
  function flood(deck){
-  const first=deck?idx(140,47):idx(176,177),queue=[first]
+  const first=deck?idx(140,59):idx(137,189),queue=[first]
   if(map[first])return false
   map[first]=2
   for(let n=0;n<queue.length;n++){
    const k=queue[n],i=k%W,j=Math.floor(k/W)
    for(const t of [k+1,k-1,k+W,k-W]){
     const a=t%W,b=Math.floor(t/W)
-    if(map[t]||Math.abs(i-a)>1||a<4||a>356||b>=H||b<0)continue
-    if(deck?(b>47||a<127||a>351):(b<49||(b>168&&(a<152||a>201))))continue
+    if(map[t]||Math.abs(i-a)>1||a<(left+20)/5||a>(right-20)/5||b>=H||b<0)continue
+    if(deck?(b>59||a<127||a>(635+deckWidth)/5):(b<61||(b>180&&(a<120||a>154))))continue
     map[t]=2;queue.push(t)
    }
   }
   return true
  }
  flood(false)
- if(map[idx(140,49)]!==2||map[idx(303,49)]!==2)return {error:'Нужен проход к обоим выходам на террасу'}
+ if(map[idx(140,61)]!==2||hasRight&&map[idx(313,61)]!==2)return {error:'Нужен свободный проход на террасу'}
  for(const [i,[name,,,,,X,Z]] of rooms.entries()){
-  if(i===13&&(!flood(true)||map[idx(303,47)]!==2||map[idx(140,47)]!==2))return {error:'Оставьте выход на террасу'}
+  if(!activeRoom(i)){stops.push(null);continue}
+  if(i===13&&(!flood(true)||hasRight&&map[idx(313,59)]!==2||map[idx(140,59)]!==2))return {error:'Оставьте выход на террасу'}
   let best=Infinity,point
   if(i===14){stops.push([X,Z]);continue}
   const target=i===12?5:i
   const [,a,b,u,v]=rooms[target]
   for(let j=Math.ceil(b/5)*5;j<=b+v;j+=5)for(let k=Math.ceil(a/5)*5;k<=a+u;k+=5){
    const dist=(X-k)**2+(Z-j)**2
-   if(dist<best&&map[idx(k/5,(j+240)/5)]===2){best=dist;point=[k,j]}
+   if(dist<best&&map[idx(k/5,(j+300)/5)]===2){best=dist;point=[k,j]}
   }
   if(!point)return {error:'Нет прохода в помещение «'+name+'»'}
   const blocked=barriers.some(([x,z,w,d])=>Math.max(0,x-X,X-x-w)**2+Math.max(0,z-Z,Z-z-d)**2<289)

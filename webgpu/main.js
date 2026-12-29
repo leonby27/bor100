@@ -1,3 +1,5 @@
+import {home} from '../garden/layout.js'
+import {doorController} from '../house108/doors.js'
 import * as T from 'three/webgpu'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {setLens,pixelRatio} from './lens.js'
@@ -46,6 +48,8 @@ async function start(){
   orbit.minDistance=5;orbit.maxDistance=74;orbit.maxPolarAngle=Math.PI*.49
   orbit.enablePan=false
   const world=await makeScene(renderer)
+  const updateDoors=doorController(world.scene)
+  let doorMotion=false
   const fx=optics(renderer,world.scene,camera)
   const photo=photoMode(renderer,world,camera,fx)
   const keys=new Set(),person={}
@@ -83,7 +87,7 @@ async function start(){
     selectView(i)
     orbit.enabled=spot===null
     if(orbit.enabled){
-      camera.position.set(-17,37,18);orbit.target.set(7.8,0,-8);orbit.update()
+      camera.position.set(-home[0]-25,37,26-home[1]);orbit.target.set(-home[0],0,4-home[1]);orbit.update()
     }else{
       const [x,z,yaw,pitch=0]=viewpoints[spot]
       Object.assign(person,{x,z,yaw:yaw*rad,pitch})
@@ -133,7 +137,7 @@ async function start(){
     const distance=orbit.enabled?camera.position.distanceTo(orbit.target):
       outdoors(person.x,person.z)?8:view===2?1.4:2.6
     // Apply the very latest pose even if the click precedes its scheduled frame.
-    if(orbit.enabled)world.update(false,-1,camera)
+    if(orbit.enabled){doorMotion=updateDoors(Infinity,Infinity);world.update(false,-1,camera)}
     else walk(0)
     world.detail(true)
     resolution(1,'fine')
@@ -213,6 +217,7 @@ async function start(){
       selectView(-1)
       $('h1').textContent=typeof room==='string'?room:rooms[room]?.[0]||'Дом'
     }
+    doorMotion=updateDoors(x,z)
     world.update(!outdoors(x,z),room,camera)
   }
   document.addEventListener('visibilitychange',()=>{
@@ -240,14 +245,14 @@ async function start(){
   }
   function frame(now){
     if(photo.active)return renderPhoto()
-    const moving=turned||(!orbit.enabled&&[...keys].some(k=>motionKeys.has(k)))
+    const moving=doorMotion||turned||(!orbit.enabled&&[...keys].some(k=>motionKeys.has(k)))
     const animated=world.wind.value>0
     const plan=budget.plan(now,{dirty,moving,animated,adaptive:$('#quality').value!=='fine'})
     if(!plan)return schedule()
     const restarted=dirty
     dirty=turned=false
     resolution(plan.scale)
-    if(orbit.enabled)world.update(false,-1,camera)
+    if(orbit.enabled){doorMotion=updateDoors(Infinity,Infinity);world.update(false,-1,camera)}
     else walk(plan.dt)
     if(animated)world.clock.value+=plan.dt
     renderer.toneMappingExposure=exposure()

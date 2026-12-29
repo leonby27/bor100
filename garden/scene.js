@@ -1,5 +1,6 @@
+import {forestEdge} from './forest.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-import {paths,orchard,lamps,originalPaths,originalLamps,originalOrchard,buildings,fireSeats} from './layout.js'
+import {originalBuildings,edge,pond,jetty,fire,seatsAt,carport,drive,gate,cars,supports,greenhouse,beds,clearGround,paths,orchard,lamps,originalPaths,originalLamps,originalOrchard,buildings,fireSeats} from './layout.js'
 import * as T from 'three'
 import {model} from '../model.js'
 
@@ -62,9 +63,10 @@ export function garden(live=false){
  }
  function flat(x,z,w,d,c,y=.012,kind='gravel'){add(plane,c,x,y,z,w,1,d,0,0,0,kind)}
  flat(0,0,290,290,0x899252,-.06,'grass')
- flat(0,0,40,50,0x82934e,0,'grass')
+ const boundary=live?edge:20
+ flat(0,0,2*boundary,50,0x82934e,0,'grass')
  flat(0,29,180,4.6,0xc0ad95,.005)
- flat(5,20.55,7.8,12.5,0xdac6a7)
+ flat(...(live?drive:[5,20.55,7.8,12.5]),0xdac6a7)
  function path(points,width=1.08){
    let curve=new T.CatmullRomCurve3(points.map(([x,z])=>new V(x,0,z)))
    const pts=curve.getSpacedPoints(Math.ceil(curve.getLength()*(live?18:3))),b=batch('gravel')
@@ -95,12 +97,38 @@ export function garden(live=false){
      box(0x625546,x+(side?0:a),.85,z+(side?a:0),.15,1.7,.15)
    }
  }
- fence(-20,-25,40);for(let x of [-20,20])fence(x,-25,50,true)
- fence(-20,25,14.17);fence(-4.43,25,6.93);fence(7.5,25,12.5)
- for(let [x,w] of [[-5.13,1.4],[3.75,2.5],[6.25,2.5]]){
+ // The road and neighbour retain the timber screen. Fine welded wire
+ // on the field and forest edges uses mipmaps so it fades at a distance.
+ function wireFence(x,z,length,side){
+   const b=batch('wire'),offset=b.pos.length/3
+   for(const [a,y] of [[0,.04],[length,.04],[length,1.54],[0,1.54]]){
+     b.pos.push(x+(side?0:a),y,z+(side?a:0))
+     b.normal.push(side?-1:0,0,side?0:1)
+     b.col.push(...color(0x46544c).toArray())
+     b.uv.push(a/.075,(y-.04)/.15)
+   }
+   b.idx.push(offset,offset+1,offset+2,offset,offset+2,offset+3)
+   for(let a=0;a<=length;a+=2.5){
+     if(side&&a===0)continue
+     box(frame,x+(side?0:a),.8,z+(side?a:0),.052,1.6,.052)
+   }
+   for(const y of [.045,1.54])box(frame,x+(side?0:length/2),y,z+(side?length/2:0),side?.012:length,.012,side?length:.012)
+ }
+ if(live){
+   wireFence(-boundary,-25,2*boundary,false)
+   wireFence(boundary,-25,50,true)
+ }else{
+   fence(-20,-25,40)
+   fence(20,-25,50,true)
+ }
+ fence(-boundary,-25,50,true)
+ const [gateX,gateWidth]=live?gate:[5,5]
+ const start=gateX-gateWidth/2,end=gateX+gateWidth/2
+ fence(-boundary,25,boundary-5.83);fence(-4.43,25,start+4.43);fence(end,25,boundary-end)
+ for(let [x,w] of [[-5.13,1.4],[gateX-gateWidth/4,gateWidth/2],[gateX+gateWidth/4,gateWidth/2]]){
    for(let y of [.13,1.45])box(frame,x,y,25,w,.08,.07)
    for(let a=-w/2;a<=w/2+.001;a+=.1)box(frame,x+a,.8,25,.03,1.4,.035)
-   if(w>2)box(frame,x,.8,25,2.82,.05,.04,0,0,x<4?.48:-.48)
+   if(w>2)box(frame,x,.8,25,Math.hypot(w,1.32),.05,.04,0,0,(x<gateX?1:-1)*Math.atan2(1.32,w))
  }
  // Interactive views add the furnished house after the landscape is textured.
  if(!live){
@@ -198,6 +226,14 @@ export function garden(live=false){
        box(frame,x+side*.098,1.14,front+.205,.04,.32,.05)
      }
    }else{
+     if(live&&bath){
+       // High frosted openings beside the central entrance and lounge glazing.
+       for(const dx of [-2.7,2.7]){
+         box(frame,x+dx,1.8,front+.066,1.28,.61,.098)
+         box(0x9caea3,x+dx,1.8,front+.124,1.15,.49,.032,0,0,0,'privacy')
+         box(board,x+dx,1.47,front+.12,1.39,.06,.22)
+       }
+     }
      const panels=bath?2:4
      for(let i=0;i<panels;i++){
        const xx=x+(i-(panels-1)/2)*1.94
@@ -229,17 +265,18 @@ export function garden(live=false){
      }
    }
    if(bath){
-     disc(frame,x-1.22,3.45,z+.68,.126,2.38,.126)
-     disc(metal,x-1.22,4.65,z+.68,.22,.07,.22)
-     disc(metal,x-1.22,3.21,z+.68,.23,.22,.23)
-     for(let i of [-1,1])box(frame,x-1.66+.57*i,.73,front+.44,.05,1.16,.52)
+     const flue=x-(live?2.75:1.22),rack=x-(live?2.72:1.66)
+     disc(frame,flue,3.45,z+.68,.126,2.38,.126)
+     disc(metal,flue,4.65,z+.68,.22,.07,.22)
+     disc(metal,flue,3.21,z+.68,.23,.22,.23)
+     for(let i of [-1,1])box(frame,rack+.57*i,.73,front+.44,.05,1.16,.52)
      for(let i=0;i<6;i++)for(let j=0;j<6;j++){
-       const xx=x-2.11+j*.18,yy=.27+i*.164
+       const xx=rack-.45+j*.18,yy=.27+i*.164
        disc(bark,xx,yy,front+.44,.095,.46,.095,PI/2)
        disc(0xd5ae7e,xx,yy,front+.68+sin(i+3*j)*.016,.079,.04,.079,PI/2)
      }
    }
-   if(!work&&!bath){
+   if(!work&&(!bath||live)){
      for(let dx of [-.68,.68])for(let dz of [-.21,.21])box(frame,6.4+dx,.37,-15.58+dz,.052,.44,.052)
      for(let i=0;i<5;i++)box(board,6.4,.6,-15.84+i*.129,1.65,.06,.118)
      box(board,6.4,.85,-15.85,1.65,.49,.064)
@@ -250,18 +287,21 @@ export function garden(live=false){
    }
    roof(x,z,y,w,d);deck(x,z+d/2+.8,w,1.6,.165)
  }
- for(const building of buildings){
+ for(const building of live?buildings:originalBuildings){
    layer=building.id
    cabin(...building.rect)
  }
- layer='Carport';roof(5,17.4,2.54,7.6,5.8,.29)
- for(let x of [1.32,5,8.68]){
-   for(let z of [14.62,20.18])box(board,x,1.25,z,.17,2.5,.17)
-   box(board,x,2.4,17.4,.15,.22,5.8)
+ const [cx,cz,cw,cd]=live?carport:[5,17.4,7.6,5.8]
+ layer='Carport';roof(cx,cz,2.54,cw,cd,.29)
+ for(const [x,z,w,d] of supports([cx,cz,cw,cd]))box(board,x,1.25,z,w,2.5,d)
+ for(const x of [cx-cw/2+.12,cx,cx+cw/2-.12]){
+   box(board,x,2.4,cz,.15,.22,cd)
  }
- for(let z of [14.62,20.18])box(board,5,2.44,z,7.6,.18,.18)
+ for(const z of [cz-cd/2+.12,cz+cd/2-.12])box(board,cx,2.44,z,cw,.18,.18)
  layer='Cars'
- for(let [x,c] of [[3.23,0xdedbd2],[6.81,0x353c3e]]){
+ const parking=live?cars:[[3.23,17.65],[6.81,17.65]]
+ for(const [i,[x,center]] of parking.entries()){
+   const c=i?0x353c3e:0xdedbd2
    const shell=new RoundedBoxGeometry(1.81,.69,4.32,3,.18)
    const glass=new RoundedBoxGeometry(1.74,.64,3.04,3,.12)
    const p=glass.attributes.position
@@ -270,19 +310,19 @@ export function garden(live=false){
      p.setXYZ(j,p.getX(j)*(1-t*.144),y,p.getZ(j)*(1-t*.365)+.134*t)
    }
    glass.computeVertexNormals()
-   add(shell,c,x,.633,17.65,1,1,1,0,0,0,'paintwork')
-   add(glass,0x263336,x,1.135,17.85,1,1,1,0,0,0,'tint')
-   add(new RoundedBoxGeometry(1.49,.082,1.97,3,.038),c,x,1.445,17.98,1,1,1,0,0,0,'paintwork')
-   box(frame,x,.48,15.46,1.15,.18,.04)
-   box(frame,x,.63,19.812,.53,.14,.02)
+   add(shell,c,x,.633,center,1,1,1,0,0,0,'paintwork')
+   add(glass,0x263336,x,1.135,center+.2,1,1,1,0,0,0,'tint')
+   add(new RoundedBoxGeometry(1.49,.082,1.97,3,.038),c,x,1.445,center+.33,1,1,1,0,0,0,'paintwork')
+   box(frame,x,.48,center-2.19,1.15,.18,.04)
+   box(frame,x,.63,center+2.162,.53,.14,.02)
    for(let k of [-1,1]){
-     box(0x92221c,x+k*.59,.768,19.794,.49,.136,.04)
-     box(0xe5e2d6,x+k*.59,.75,15.501,.47,.115,.085)
-     box(frame,x+k*.785,1.159,17.855,.086,.581,.088,0,0,k*.207)
-     box(c,x+k*.929,1.032,17.06,.19,.084,.144)
+     box(0x92221c,x+k*.59,.768,center+2.144,.49,.136,.04)
+     box(0xe5e2d6,x+k*.59,.75,center-2.149,.47,.115,.085)
+     box(frame,x+k*.785,1.159,center+.205,.086,.581,.088,0,0,k*.207)
+     box(c,x+k*.929,1.032,center-.59,.19,.084,.144)
      for(let a of [-1,1]){
-       const z=17.65+a*1.36
-       box(frame,x+k*.909,.868,18+a*.54,.167,.025,.02,0,PI/2)
+       const z=center+a*1.36
+       box(frame,x+k*.909,.868,center+.35+a*.54,.167,.025,.02,0,PI/2)
        disc(0x252326,x+k*.85,.35,z,.326,.216,.326,0,0,PI/2)
        disc(0x939597,x+k*.965,.35,z,.218,.019,.218,0,0,PI/2,'metal')
        disc(frame,x+k*.979,.35,z,.178,.018,.178,0,0,PI/2)
@@ -292,50 +332,54 @@ export function garden(live=false){
    }
  }
  layer='Potager'
- for(let z of [12,14,16]){
-   box(bark,12.4,.22,z,3.55,.44,1.22);box(0x483325,12.4,.45,z,3.4,.025,1.09)
+ for(const [bx,z,w,d] of live?beds:[12,14,16].map(z=>[12.4,z,3.55,1.22])){
+   box(bark,bx,.22,z,w,.44,d);box(0x483325,bx,.45,z,w-.15,.025,d-.13)
    for(let k=0;k<16;k++){
-     const x=10.98+k%8*.4,Z=z+(k<8?-.24:.24)
+     const x=bx-1.42+k%8*.4,Z=z+(k<8?-.24:.24)
      const c=pick([0x657934,0x809341,0x52632d]),h=.15+rand()*.16
      if(live)plants.push({x,z:Z,size:.34+h*.35,kind:3,base:.46})
      else blob(c,x,.56,Z,.24,h,.23)
    }
  }
- function arch(i,z){return new V(16.9+1.22*cos(i*PI/14),.03+2.25*sin(i*PI/14),z)}
+ const [gx,gz,gw,gd]=live?greenhouse:[16.9,14,2.46,5.25]
+ function arch(i,z){return new V(gx+(gw/2-.01)*cos(i*PI/14),.03+2.25*sin(i*PI/14),z)}
  for(let i=0;i<14;i++){
-   let a=arch(i,14),b=arch(i+1,14),m=a.clone().lerp(b,.5)
-   for(let j=0;j<=7;j++)rod(0xfaf2d7,arch(i,11.38+j*.75),arch(i+1,11.38+j*.75),.032,cyl)
-   box(0xc0d4c9,m.x,m.y,14,a.distanceTo(b),.016,5.25,0,0,Math.atan2(b.y-a.y,b.x-a.x),'glass')
-   if(i%3===1)box(0xeee4d0,a.x,a.y,14,.034,.034,5.25)
+   let a=arch(i,gz),b=arch(i+1,gz),m=a.clone().lerp(b,.5)
+   for(let j=0;j<=7;j++)rod(0xfaf2d7,arch(i,gz-gd/2+j*gd/7),arch(i+1,gz-gd/2+j*gd/7),.032,cyl)
+   box(0xc0d4c9,m.x,m.y,gz,a.distanceTo(b),.016,gd,0,0,Math.atan2(b.y-a.y,b.x-a.x),'glass')
+   if(i%3===1)box(0xeee4d0,a.x,a.y,gz,.034,.034,gd)
  }
+ const [fx,fz]=live?fire:[7.6,-7.6]
  layer='Fire'
- disc(0xd1bfa5,7.6,.005,-7.6,3.46,.06,3.46,0,0,0,'gravel')
- for(const [x,z,a] of fireSeats){
+ disc(0xd1bfa5,fx,.005,fz,3.46,.06,3.46,0,0,0,'gravel')
+ for(const [x,z,a] of live?fireSeats:seatsAt([fx,fz])){
    chair(x,z,a+PI,.047)
  }
- disc(frame,7.6,.2,-7.6,.55,.34,.55)
- add(new T.CylinderGeometry(.76,.52,.25,32),0x554036,7.6,.422,-7.6,1,1,1)
- disc(0x302721,7.6,.55,-7.6,.62,.023,.62)
+ disc(frame,fx,.2,fz,.55,.34,.55)
+ add(new T.CylinderGeometry(.76,.52,.25,32),0x554036,fx,.422,fz,1,1,1)
+ disc(0x302721,fx,.55,fz,.62,.023,.62)
  for(let i=0;i<8;i++){
    const a=i*2.4
-   disc(0x52382a,7.6+.21*cos(a),.62+.04*(i%3),-7.6+.21*sin(a),.085,.76,.092,PI/2-.16,a,0,'bark')
+   disc(0x52382a,fx+.21*cos(a),.62+.04*(i%3),fz+.21*sin(a),.085,.76,.092,PI/2-.16,a,0,'bark')
  }
  for(let i=0;i<35;i++){
    const a=i*2.4,r=Math.sqrt(i)*.085
-   blob(0xbd4e13,7.6+r*cos(a),.577,-7.6+r*sin(a),.073,.04,.063,0,a,0,'ember')
+   blob(0xbd4e13,fx+r*cos(a),.577,fz+r*sin(a),.073,.04,.063,0,a,0,'ember')
  }
- for(let i=0;i<9;i++)blob(0x682f13,7.6+.27*jitter(),.598,-7.6+.27*jitter(),.078,.04+rand()*.07,.07,0,0,jitter()*.44,'ember')
+ for(let i=0;i<9;i++)blob(0x682f13,fx+.27*jitter(),.598,fz+.27*jitter(),.078,.04+rand()*.07,.07,0,0,jitter()*.44,'ember')
  layer='Water'
- const shore=(t,r=1)=>[9.9+6.05*cos(t)*r,2.7+5.25*sin(t)*r]
+ const [px0,pz0]=live?pond:[9.9,2.7]
+ const [jx,jz,jw,jd]=live?jetty:[5,2.7,3.28,2.45]
+ const shore=(t,r=1)=>[px0+6.05*cos(t)*r,pz0+5.25*sin(t)*r]
  if(!live)add(new T.CylinderGeometry(1,1,.045,90),0x406d72,9.9,.04,2.7,6.12,1,5.31,0,0,0,'water')
  for(let i=0;i<55;i++){
    let [x,z]=shore(i*tau/55,1+jitter()*.018)
-   const underJetty=x<5 && Math.abs(z-2.7)<1.7
+   const underJetty=x<jx && Math.abs(z-jz)<1.7
    add(round,pick([0x948e87,0x767d85,0x898581,0xaaa69e]),x,underJetty?-.58:.056,z,.24+rand()*.48,.18+rand()*.31,.28+.21*sin(i*.88)**2,rand(),rand())
  }
  for(let i=0;i<56;i++){
    let t=i*2.399,r=Math.sqrt(i)*.185,s=.07+rand()*.085
-   const px=8+cos(t)*r,pz=4.5+sin(t)*r*.77
+   const px=px0-1.9+cos(t)*r,pz=pz0+1.8+sin(t)*r*.77
    disc(pick([0x719038,0x506e32,0x637b2f]),px,.077+rand()*.009,pz,s,.01,s)
    if(i%9===1){
      for(let q=0;q<10;q++)blob(0xffecdf,px+cos(q*.628)*.046,.117,pz+sin(q*.628)*.046,.021,.039,.037,.58,-q*.628+1.57)
@@ -345,12 +389,12 @@ export function garden(live=false){
  if(live){
    for(let i=0;i<260;i++){
      const a=i*2.39996,r=1.04+.08*sin(i*7.1),[x,z]=shore(a,r)
-     if(x<5&&Math.abs(z-2.7)<1.9)continue
+     if(x<jx&&Math.abs(z-jz)<1.9)continue
      const w=.08+.15*(.5+.5*cos(i*1.76))
      add(round,0xa89581,x,.05,z,w,w*.69,w*1.12,a,i)
    }
  }
- layer='Jetty';box(board,3.18,.09,2.7,.36,.18,2.35);deck(5,2.7,3.28,2.45,.38);chair(5.42,2.8,1.97,.38)
+ layer='Jetty';box(board,jx-1.82,.09,jz,.36,.18,2.35);deck(jx,jz,jw,jd,.38);chair(jx+.42,jz+.1,1.97,.38)
  // Downpipes and standing seam eaves on the main house.
  if(!live){
    layer='Rainwater'
@@ -362,8 +406,8 @@ export function garden(live=false){
      }
    }
  }
- // Beyond the actual fence. A 40 x 75 m meadow, cottages to the south.
- layer='Meadow';flat(0,-62.5,40,75,0xaf9e58,-.045,'grass')
+ // Beyond the actual fence. A meadow, cottages to the south.
+ layer='Meadow';flat(0,-62.5,2*boundary,75,0xaf9e58,-.045,'grass')
  layer='Neighbors'
  for(let z of [-14,10]){
    box(0xe4cfae,-32,1.71,z,10,3.54,8);roof(-32,z,3.46,10,8,.59)
@@ -374,7 +418,7 @@ export function garden(live=false){
      box(0xdac6a7,-27,1.8+h/2,z+zz,.036,h-3.52+.08,.14)
    }
  }
- fence(-44,-2,24);fence(-44,25,24)
+ fence(-44,-2,44-boundary);fence(-44,25,44-boundary)
  // Sparse branch tips around a dense centre keep tree silhouettes irregular.
  function tree(x,z,h,pine=false,distant=false){
    let c=pick(pine?[0x304827,0x405e35,0x374b2a,0x4e602d]:[0x718530,0x869442,0x51682b,0x798431])
@@ -402,11 +446,16 @@ export function garden(live=false){
    }
  }
  layer='Pines'
- for(let j=0;j<3;j++)for(let i=0;i<20;i++)tree(23.4+j*4.8+jitter()*1.23,26-i*4.3+jitter()*1.7,11+rand()*8,true,j>0)
+ if(live){
+   layer='MixedForest'
+   forestEdge({add,rod,trunk,clusters,rand,rock,edge})
+   layer='Pines'
+ }
+ else for(let j=0;j<3;j++)for(let i=0;i<20;i++)tree(23.4+j*4.8+jitter()*1.23,26-i*4.3+jitter()*1.7,11+rand()*8,true,j>0)
  for(let i=0;i<39;i++)tree(-79+i*4.1,-104-rand()*12,12+rand()*10,true,true)
  // A lower layer of saplings fills the gaps at the forest edge.
  const beforeEdge=seed
- for(let j=0;j<28;j++)tree(22+rand()*2.5,23.2-j*1.93,2.4+rand()*3.5,false,true)
+ for(let j=0;j<28;j++)tree(boundary+2+rand()*2.5,23.2-j*1.93,live?1.1+rand()*1.7:2.4+rand()*3.5,false,true)
  if(live){
    for(let i=0;i<32;i++)tree(-53+rand()*4,-53+i*3.1,8+rand()*8,true,true)
    for(let i=0;i<37;i++)tree(-54+i*2.9,41+rand()*6,6+rand()*11,true,true)
@@ -435,12 +484,14 @@ export function garden(live=false){
    let [x,z]=shore(t,1.17);flowers(x,z,.49+rand()*.65,i%4)
  }
  for(let i=0;i<89;i++){
-   let x=-18.7+rand()*37.4,z=-23.75+rand()*1.22
-   if(i%3===0){x=18.7+jitter()*.46;z=-21+rand()*44}
-   if(i%3===1){x=-18.7+jitter()*.46;z=-21+rand()*44}
-   flowers(x,z,.54+rand()*.85,i%4)
+   let x=(boundary-1.3)*jitter(),z=-23.75+rand()*1.22
+   if(i%3===0){x=boundary-1.3+jitter()*.46;z=-21+rand()*44}
+   if(i%3===1){x=1.3-boundary+jitter()*.46;z=-21+rand()*44}
+   if(!live||x<15||z<10||z>16)flowers(x,z,.54+rand()*.85,i%4)
  }
- for(let [x,z,w,d] of [[-13,22,12,2],[-1.8,23,4,1.3],[14.5,23,9.2,1.4],[-14.5,11,1.3,6],[-4,8.8,6,.86],[-16,2,3,1],[9.8,17,.4,6],[-8,-16,1.5,3],[12,-7,1.5,3],[-1.45,-17,1.25,4],[8.9,-17,.6,5],[-15,25.9,8,.8],[14,26,10,.7]]){
+ const front=live?[[-9.5,23.6,6,1],[-3.4,23.4,1.7,1.4],[2,23,7,1.4],[6.2,21,.7,5],[-8,8.5,4,.86],[-15,2,3,1],[14.9,21,.55,5]]:
+   [[-13,22,12,2],[-1.8,23,4,1.3],[14.5,23,9.2,1.4],[-14.5,11,1.3,6],[-4,8.8,6,.86],[-16,2,3,1],[9.8,17,.4,6]]
+ for(let [x,z,w,d] of [...front,[-8,-16,1.5,3],[12,-7,1.5,3],[-1.45,-17,1.25,4],[8.9,-17,.6,5],[-15,25.9,8,.8],[live?2:14,26,live?7:10,.7]]){
    for(let i=0;i<Math.max(w,d)*1.8;i++)flowers(x+w*jitter()*.5,z+d*jitter()*.5,.47+rand()*.72,i%4)
  }
  // Taller drifts of rushes between the shoreline rocks.
@@ -456,7 +507,9 @@ export function garden(live=false){
    disc(0xffcc79,x,.631,z,.063,.125,.063,0,0,0,'light')
    disc(frame,x,.714,z,.073,.042,.073)
  }
- root.userData.plants=plants.filter(o=>!(o.z>9&&o.z<18.5&&o.x<.6&&o.x>-17.7))
+ const trails=live?paths.flatMap(points=>new T.CatmullRomCurve3(points.map(([x,z])=>new V(x,0,z))).getPoints(96)):[]
+ root.userData.plants=plants.filter(o=>o.base||clearGround(o.x,o.z,o.size)&&
+   !trails.some(p=>(p.x-o.x)**2+(p.z-o.z)**2<(.6+o.size*.78)**2))
  for(let [name,b] of buckets){
    if(live&&name==='Beds_matte')continue
    const geo=new T.BufferGeometry()
@@ -464,7 +517,17 @@ export function garden(live=false){
    geo.setIndex(b.idx)
    const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.84})
    m.name=b.kind
+   if(b.kind==='wire'){
+     const data=new Uint8Array(32*64*4)
+     for(let i=0;i<32*64;i++)data.set([255,255,255,i%32===0||i<32?255:0],i*4)
+     const map=new T.DataTexture(data,32,64)
+     map.wrapS=map.wrapT=T.RepeatWrapping
+     map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipmapLinearFilter
+     map.generateMipmaps=true;map.anisotropy=4;map.needsUpdate=true
+     Object.assign(m,{map,transparent:true,side:T.DoubleSide,depthWrite:false,forceSinglePass:true})
+   }
    if(b.kind==='glass')Object.assign(m,{transparent:true,opacity:name.startsWith('Potager')?.35:.14,roughness:.11,side:T.DoubleSide})
+   if(b.kind==='privacy')Object.assign(m,{roughness:.43,metalness:.18})
    if(b.kind==='paintwork')Object.assign(m,{metalness:.25,roughness:.28})
    if(b.kind==='tint')Object.assign(m,{metalness:.35,roughness:.19,envMapIntensity:2.1})
    if(b.kind==='metal')Object.assign(m,{metalness:.34,roughness:.64})
@@ -472,7 +535,7 @@ export function garden(live=false){
    if(b.kind==='ember')m.emissive.set(0xff3d05).multiplyScalar(.64)
    if(b.kind==='water')Object.assign(m,{roughness:.14,metalness:.18})
    const mesh=new T.Mesh(geo,m);mesh.name=name;mesh.receiveShadow=true
-   mesh.castShadow=!['grass','gravel','glass','water'].includes(b.kind)
+   mesh.castShadow=!['grass','gravel','glass','water','wire'].includes(b.kind)
    root.add(mesh)
  }
  root.userData.clusters=clusters

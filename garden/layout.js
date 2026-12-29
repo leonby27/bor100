@@ -1,5 +1,6 @@
+import {span,mid,deckWidth} from '../house108/stage.js'
 // Site coordinates in metres, +X north, +Z east. Rectangles use centre, width and depth.
-export const buildings=[
+export const originalBuildings=[
  {id:'Workshop',name:'Мастерская',rect:[-15.4,-4.2,4.3,5.4]},
  {id:'Sauna',name:'Баня',rect:[-11,-18.7,4.6,4.8]},
  {id:'Guesthouse',name:'Гостевой домик',rect:[3.6,-18.7,8,4.6]}
@@ -15,23 +16,56 @@ export const originalPaths=[
  [[-8.9,7.47],[-6.5,6.1],[-2,6.75],[1.3,6.2],[3.25,4]]
 ]
 // Bor 108, plan 01V. Retain the old layout for the Bor 100 CAD export.
-export const home=[-8.6,14.9,18,6]
-export const terrace=[-5.65,10.7,11.2,2.4],porch=[-8.775,18.6,2.45,1.4]
-export const orchard=originalOrchard.map(p=>p[0]===-17?[-17,20.7,3.8]:p)
-export const lamps=originalLamps.map(p=>p[0]===.52?[.67,16]:p)
-export const paths=[
- [[-5.13,25],[-5.13,23.1],[-8.75,21],[-8.75,19.65]],
- [[-6.95,22.05],[-1.5,20.9],[1.08,20.2],[1.03,12],...originalPaths[1].slice(4)],
- [[-10.3,9.2],...originalPaths[2]],
- originalPaths[3],originalPaths[4],
- [originalPaths[2][0],...originalPaths[5].slice(1)]
+export const lotWidth=35,lotDepth=50,edge=lotWidth/2
+export const lotSize=(lotWidth*lotDepth/100).toLocaleString('ru-RU')+' сотки'
+export const buildings=[
+ {id:'Workshop',name:'Мастерская',rect:[-13.35,-4.2,4.3,5.4]},
+ {id:'Sauna',name:'Баня',rect:[3.6,-18.7,8,4.6]}
 ]
-export const fireSeats=Array.from({length:7},(_,i)=>{
+export const home=[edge-3.5-9,12.5,span/100,6]
+export const footprint=[home[0]+(mid-900)/100,...home.slice(1)]
+export const terrace=[home[0]+(635+deckWidth/2-900)/100,home[1]-4.5,deckWidth/100,3]
+export const porch=[home[0]-2.15,home[1]+3.7,1.7,1.4]
+// The bays and vehicle gate stay in place as the right wing is built.
+export const carport=[home[0]+5.5,20.2,6.4,5.8]
+export const gate=[carport[0],5.6]
+export const drive=[carport[0],21.95,6.6,9.7]
+export const cars=[-1.54,1.54].map(dx=>[carport[0]+dx,carport[1]+.25,2.06,4.4])
+export function supports([x,z,w,d]){
+ return [x-w/2+.12,x,x+w/2-.12].flatMap(n=>[z-d/2+.12,z+d/2-.12].map(e=>[n,e,.17,.17]))
+}
+export const posts=supports(carport)
+export const greenhouse=[-14.65,13.4,2.46,5.25]
+export const beds=[18.5,20.65,22.8].map(z=>[-14.3,z,3.55,1.22])
+export const pond=[8.35,-.9,6.12,5.31]
+export const jetty=[pond[0]-4.9,pond[1],3.28,2.45]
+export const fire=[.1,-8.6]
+export const seatsAt=([x,z])=>Array.from({length:7},(_,i)=>{
  const a=i*2*Math.PI/7
- return [7.6+Math.sin(a)*2,-7.6+Math.cos(a)*2,a]
+ return [x+Math.sin(a)*2,z+Math.cos(a)*2,a]
 })
-export const jetty=[5,2.7,3.28,2.45]
-export const pond=[9.9,2.7,6.12,5.31]
+export const fireSeats=seatsAt(fire)
+export const orchard=[[-14,-15,5.5],[-8,-18,4.4],[-6.3,-7.2,3.9],[-8.75,-.75,3.55],[-3.6,-2.5,2.88],
+ [10.6,-14,4.7],[13.2,-19,4.2],[14.7,-11,3.3],[-7.45,12,4.6],[-9,21.8,3.8],[-24,-6,5],[-23,13,6]]
+export const lamps=[[-6,23],[-.65,19.5],[3.95,17.55],[6.5,19.6],[-11.15,14.7],[-10.87,8.35],
+ [2.18,5.42],[.25,2.37],[1.5,-2.16],[-3.23,-4.42],[-4.7,-9],[-1.2,-14.1],[1.15,-14.88],[-10.96,-2.45],[-7.3,5.76],[-1.5,5.24]]
+const stair=[home[0]-1.61,home[1]-6.33]
+export const paths=[
+ [[-5.13,25],[-5.13,22.85],[-3.75,21],[.5,19.85],[2.85,18.75],[porch[0],17.22]],
+ [[2.85,18.75],[5.3,18.53],[drive[0]-drive[2]/2,19]],
+ [[-3.75,21],[-7,19],[-11.95,16.75],[-12.09,10.15],[-11.35,6.38],[-10.35,4.85],[-11.1,1],[-9.55,-4],[-6.5,-11.6],[-3.65,-13.7]],
+ [[-11.1,1],[-12.8,.05]],
+ [[-3.65,-13.7],[-.6,-13.25],[2.63,-14.8]],
+ [[-11.95,16.75],[-13.37,17.05],[-14.65,16.97],[-14.65,16.03]],
+ [[-11.95,16.75],[-11.6,19.1],[-11.6,23.5]],
+ [stair,[2.65,4.72],[-1.65,4.47],[-6.3,5.18],[-10.35,4.85]],
+ [[2.65,4.72],[1.1,2.2],[.52,.05],[1.1,jetty[1]],[jetty[0]-1.65,jetty[1]]],
+ [[1.1,jetty[1]],[-2,-3.85],[-3.94,-8.5],[-3.65,-13.7]],
+ [[-3.94,-8.5],[-3.05,-8.5]]
+]
+export function clearGround(x,z,margin=0){
+ return ![footprint,porch,terrace,drive,greenhouse,...beds].some(r=>inside(x,z,r,margin))
+}
 export const planPoint=(north,east)=>[900+100*(north-home[0]),300+100*(east-home[1])]
 export const sitePoint=(x,z)=>[home[0]+(x-900)/100,home[1]+(z-300)/100]
 export const planRect=([n,e,w,d])=>[...planPoint(n-w/2,e-d/2),w*100,d*100]

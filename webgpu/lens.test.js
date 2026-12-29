@@ -3,12 +3,12 @@ import assert from 'node:assert/strict'
 import {PerspectiveCamera} from 'three/webgpu'
 import {pixelRatio,setLens} from './lens.js'
 
-test('walk framing matches the original at 108 degrees across landscape sizes',()=>{
+test('walk framing matches the chosen horizontal angle across landscape sizes',()=>{
   const camera=new PerspectiveCamera()
-  for(const [w,h] of [[1280,800],[1920,1080],[2560,1080]]){
-    assert.equal(setLens(camera,w,h,108,false),108)
+  for(const angle of [108,114])for(const [w,h] of [[1280,800],[1920,1080],[2560,1080]]){
+    assert.equal(setLens(camera,w,h,angle,false),angle)
     const p=camera.projectionMatrix.elements
-    assert.ok(Math.abs(2*Math.atan(1/p[0])*180/Math.PI-108)<1e-8)
+    assert.ok(Math.abs(2*Math.atan(1/p[0])*180/Math.PI-angle)<1e-8)
     assert.ok(Math.abs(p[9]+.17)<1e-8)
   }
 })

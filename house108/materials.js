@@ -1,11 +1,26 @@
+import {stage} from './stage.js'
 import {smoothWall} from './reframe.js'
-import shell from './lighting/shell.js'
+import fullShell from './lighting/shell.js'
 import {applied} from './placement.js'
-import {printTexture} from './roomFinishes.js'
+import {applyPatterns} from './patterns.js'
 import * as T from 'three'
-import indirect from './lighting/indirect.js'
+import fullLight from './lighting/indirect.js'
+
+import firstShell from './lighting/starter-shell.js'
+import firstLight from './lighting/starter-indirect.js'
+import leftShell from './lighting/left-shell.js'
+import leftLight from './lighting/left-indirect.js'
+import rightShell from './lighting/right-shell.js'
+import rightLight from './lighting/right-indirect.js'
+const [shell,indirect]={
+  '36':[firstShell,firstLight],left:[leftShell,leftLight],
+  right:[rightShell,rightLight],'108':[fullShell,fullLight]
+}[stage]
 
 const textures={
+  moss:['white_plaster_02',1.18,.16],plasterRose:['white_plaster_02',1.14,.18],
+  travertine:['marble_01',1.47,.22],pineFabric:['rough_linen',1.44,.58],
+  honey:['poly_wool_herringbone',2.24,.49],parchment:['rough_linen',1.36,.27],
   deck:['oak_veneer_01',1.34,.66],oak:['oak_veneer_01',1.47,.42],walnut:['oak_veneer_01',1.4,.51],
   exterior:['oak_veneer_01',1.32,.68],shade:['oak_veneer_01',1.5,.7],
   floor:['wood_floor',2.55,.46],stone:['marble_01',1.27,.45],
@@ -43,6 +58,7 @@ const sunFilter=T.ShaderChunk.shadowmap_pars_fragment.replace(
     shadow*=.05;
   `)
 export function prepareInterior(house,load){
+  applyPatterns(house)
   const tint={value:new T.Vector3(1,1,1)}
   house.userData.bounceTint=tint
   const rgb=atob(indirect)
@@ -67,7 +83,6 @@ export function prepareInterior(house,load){
     if(neutral[m.name])starts[m.name]+=length
     offset+=length
     g.setAttribute('bounce',new T.BufferAttribute(values,3,true))
-    if(m.name==='hills'||m.name==='dunes')m.map=printTexture(m.name==='dunes')
     const entry=textures[m.name]
     if(entry){
       const [asset,strength,bump]=entry
@@ -82,8 +97,8 @@ export function prepareInterior(house,load){
     const plaster=m.name==='paint'
     const tile=m.name==='tile'||m.name==='stone'
     const leaf=m.name==='foliage'||m.name==='olive'
-    const fabric=['linen','upholstery','sage','clay','rug'].includes(m.name)
-    const polished=['floor','oak','walnut','metal','steel','brass','ceramic','sageGlaze','stone','tile','ivory','coffee','device'].includes(m.name)
+    const fabric=['weave','loom','pineFabric','honey','linen','upholstery','sage','clay','rug'].includes(m.name)
+    const polished=['pool','seaGlass','floor','oak','walnut','metal','steel','brass','ceramic','sageGlaze','stone','tile','ivory','coffee','device'].includes(m.name)
     m.customProgramCacheKey=()=>[leaf,plaster,tile,fabric,polished,m.name==='rug'].join(',')
     if(leaf)m.defines={USE_UV:1}
     m.onBeforeCompile=shader=>{

@@ -5,7 +5,7 @@ import {foliage} from './finish.js'
 import {planting} from '../planting.js'
 import indoor from '../lighting/materials.js'
 import surfaces from './surfaces.js'
-import {home,porch,terrace,buildings,paths,orchard,pond,lamps,fireSeats} from './layout.js'
+import {fire,edge,lotWidth,drive,cars,beds,greenhouse,inside,footprint as home,porch,terrace,buildings,paths,orchard,pond,lamps,fireSeats} from './layout.js'
 
 // Both cameras use the same local materials. A late image load must not
 // revive the renderer after switching tabs.
@@ -91,13 +91,13 @@ function reflections(plot){
 // A contact-shadow mask ties tree trunks, bollards and buildings to the lawn.
 // The same grid keeps grass out of the gravel paths.
 function lawn(plot){
-  const W=400,H=500,mask=new Uint8Array(W*H),shade=new Uint8Array(W*H).fill(255)
-  const index=(x,z)=>Math.floor((x+20)*10)+W*Math.floor((z+25)*10)
+  const W=lotWidth*10,H=500,mask=new Uint8Array(W*H),shade=new Uint8Array(W*H).fill(255)
+  const index=(x,z)=>Math.floor((x+edge)*10)+W*Math.floor((z+25)*10)
   function patch(x,z,w,d,fade,darkness){
     const u=w/2,v=d/2
-    for(let i=Math.max(0,Math.floor((x-u-fade+20)*10));i<Math.min(W,(x+u+fade+20)*10);i++)
+    for(let i=Math.max(0,Math.floor((x-u-fade+edge)*10));i<Math.min(W,(x+u+fade+edge)*10);i++)
       for(let j=Math.max(0,Math.floor((z-v-fade+25)*10));j<Math.min(H,(z+v+fade+25)*10);j++){
-        const dist=Math.hypot(Math.max(0,Math.abs(i/10-19.95-x)-u),Math.max(0,Math.abs(j/10-24.95-z)-v))
+        const dist=Math.hypot(Math.max(0,Math.abs(i/10-edge+.05-x)-u),Math.max(0,Math.abs(j/10-24.95-z)-v))
         const k=i+j*W
         if(dist<.08)mask[k]=1
         shade[k]=Math.min(shade[k],255-darkness*Math.max(0,1-dist/fade)**2)
@@ -105,6 +105,7 @@ function lawn(plot){
   }
   for(const rect of [home,terrace,porch,
       ...buildings.map(({rect:[x,z,w,d]})=>[x,z+.8,w,d+1.6])])patch(...rect,1.35,170)
+  for(const r of [greenhouse,...beds])patch(...r,.52,136)
   for(const [x,z] of lamps)patch(x,z,.1,.1,.32,168)
   for(const [x,z] of orchard)patch(x,z,.13,.13,1.2,170)
   for(const {x,z,size} of plot.userData.plants)patch(x,z,.22,.22,size*.88,150)
@@ -119,14 +120,14 @@ function lawn(plot){
   ao.magFilter=ao.minFilter=T.LinearFilter
   ao.needsUpdate=true
   for(const [x,z] of fireSeats)patch(x,z,.38,.38,.57,136)
-  patch(7.6,-7.6,.68,.68,.67,194)
-  for(const x of [3.23,6.81])patch(x,17.65,1.3,3.54,.8,222)
+  patch(...fire,.68,.68,.67,194)
+  for(const [x,z] of cars)patch(x,z,1.3,3.54,.8,222)
   ao.channel=1
   for(const name of ['Field_grass','Field_gravel','Fire_gravel']){
     const ground=plot.getObjectByName(name)
     const g=ground.geometry,p=g.attributes.position
     const uv=[]
-    for(let i=0;i<p.count;i++)uv.push(p.getX(i)/40+.5,p.getZ(i)/50+.5)
+    for(let i=0;i<p.count;i++)uv.push(p.getX(i)/lotWidth+.5,p.getZ(i)/50+.5)
     g.setAttribute('uv1',new T.Float32BufferAttribute(uv,2))
     ground.material.aoMap=ao
   }
@@ -147,12 +148,13 @@ function lawn(plot){
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
   mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(mat3(viewMatrix)*vec3(0.,1.,0.));')}
   const tmp=new T.Object3D(),color=new T.Color()
-  for(let i=-20;i<20;i+=10)for(let j=-25;j<25;j+=10){
+  for(let i=-edge;i<edge;i+=10)for(let j=-25;j<25;j+=10){
     const grass=new T.InstancedMesh(blade,mat,6400)
     let count=0
     for(let k=0;k<6400;k++){
       const x=i+10*rand(),z=j+10*rand(),id=index(x,z)
-      if(mask[id]||(x>1.1&&x<8.9&&z>14.3)||Math.hypot(x-7.6,z+7.6)<3.54||((x-9.9)/6.35)**2+((z-2.7)/5.55)**2<1)continue
+      if(x>=edge)continue
+      if(mask[id]||inside(x,z,drive,.05)||Math.hypot(x-fire[0],z-fire[1])<3.54||((x-pond[0])/6.35)**2+((z-pond[1])/5.55)**2<1)continue
       const lush=.5+.24*Math.cos(x*1.6+z)+.26*Math.sin(z*1.7+x*.61)
       tmp.position.set(x,-.003,z)
       tmp.rotation.y=rand()*6.28
@@ -256,6 +258,7 @@ export function landscape(scene,plot,ready,walk=false){
   return {load,shadows,renderWalk,dispose(){
     maps.dispose()
     mask.dispose()
+    plot.getObjectByName('Fence_wire')?.material.map.dispose()
     mirrors.dispose()
   }}
 }

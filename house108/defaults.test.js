@@ -11,10 +11,10 @@ test('shared plan loads with no personal changes and has working routes',()=>{
  assert.deepEqual(applied,defaults)
  assert.deepEqual(parse(serialize(defaults)),defaults)
  assert.equal(conflict(defaults),'')
- assert.equal(routes(defaults).stops.length,15)
+ assert.equal(routes(defaults).stops.length,16)
  let removed,stored
  globalThis.localStorage={
-  getItem:k=>k.endsWith('.2')?stored:null,
+  getItem:k=>k.endsWith('.3')?stored:null,
   removeItem:key=>{removed=key;stored=null},
   setItem:(_,s)=>{stored=s}
  }
@@ -27,7 +27,7 @@ test('shared plan loads with no personal changes and has working routes',()=>{
  assert.ok(save({}))
  assert.deepEqual(loadLayout(),{})
  assert.ok(save(defaults))
- assert.equal(removed,'bor108.01v.layout.2')
+ assert.equal(removed,'bor108.01v.layout.3')
  assert.deepEqual(loadLayout(),defaults)
  delete globalThis.window
  delete globalThis.localStorage
@@ -42,6 +42,6 @@ test('restoring selected items uses the shared snapshot, not zero positions',()=
 })
 test('legacy saves cannot put the old TV across the opening or restore deleted windows',()=>{
  const data={plan:'108-01V',version:1,poses:{'win.shared':[682,68,149,81],tv:[0,-55,0],dresser:[-5,-10,0],desk:[10,0,0],'win.office':[1214,78,100,130]}}
- assert.deepEqual(parse(JSON.stringify(data)),{...defaults,desk:[10,0,0],'win.office':[1214,78,100,130]})
+ for(const version of [1,2])assert.throws(()=>parse(JSON.stringify({...data,version})),/версия 3/)
  assert.throws(()=>parse(serialize(data.poses)))
 })

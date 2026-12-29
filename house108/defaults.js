@@ -1,6 +1,6 @@
 import initial from './default.json' with {type:'json'}
 
-// Version 2 uses the approved left wing and enlarged entrance as its origin.
+// Version 3 uses the complete approved plan as its origin.
 export const defaults=initial.poses
 export function samePose(a,b){
  return a===b||!!(a&&b&&a.length===b.length&&a.every((v,i)=>v===b[i]))

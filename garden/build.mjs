@@ -1,4 +1,4 @@
-// Bundle the same project as one offline HTML file, including the gallery.
+// Bundle the same project as one offline HTML file.
 import {build} from 'esbuild'
 import {fileURLToPath} from 'node:url'
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -17,15 +17,17 @@ for(const name of ['style','site']){
 const result=await build({entryPoints:[fileURLToPath(new URL('../app.js',import.meta.url))],
   format:'iife',bundle:true,target:'es2021',minify:true,write:false})
 let app=result.outputFiles[0].text
-for(const file of ['01-site.png','02-west.png','03-garden.png','04-reverse.png','interior.jpg']){
- app=app.replaceAll(file,data(file,file.endsWith('.png')?'image/png':'image/jpeg'))
-}
 page=page.replace(/<script type="module" id="project-entry">[\s\S]*?<\/script>/,()=>'<script>'+app.replaceAll('</script','<\\/script')+'</script>')
 const credits=['Inter','Three','Lucide'].map(k=>read(k+'-LICENSE.txt')).join('\n')
 writeFileSync(new URL('../../Bor-100.html',import.meta.url),page+'<!--'+credits.replaceAll('--','–')+'-->')
 if(process.argv.includes('--walk')){
  const entry=page.replace('<body>',`<body><script>if(!location.hash)history.replaceState(null,'','#walk/living')</script>`)
  writeFileSync(new URL('../../Bor-100-Walk.html',import.meta.url),entry+'<!--'+credits.replaceAll('--','–')+'-->')
+}
+
+if(process.argv.includes('--walk108')){
+ const entry=page.replace('<body>',`<body><script>if(!location.hash)history.replaceState(null,'','#walk')</script>`)
+ writeFileSync(new URL('../../Bor-108-Walk.html',import.meta.url),entry+'<!--'+credits.replaceAll('--','–')+'-->')
 }
 
 if(process.argv.includes('--editor')){

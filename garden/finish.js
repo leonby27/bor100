@@ -45,13 +45,14 @@ export function foliage(root){
   const leaves=new T.InstancedMesh(leafShape,new T.MeshLambertMaterial({side:T.DoubleSide}),data.filter(o=>o.orchard).length*300)
   const tmp=new T.Object3D(),col=new T.Color()
   let i=0,b=0
-  for(const {X,y,Z,s,k,c,a,orchard,pine} of data){
+  for(const {X,y,Z,s,k,c,a,orchard,pine,birch,drop} of data){
     for(let j=0;j<(orchard?4:8);j++){
       const u=j*2.4+a
       tmp.position.set(X+Math.cos(u)*s*.38,y+(rnd()-.5)*s*.95,Z+Math.sin(u)*s*.38)
       tmp.rotation.set(-rnd()*1.34,u,rnd()*2.9,'YXZ')
       const w=s*(orchard?1.58:2.05)
-      tmp.scale.set(w,w*(pine?1.33:1),w)
+      if(drop)tmp.rotation.set(-.21,u,(rnd()-.5)*.44,'YXZ')
+      tmp.scale.set(drop?w*.64:w,w*(drop?1.64:pine?.88:birch?1.19:1),w)
       tmp.updateMatrix();sprays.setMatrixAt(i,tmp.matrix)
       sprays.setColorAt(i++,col.setHex(c).multiplyScalar(.92+rnd()*.45))
     }

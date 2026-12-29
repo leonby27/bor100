@@ -1,6 +1,7 @@
+import {hasLeft,hasRight,left,span,deckWidth} from './stage.js'
 import {windows,opening,windowPoint} from './windows.js'
 import {items,fixed,rectangles,transform} from './placement.js'
-import {walls,solids,tiledRooms} from './layout.js'
+import {walls,solids,tiledRooms,portals,openLeaves,hob} from './layout.js'
 const ink='#29423d',mint='#acc6b7',paper='#fffdf6',wood='#dfbd91',line='#536960'
 const rect=(x,z,w,d,c,r=0,s='none',t=1.6)=>`<rect x="${x}" y="${z}" width="${w}" height="${d}" rx="${r}" fill="${c}" stroke="${s}" stroke-width="${t}"/>`
 const dot=(x,z,r,c,s='none')=>`<circle cx="${x}" cy="${z}" r="${r}" fill="${c}" stroke="${s}" stroke-width="1.5"/>`
@@ -11,18 +12,19 @@ function drawing({id,boxes}){
  const b=(a,u,v,h,c,r=4)=>rect(x+a,z+u,v,h,c,r,line)
  const pillow=(a,u,v,h)=>b(a,u,v,h,paper,6)
  const home=b(0,0,w,d,wood)
- if(['guest','master','child'].includes(id)){
-  const s=id==='master',n=id==='child'?1:2
+ if(id==='studySofa')return b(0,0,w,d,mint,8)+b(12,2,67,56,'#c7dccf',6)+b(81,2,67,56,'#c7dccf',6)+b(4,61,152,16,mint,6)+b(16,26,25,25,paper)
+ if(id==='shelves')return home+b(4,5,26,53,mint)+dot(cx,z+93,10,ink)
+ if(['child','guest','master'].includes(id)){
+  const s=id==='master',n=2
   return b(0,0,w,d,paper,6)+b(s?0:61,0,139,d,id==='master'?'#bdd0c5':'#d7e2d5',5)+b(s?23:141,0,36,d,mint,3)+
    Array.from({length:n},(_,i)=>pillow(s?151:8,8+i*d/n,41,d/n-16)).join('')
  }
  if(id==='sofa')return b(0,58,197,72,mint,9)+b(125,0,72,78,mint,9)+[4,66,128].map(u=>b(u,61,60,50,'#c7dccf',6)).join('')+b(128,5,50,54,'#c7dccf',6)+b(5,113,187,13,mint,6)+b(180,4,13,105,mint,6)+b(143,80,24,24,paper,5)
  if(id==='table')return b(0,0,w,d,'#e6c399',12)+[x+30,x+90].map(u=>[z+18,z+57].map(v=>dot(u,v,12,paper,line)).join('')).join('')+dot(cx,cz,9,ink)
- if(id.startsWith('chair')||id==='seat'||id==='smallSeat')return b(0,0,w,d,mint,8)+b(0,z<90||id==='seat'?-2:d-4,w,6,wood)
- if(id==='desk')return home+b(58,42,64,5,ink)+b(71,12,38,12,paper)+dot(x+157,z+40,10,paper,line)+b(6,19,23,29,mint)
- if(id==='study')return home+b(39,12,62,6,ink)+b(50,32,40,11,paper)+dot(x+120,z+36,7,mint,line)+b(6,19,23,29,mint)
+ if(id.startsWith('chair')||id==='seat'||id==='smallSeat')return b(0,0,w,d,mint,8)+b(0,id.startsWith('chair')&&z<90?-2:d-4,w,6,wood)
+ if(id==='desk'||id==='study')return home+b(39,12,62,6,ink)+b(50,32,40,11,paper)+dot(x+120,z+36,7,mint,line)+b(6,19,23,29,mint)
  if(id==='coffee')return dot(cx,cz,31,wood,line)+dot(cx,cz,10,line)
- if(id.startsWith('patio'))return home+b(6,6,68,68,mint,10)+b(4,4,72,16,'#cee1d6',7)
+ if(id.startsWith('patio'))return home+b(6,6,68,68,mint,10)+b(4,d-20,72,16,'#cee1d6',7)
  if(id.startsWith('pot')||id==='fig')return dot(cx,cz,w*.52,ink)+Array.from({length:7},(_,i)=>dot(cx+Math.cos(i)*w*.28,cz+Math.sin(i)*w*.28,w*.21,i%2?mint:'#749979')).join('')
  if(id==='bench')return home+b(4,4,w-8,d-8,mint,6)
  if(id==='tv')return home+b(6,5,6,d-10,ink)
@@ -32,9 +34,9 @@ function drawing({id,boxes}){
 export function planArt({furn=true,poses,editor=true}={}){
  let floor=`<defs><pattern id="fp-grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#667366" stroke-opacity=".14" stroke-width="1.5"/></pattern>
  <pattern id="fp-deck" width="15" height="15" patternUnits="userSpaceOnUse"><rect width="15" height="15" fill="#ecdfca"/><path d="M0 0V15" stroke="#d3ba96" stroke-width="1.6"/></pattern></defs>`
- floor+=rect(635,-240,1120,240,'url(#fp-deck)')+rect(760,600,245,140,'url(#fp-deck)')+rect(0,0,1800,600,'#fffcf4')
+ floor+=rect(635,-300,deckWidth,300,'url(#fp-deck)')+rect(600,600,170,140,'url(#fp-deck)')+rect(left,0,span,600,'#fffcf4')
  for(const [x,z,w,d] of tiledRooms)floor+=rect(x,z,w,d,'#e1e9e9')
- floor+=rect(0,0,1800,600,'url(#fp-grid)')
+ floor+=rect(left,0,span,600,'url(#fp-grid)')
  for(const [axis,x,z,len,t,opens] of walls){
   const v=axis==='z',base=v?z:x
   const part=(p,w,c)=>v?rect(x,p,t,w,c):rect(p,z,w,t,c)
@@ -42,48 +44,48 @@ export function planArt({furn=true,poses,editor=true}={}){
   for(const [p,w,s,h,k] of [...opens,[base+len,0]]){
    if(p>a)floor+=part(a,p-a,ink)
    if(w&&!k)floor+=part(p,w,ink)
-   if(k==='terrace'){
-    const l=w-10
-    floor+='<g data-plan-label="Стеклянная дверь · '+String(w).replace(".",",")+' × '+h+' см">'+
-     rect(p+3,-l,5,l,'#bde3e5',0,'#246f77',1.8)+path(`M${p+5} ${-l}a${l} ${l} 0 0 1 ${l} ${l}`,'#678781')+'</g>'
-   }
    a=p+w
   }
  }
- if(!editor){
-  floor+=path('M360 255H275M275 255A85 85 0 0 0 360 340','#81968e',1.8)
-  for(const [x,z,width,dir] of [[377,180,85,1],[425,345,85,1],[815,425,110,-1]]){
-   const mid=x+width/2
-   floor+=rect(x+dir*width,z-2,width,4,wood)+path(`M${x} ${z}h${width}`,'#9b9686',1)
-   floor+=path(`M${mid-14*dir} ${z}h${28*dir}l${-6*dir} -4m${6*dir} 4l${-6*dir} 4`,'#ae512e',1.7)
+ for(const [index,{vertical,hinge,width,side,reverse,center,kind,w}] of portals.entries()){
+  const pos=vertical?`translate(${center} ${hinge}) rotate(90)`:`translate(${hinge} ${center})`
+  const glass=kind==='terrace'||kind==='open'
+  const name=glass?'Стеклянная дверь':kind==='entry'?'Входная дверь':'Распашная дверь'
+  if(kind==='pass'){
+   const a=hinge-(reverse?width:0)
+   for(const edge of [a-5,a+width])floor+=vertical?rect(center-6,edge,12,5,wood):rect(edge,center-6,5,12,wood)
   }
-  floor+=rect(644,-278,190,38,'#d7c3a6')+rect(760,740,245,37,'#d7c3a6')
-  floor+=path('M651 -96V0 M651 -96A96 96 0 0 1 747 0 M928 696V600 M928 696A96 96 0 0 1 832 600','#7e938c',2)
+  floor+=`<g data-door="${index}" transform="${pos} scale(${reverse?-1:1} ${vertical?-side:side})" data-plan-label="${name} · полотно ${String(width).replace('.',',')} см${kind==='pass'?', с наличниками '+w+' см':''}">`+
+   rect(-2,0,4,width,glass?'#bde3e5':wood,0,glass?'#246f77':line,1.3)+
+   path(`M0 ${width}A${width} ${width} 0 0 0 ${width} 0`,'#7e938c',1.7)+'</g>'
  }
+ if(!editor)floor+=rect(644,-338,190,38,'#d7c3a6')+rect(600,740,170,37,'#d7c3a6')
  if(!furn)return floor
- for(const [x,z,w,d] of fixed){
-  if(!editor&&w===5&&(z===601||z===-96))continue
+ for(const box of fixed){
+  if(openLeaves.includes(box))continue
+  const [x,z,w,d]=box
   floor+=rect(x,z,w,d,'#dddcd2',3,'#93998e')
+  if(x===1495&&w===6)floor+='<g data-plan-label="Телевизор 55″">'+rect(x,z,w,d,ink,1)+'</g>'
+  if(w===90&&d===90)floor+=rect(x,z,w,d,'#d7e9e9',5,line)+path('M850 490L940 580M850 580L940 490','#8da5a2')+dot(920,559,4,line)
+  if(w===45&&d===60)floor+=rect(x,z,w,d,wood,3,line)+rect(x+5,z+5,33,50,paper,6,line)+dot(915,450,2,line)
   if(w===70&&d===170){
    floor+=rect(x,z,w,d,paper,4,line)+rect(x+7,z+10,56,d-20,'#d7e9e9',20,'#8da5a2')+
     rect(x+12,z+20,46,d-41,'#e5f1ef',19,'#bccdcb')+dot(x+35,z+d-32,3,line)+
     path('M'+(x+24)+' '+(z+d-7)+'h22m-11 0v-14',line,3)
   }
-  if(x===1120&&z===310)floor+='<g data-plan-label="Холодильник">'+rect(x,z,w,d,'#c5cecb',3,line)+label(x+30,z+36,'Х',17)+'</g>'
-  if(x===1120&&z===370)floor+='<g data-plan-label="Кухонный шкаф · 60 × 60 см">'+rect(x,z,w,d,'#f3e7d2',2,line)+rect(x+3,z+13,3,34,line)+'</g>'
-  if(x===950&&z===520)floor+='<g data-plan-label="Кухонный шкаф · 60 × 60 см">'+rect(x,z,w,d,'#f3e7d2',2,line)+rect(x+13,z+3,34,3,line)+'</g>'
-  if(x===370&&z===480)floor+='<g data-plan-label="Душ · 110 × 100 см">'+rect(x,z,w,d,paper,2,line)+path(`M${x} ${z}l${w} ${d}m0 -${d}l-${w} ${d}`,'#a9b5b4')+dot(425,530,4,line)+path('M372 482H478V578M372 486H426','#648d8b',2)+'</g>'
-  if(x===370&&z===367)floor+='<g data-plan-label="Раковина · 80 × 45 см">'+rect(x,z,w,d,wood,3,line)+rect(x+6,z+8,34,64,paper,6,line)+dot(395,407,2,line)+path('M373 407h12',line,3)+'</g>'
-  if(x===530&&z===350)floor+='<g data-plan-label="Стиральная машина и настенный бойлер · 70 × 70 см">'+rect(x,z,w,d,wood,3,line)+rect(x+5,z+5,61,60,paper,3,line)+path('M534 362V408',ink,4)+label(566,382,'СМ',14)+label(566,400,'+ Б',14)+'</g>'
+  if(x===1120&&z===388)floor+='<g data-plan-label="Холодильник">'+rect(x,z,w,d,'#c5cecb',3,line)+label(x+30,z+36,'Х',17)+'</g>'
+  if(x===950&&z===520)floor+=rect(x,z,60,d,'#f3e7d2',2,line)+rect(x+13,z+3,34,3,line)
+  if(x===1300&&z===520)floor+='<g data-plan-label="Стиральная машина · 60 × 60 см">'+rect(x,z,w,d,mint,4,line)+rect(x+4,z+4,52,9,ink,2)+dot(x+49,z+8,3,paper)+label(x+30,z+43,'СМ',21)+'</g>'
   if(w===36&&d===62)floor+='<g data-plan-label="Унитаз">'+rect(x,z,w,56,paper,17,line)+rect(x+5,z+6,w-10,32,'#d7e9e9',13)+rect(x-1,z+46,w+2,16,paper,2,line)+dot(x+18,z+54,2,line)+'</g>'
-  if(z===536)floor+=rect(x+w/2-21,z+6,42,30,paper,6,line)
+  if(z===535)floor+=rect(x+w/2-21,z+6,42,30,paper,6,line)
  }
  floor+=rect(781,23,86,103,'#dedbd0',3)+dot(824,51,24,ink)+rect(808,64,32,6,'#eb7033')+rect(1029,534,48,32,paper,4,line)
- floor+=rect(1124,449,51,32,ink,3)+dot(1137,465,9,ink,paper)+dot(1162,465,9,ink,paper)
+ floor+='<g data-plan-label="Варочная панель · 4 конфорки · '+hob.width+' × '+hob.depth+' см">'+
+  rect(hob.x,hob.z,hob.depth,hob.width,ink,3)+hob.zones.map(([x,z,r])=>dot(x,z,r,ink,paper)).join('')+'</g>'
  if(editor){
- floor+=label(282,-87,'САД  /  ЗАПАД')+label(1195,-258,'ТЕРРАСА   11,2 × 2,4 м')+label(886,693,'↑  ВХОД')+label(1450,688,'ДОРОГА  /  ВОСТОК')
- floor+=label(300,660,'СПАЛЬНИ',17)+label(1460,652,'КАБИНЕТ  /  МАСТЕР-СПАЛЬНЯ',17)
- floor+=path('M0 -34H600 M0 -44V-24 M600 -44V-24 M-38 0V600 M-48 0H-28 M-48 600H-28')+label(300,-45,'6 000',16)+'<g transform="translate(-49 300)rotate(-90)">'+label(0,0,'6 000',16)+'</g>'
+  floor+=label(635+deckWidth/2,-320,'ТЕРРАСА   '+(hasRight?'11,2':'5,65')+' × 3 м')+label(685,700,'↑  ВХОД')
+  if(hasLeft)floor+=label(282,-87,'САД  /  ЗАПАД')+label(300,660,'СПАЛЬНИ',17)
+  if(hasRight)floor+=label(1450,688,'ДОРОГА  /  ВОСТОК')+label(1460,652,'КАБИНЕТ  /  МАСТЕР-СПАЛЬНЯ',17)
  }
  return floor+Array.from(items.values(),o=>{
   const [dx,dz,r]=transform(o,poses?.[o.id])
@@ -98,7 +100,7 @@ export function guides(selected,poses,scale,linked){
  const group=[...items.values()].filter(o=>o.id===selected||linked&&o.parent===selected)
  const bodies=group.flatMap(o=>rectangles(o,poses[o.id]))
  const other=[...items.values()].filter(o=>!group.includes(o)).flatMap(o=>rectangles(o,poses[o.id]))
- const edges=group[0].cz<0?[[635,-240,0,240],[635,-240,1120,0],[1755,-240,0,240],[635,0,1120,0]]:[]
+ const edges=group[0].cz<0?[[635,-300,0,300],[635,-300,deckWidth,0],[635+deckWidth,-300,0,300],[635,0,deckWidth,0]]:[]
  const limits=[...solids,...fixed,...other,...edges]
  let out=''
  const gaps=[]
@@ -133,7 +135,7 @@ export function windowArt(poses,selected,scale){
   out+='<g data-win="'+o.id+'" transform="translate('+x+' '+y+') rotate('+(o.vertical?90:0)+')" class="'+(o.vertical?'vertical':'horizontal')+(active?' chosen':'')+'">'
   out+='<title>'+o.name+' · '+w+' × '+h+' см</title>'
   out+=rect(-w/2,-10,w,20,active?'#ffe4cd':'#bde3e5',0,color,1.8)
-  out+=path('M'+(-w/2)+' -3h'+w+'M'+(-w/2)+' 3h'+w+((w>118&&o.id!=='win.bath')?'M0 -10v20':''),color,1.8)
+  out+=path('M'+(-w/2)+' -3h'+w+'M'+(-w/2)+' 3h'+w+((w>118)?'M0 -10v20':''),color,1.8)
   out+=rect(-w/2,-14,w,28,'transparent')
   if(active){
    for(const side of [-1,1]){

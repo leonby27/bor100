@@ -1,5 +1,6 @@
+import {left,span,area,activeRoom,deckWidth} from './house108/stage.js'
 import {roomHover} from './house108/roomHover.js'
-import {doorAngle} from './house108/terraceDoor.js'
+import {doorController} from './house108/doors.js'
 import {windows,opening} from './house108/windows.js'
 import {applied,routes} from './house108/placement.js'
 import {lightSelector} from './daylight.js'
@@ -13,13 +14,14 @@ import {setLens} from './webgpu/lens.js'
 import {walkScene} from './walkScene.js'
 import {entrance, viewpoints, spots, moveBy, locationAt, floorHeight, outdoors} from './walkPlan.js'
 
+const floorBox=`${left-65} -360 ${span+130} 1160`
 export function walkPanel(height, icons, icon) {
-  const roomIcons=[1,3,1,4,7,0,5,7,1,7,3,4,0]
-  const map=R(760,600,245,140,'#e1d3c1')+R(635,-240,1120,240,'#e1d3c1')+
-    rooms.slice(0,13).map(([,x,z,w,d],i)=>'<polygon data-space="'+i+'" points="'+[[x,z],[x+w,z],[x+w,z+d],[x,z+d]].join(' ')+'"/>').join('')+
+  const roomIcons=[1,3,1,8,7,0,5,7,1,3,9,10,0,null,null,11]
+  const map=R(600,600,170,140,'#e1d3c1')+R(635,-300,deckWidth,300,'#e1d3c1')+
+    rooms.map(([,x,z,w,d],i)=>!activeRoom(i)||[1,13,14].includes(i)?'':'<polygon data-space="'+i+'" points="'+[[x,z],[x+w,z],[x+w,z+d],[x,z+d]].join(' ')+'"/>').join('')+
     solids.map(r=>R(...r,'#465753')).join('')
-  return `<button class="walk-dismiss pill" aria-label="Закрыть настройки">${icon('x')}</button><div class="walk-location"><div class="kicker">Бор 108 · 01В</div><h2 aria-live="polite">Крыльцо</h2></div>
-    <div class="walk-map"><svg viewBox="-55 -285 1910 1070" aria-label="Положение и направление взгляда на плане">
+  return `<button class="walk-dismiss pill" aria-label="Закрыть настройки">${icon('x')}</button><div class="walk-location"><div class="kicker">Бор ${area} · 01В</div><h2 aria-live="polite">Крыльцо</h2></div>
+    <div class="walk-map"><svg viewBox="${floorBox}" aria-label="Положение и направление взгляда на плане">
       ${gardenMap()}<g class="floor-map">${map}<g class="furniture"></g></g><g id="walker"><path d="M0 0L-100 -157Q0 -214 100 -157Z" fill="#ed5d22" opacity=".29"/>
       <circle r="43" fill="#db5625" stroke="white" stroke-width="9"/><path d="M0 -28L21 19 0 10 -21 19Z" fill="white"/></g>
     </svg></div>
@@ -30,16 +32,17 @@ export function walkPanel(height, icons, icon) {
       <button data-visit="${spots.terrace}">${icon('trees')}Терраса</button>
       <button data-visit="${spots.pond}">${icon('droplets')}Причал</button>
       <button data-visit="${spots.fire}">${icon('armchair')}У костра</button>
+      ${activeRoom(8)?'<button data-visit="'+spots.forest+'">'+icon('trees')+'Лес из спальни</button>':''}
       <button data-visit="${spots.facade}">${icon('house')}Из сада</button>
     </div>
     <label class="walk-height">${icon('eye')} Высота глаз <output>${height} см</output>
       <input type="range" min="140" max="190" value="${height}" aria-label="Высота глаз в сантиметрах">
     </label>
     <label class="walk-height walk-fov">${icon('scan')} Угол обзора <output></output>
-      <input type="range" min="80" max="124" step="2" value="108" aria-label="Горизонтальный угол обзора">
+      <input type="range" min="80" max="124" step="2" value="114" aria-label="Горизонтальный угол обзора">
     </label>
     <div class="break"></div><h3>Перейти в комнату</h3>
-    <div class="roomlist">${[5,12,6,4,0,1,2,3,7,8,9,10,11].map(i=>`<button class="row" data-visit="${i}">${icon(icons[roomIcons[i]])}${i===5?'Гостиная и столовая':i===12?'Кухонная ниша':i===0?'Комната у сада без ниши':rooms[i][0]}<b>${fmt(rooms[i][3]*rooms[i][4]/10000,2)} м²</b></button>`).join('')}</div>`
+    <div class="roomlist">${[5,12,6,4,0,2,3,7,9,8,11,10,15].filter(activeRoom).map(i=>`<button class="row" data-visit="${i}">${icon(icons[roomIcons[i]])}${i===5?'Гостиная и столовая':i===12?'Кухонная ниша':i===7?'Правый холл':rooms[i][0]}<b>${fmt(rooms[i][3]*rooms[i][4]/10000,2)} м²</b></button>`).join('')}</div>`
 }
 
 export function walkControls(btn,full) {
@@ -100,7 +103,8 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
     loaded=true
     textureFrame=requestAnimationFrame(()=>draw())
   })
-  const suiteLeaf=scene.getObjectByName('SuiteDoor')
+  const updateDoors=doorController(scene)
+  let doorFrame=0
   const renderer=gpu?.renderer??new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance",preserveDrawingBuffer:true})
   const canvas=renderer.domElement, camera=new THREE.PerspectiveCamera(70,1,gpu ? .04 : .025,gpu?230:190)
   if(!gpu){
@@ -132,7 +136,7 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
     }).join('')
   const marker=$('#walker'), title=$('.walk-location h2'), slider=$('.walk-height input')
   const panel=$('.walk-panel'),options=$('.walk-options'),fov=$('.walk-fov input')
-  try{fov.value=localStorage.getItem('bor-walk-fov')||108}catch{}
+  try{fov.value=localStorage.getItem('bor-walk-fov')||fov.defaultValue}catch{}
   const stick=$('.walk-stick'), knob=stick.firstElementChild
   const keys=new Set()
   const clearRoom=roomHover($('.walk-map svg'),null,controller.signal)
@@ -155,17 +159,18 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
       if(motion)settleTimer=setTimeout(()=>draw(),220)
     }
     if(gpu?.overview){
-      suiteLeaf.rotation.y=0
+      updateDoors(Infinity,Infinity)
       gpu.draw(false,-1,motion)
       return
     }
     const {x,z,yaw,pitch}=person
-    suiteLeaf.rotation.y=doorAngle(x,z)
+    cancelAnimationFrame(doorFrame)
+    if(updateDoors(x,z))doorFrame=requestAnimationFrame(()=>draw(true))
     const outside=outdoors(x,z)
     if(exterior!==outside){
       exterior=outside
       panel.classList.toggle('outside',outside)
-      $('.walk-map svg').setAttribute('viewBox',outside?siteBox:'-55 -285 1910 1070')
+      $('.walk-map svg').setAttribute('viewBox',outside?siteBox:floorBox)
       if(!gpu){
         scene.userData.shadows(!outside)
         renderer.shadowMap.needsUpdate=true
@@ -235,6 +240,8 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
         return
       }
     }
+    if(index===spots.forest&&!activeRoom(8))index=spots.living
+    if(index<rooms.length&&!activeRoom(index))index=spots.living
     const [a,b,heading,pitch=0]=viewpoints[index]??entrance
     let [x,z]=stops?.[index]??[a,b]
     if(index===spots.garden&&fixtures.some(([u,v,w,d])=>Math.max(0,u-x,x-u-w)**2+Math.max(0,v-z,z-v-d)**2<289)){
@@ -246,7 +253,7 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
     if(wasOverview)fit()
     else draw()
     if(index>=spots.buildings&&index<spots.buildings+buildings.length){
-      title.textContent='Вид на '+['мастерскую','баню','гостевой домик'][index-spots.buildings]
+      title.textContent='Вид на '+['мастерскую','баню'][index-spots.buildings]
       previous=undefined
     }
   }
@@ -382,6 +389,7 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
     stop()
     clearTimeout(settleTimer)
     cancelAnimationFrame(waterFrame)
+    cancelAnimationFrame(doorFrame)
     cancelAnimationFrame(textureFrame)
     cancelAnimationFrame(lookFrame)
     observer.disconnect()

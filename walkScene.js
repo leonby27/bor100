@@ -1,4 +1,4 @@
-import {terraceDoor} from './house108/terraceDoor.js'
+import {doors} from './house108/doors.js'
 import {presets} from './daylight.js'
 import * as T from 'three'
 import {garden} from './garden/scene.js'
@@ -43,7 +43,7 @@ export function walkScene(ready,gpu=false){
   plot.position.set(-home[0],-.29,-home[1])
   const environment=landscape(scene,plot,ready,true)
   const house=furnish(environment.load)
-  scene.add(house,flame(),terraceDoor())
+  scene.add(house,flame(),doors())
   const mirrors=roomReflections(scene)
   const optics=walkOptics()
   scene.userData.cleanup=()=>{optics.dispose();mirrors.dispose();environment.dispose()}

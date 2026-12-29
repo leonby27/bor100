@@ -139,7 +139,8 @@ export async function makeScene(renderer){
     let extra=diffuseColor.rgb.mul(bounce)
     if(k==='ember')extra=extra.add(vec3(5,.42,.015))
     if(k==='led')extra=extra.add(vec3(1,.69,.36).mul(lamp.mul(7).add(.65)))
-    if(['sage','rug','linen','clay','upholstery'].includes(k))
+    if(k==='parchment')extra=extra.add(vec3(1,.61,.26).mul(lamp.mul(.48).add(.17)))
+    if(['sage','rug','linen','clay','upholstery','loom','weave','pineFabric','honey'].includes(k))
       extra=extra.add(edge.pow(3).mul(.25).mul(materialColor.rgb.sqrt()).mul(bounceTint))
     if(k==='stone'||k==='tile'){
       const v=materialColor.rgb
@@ -198,12 +199,11 @@ export async function makeScene(renderer){
     fixtures.push([light,power])
   }
   // The downlights follow the actual 01V ceiling plan. Use one pool per zone.
-  for(const i of [0,2,4,5,6,7,9,10,11,12,13,14,16,17,19]){
-    const [x,z]=ceiling[i]
+  for(const [x,z] of ceiling){
     bulb(x/100-9,2.49,z/100-3,5.6,3.05)
   }
   bulb(-.76,.46,-2.14,.86,1.32)
-  bulb(-.17,2.25,3.74,4.6,2.9)
+  bulb(-2.15,2.25,3.74,4.6,2.9)
   // Soft pools of light under the path fixtures, batched into one mesh.
   const pools=new T.InstancedMesh(new T.PlaneGeometry(2.6,2.6),new T.MeshBasicNodeMaterial({
     transparent:true,blending:T.AdditiveBlending,depthWrite:false

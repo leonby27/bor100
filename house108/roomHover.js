@@ -1,25 +1,38 @@
-import {rooms} from './layout.js'
+import {activeRoom} from './stage.js'
+import {rooms,portals} from './layout.js'
 import {fmt} from '../geometry.js'
 
 // Each recess has its own camera stop, but belongs to its parent room.
 const dimensions=([,,,w,d])=>fmt(w/100,2)+' × '+fmt(d/100,2)+' м'
-const area=([,,,w,d])=>w*d/10000
+const area=([,,,w,d])=>w*d
 export const spaces=rooms.map((room,i)=>{
  const [name,x,z,w,d]=room
- const nook=i===5?rooms[12]:i===0?rooms[1]:null
+ const nook=i===5?rooms[12]:null
  return {
-  i,x,z,w,d,name,area:area(room)+(nook?area(nook):0),size:dimensions(room),
+  i,x,z,w,d,name,area:(area(room)+(nook?area(nook):0))/10000,size:dimensions(room),
   extra:nook?'Ниша '+dimensions(nook):'',
-  path:i===0?`M${x} ${z}h${w+nook[3]}v${nook[4]}h-${nook[3]}V${z+d}H${x}Z`:nook?`M${x} ${z}h${w}v${d+nook[4]}h-${nook[3]}v-${nook[4]}H${x}Z`:`M${x} ${z}h${w}v${d}h-${w}Z`
+  path:nook?`M${x} ${z}h${w}v${d+nook[4]}h-${nook[3]}v-${nook[4]}H${x}Z`:`M${x} ${z}h${w}v${d}h-${w}Z`
  }
 })
 export function planRoom(x,z){
  // Ignore walls, gaps and the surrounding site, even when furniture is hit.
- const i=rooms.findIndex(([,a,b,w,d])=>x>=a&&x<a+w&&z>=b&&z<b+d)
+ const i=rooms.findIndex(([,a,b,w,d],i)=>activeRoom(i)&&x>=a&&x<a+w&&z>=b&&z<b+d)
  return spaces[i===12?5:i===1?0:i]
 }
 
+// The transparent room selection paths are above the door symbols in the SVG.
+// Hit-test the leaf, opening and swing arc in plan coordinates, regardless of zoom.
+export function doorAt(x,z){
+ return portals.findIndex(({vertical,hinge,width,side,reverse,center})=>{
+  const u=((vertical?z:x)-hinge)*(reverse?-1:1)
+  const v=((vertical?x:z)-center)*side
+  return u>=-7&&v>=-7&&u<=width+7&&v<=width+7&&
+   (Math.abs(u)<=7||Math.abs(v)<=7||Math.abs(Math.hypot(u,v)-width)<=5)
+ })
+}
+
 export function roomHover(svg,legacyRooms,signal){
+ const doors=svg.querySelectorAll('[data-door]')
  const host=svg.parentElement
  const tip=document.createElement('div')
  tip.className='room-hint'
@@ -41,27 +54,29 @@ export function roomHover(svg,legacyRooms,signal){
  }
  function show(e){
   if(e.buttons||svg.closest('.measuring,.walk-panel.outside')||e.target.closest('[data-win]'))return hide()
-  let room
-  if(legacyRooms)room=legacyRooms.find(r=>r.i===Number(e.target.closest('[data-room]')?.dataset.room))
-  else{
-   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
-   room=planRoom(p.x,p.y)
-  }
-  if(!room)return hide()
-  const label=e.target.closest('[data-plan-label]')?.dataset.planLabel
-  if(current!==room||label!==item){
-   current=room;item=label
-   outline?.setAttribute('d',room.path)
-   tip.innerHTML='<strong>'+room.name+'</strong><b>'+fmt(room.area,2)+' м²</b><span>'+room.size+'</span>'+
+  const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+  const door=doors.length?doors[doorAt(p.x,p.y)]:null
+  const room=legacyRooms?legacyRooms.find(r=>r.i===Number(e.target.closest('[data-room]')?.dataset.room)):planRoom(p.x,p.y)
+  if(!room&&!door)return hide()
+  const label=door?.dataset.planLabel??e.target.closest('[data-plan-label]')?.dataset.planLabel
+  if(current!==(door||room)||label!==item){
+   current=door||room;item=label
+   if(door){
+    outline?.removeAttribute('d')
+    tip.textContent=label
+   }else{
+    outline?.setAttribute('d',room.path)
+    tip.innerHTML='<strong>'+room.name+'</strong><b>'+fmt(room.area,2)+' м²</b><span>'+room.size+'</span>'+
      (room.extra?'<span>'+room.extra+'</span>':'')
-   if(label)tip.appendChild(document.createElement('small')).textContent=label
+    if(label)tip.appendChild(document.createElement('small')).textContent=label
+   }
    tip.hidden=false
   }
   const box=host.getBoundingClientRect(),x=e.clientX-box.left,y=e.clientY-box.top
   const w=tip.offsetWidth,h=tip.offsetHeight
   let left=x+w+20<box.width?x+14:x-w-14
   let top=y>=h+18?y-h-12:y+16
-  const bounds=(outline||e.target.closest('[data-room]')?.querySelector('polygon'))?.getBoundingClientRect()
+  const bounds=(door||outline||e.target.closest('[data-room]')?.querySelector('polygon'))?.getBoundingClientRect()
   if(bounds){
    const above=bounds.top-box.top-h-10,below=bounds.bottom-box.top+10
    if(above>=4||below+h<=box.height-4){

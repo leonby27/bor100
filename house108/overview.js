@@ -1,20 +1,23 @@
+import {applyPatterns} from './patterns.js'
+import {starter,area,mid,span} from './stage.js'
 import * as T from 'three'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
 import {GLTFExporter} from 'three/addons/exporters/GLTFExporter.js'
 import {interior} from './interior.js'
-import {terraceDoor} from './terraceDoor.js'
+import {doors} from './doors.js'
 
 export function overview(state){
  const house=new T.Group()
- house.name='Бор 108 · 01В'
+ house.name='Бор '+area+' · 01В'
  const shell=interior(true,false,state)
+ applyPatterns(shell)
  house.add(shell)
- if(state.roof||!state.cut)house.add(terraceDoor())
+ if(state.roof||!state.cut)house.add(doors())
  return house
 }
 
 function dispose(root){
- root.traverse(o=>{o.geometry?.dispose();o.material?.dispose();o.shadow?.dispose()})
+ root.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();o.shadow?.dispose()})
 }
 
 export async function glb(){
@@ -50,8 +53,9 @@ export function display(container,state,report){
  ctl.maxZoom=5
  function draw(){renderer.render(scene,camera);report(camera.zoom)}
  function home(){
-  camera.position.set(6,state.roof?10:25,17)
-  ctl.target.set(0,state.roof?1.7:.6,-.42)
+  const offset=(mid-900)/100
+  camera.position.set(offset+6,state.roof?10:25,17)
+  ctl.target.set(offset,state.roof?1.7:.6,-.42)
   camera.zoom=1
   camera.updateProjectionMatrix()
   ctl.update()
@@ -60,7 +64,7 @@ export function display(container,state,report){
  function fit(){
   const w=container.clientWidth,h=container.clientHeight
   if(!w||!h)return
-  const r=w/h,d=Math.max(21.8/r,14.4)/2
+  const r=w/h,d=(starter?Math.max(10.3/r,12.4):Math.max((span/100+4.4)/r,15))/2
   Object.assign(camera,{top:d,bottom:-d,left:-d*r,right:d*r})
   camera.updateProjectionMatrix()
   renderer.setSize(w,h)

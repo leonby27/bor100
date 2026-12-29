@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {paths,orchard} from './layout.js'
+import {fire,pond,edge,paths,orchard,clearGround} from './layout.js'
 
 // Fine geometry close to the paths. Keep the centre line and intersections
 // clear. The same distances are used to shade the grass beneath each bed.
@@ -37,7 +37,7 @@ export function borders(plot,patch){
       for(const side of [-1,1]){
         const spread=.43+.19*rand()**.7,r=.009+.022*rand()**2
         const x=p.x+t.z*side*spread,z=p.z-t.x*side*spread
-        if(Math.hypot(x-7.6,z+7.6)<3.46)continue
+        if(Math.hypot(x-fire[0],z-fire[1])<3.46)continue
         pebble(x,spread>.552?.003:.017,z,r,r*.49,r*.75,6*rand(),.22*rand(),0xac9776,.45+rand()*.95)
       }
     }
@@ -57,6 +57,8 @@ export function borders(plot,patch){
     stem(x+dx/2,y+h/2,z+dz/2,r,length,r,0,0,c,1,dir.normalize())
   }
   function bush(x,z,r,h,flowers){
+    if(Math.abs(x)+r>edge||!clearGround(x,z,r+.12)||onPath(x,z,r+.54))return
+    if(((x-pond[0])/(pond[2]+r))**2+((z-pond[1])/(pond[3]+r))**2<1)return
     patch(x,z,r*.95,r*.95,r*.92,185)
     const green=[0x567138,0x597733,0x708840,0x405e31][Math.floor(rand()*4)]
     for(let j=0;j<46;j++){
@@ -78,19 +80,19 @@ export function borders(plot,patch){
   }
   for(const [x,z,r,h] of [
     [-13.7,7.2,.89,1.21],[-12.97,6.42,.61,.8],[-14.5,8.2,.9,1.44],[-14.8,5.6,.57,.71],
-    [-7.1,7.82,.62,.75],[-6.06,8.3,.8,.93],[-3.1,8.88,.8,.72],[-1.4,8.25,.84,1.08],
-    [-6.5,19.45,.8,1.05],[-10.6,19.36,.9,1.12],[-2.2,19.46,.86,.79],
-    [-17.8,-.4,.85,.85],[-12.93,-6.8,.65,1.1],[-13,-7.7,.79,.78],[-14.2,-16,.71,1.21],
+    [-7.6,7.32,.62,.75],[-9.25,8.3,.8,.93],[-3.1,5.82,.48,.65],[.6,5.88,.42,.6],
+    [-7.8,16.46,.72,1.05],[-10.6,20.36,.9,1.12],[-3.2,17,.65,.79],[6,17,.74,1.22],[9.2,14.3,.8,1.02],[11.3,16.2,.72,1.15],
+    [-15.8,-.4,.85,.85],[-12.93,-6.8,.65,1.1],[-13,-7.7,.79,.78],[-14.2,-16,.71,1.21],
     [-7.9,-15.86,.75,1.22],[-1.57,-15.62,.76,1.02],[8.95,-15.6,.93,1.12],
     [11.84,-7.3,.86,1.22],[12.72,-6,.73,.82],[11.3,-4.88,.75,.9],[14.5,-2.62,.87,1.1],
-    [16.74,.7,.85,1.45],[16.65,3,.97,1.19],[15.51,6.95,.89,1.1],[12.8,8.66,.74,.92],
-    [6.8,8,.75,.9],[5.35,7,.6,.73],[4.8,6.48,.53,.57]
+    [15.6,.7,.85,1.45],[15.85,3,.97,1.19],[15.51,6.95,.89,1.1],[12.8,8.66,.74,.92],
+    [11.7,5.25,.48,.48],[1.42,7,.6,.73],[-5.65,10.48,.73,.8]
   ])bush(x,z,r,h,rand()>.42?0xe4ddbb:0)
   // Low patches of oxeye daisies under the orchard and beside the terrace.
   function meadow(x,z,r){
     for(let j=0;j<108;j++){
       const t=j*2.4,d=r*sqrt(rand()),X=x+d*cos(t),Z=z+d*sin(t)
-      if(onPath(X,Z,.61))continue
+      if(!clearGround(X,Z,.2)||onPath(X,Z,.61))continue
       const H=(.17+rand()*.23)*(1-.32*d/r)
       for(let i=0;i<5;i++)leaf(X,0,Z,.03,H*.59,H*.6,t+i*2.4,-rand()*.97,0x6e893a,.58+rand()*.43)
       if(rand()<.66)continue
@@ -100,7 +102,7 @@ export function borders(plot,patch){
       bud(X+dx,H+.005,Z+dz,.012,.008,.012,0,0,0xe4a32b)
     }
   }
-  for(const [x,z] of orchard.slice(0,9)){
+  for(const [x,z] of orchard.filter(([x])=>Math.abs(x)<edge)){
     patch(x,z,.56,.56,.88,170)
     meadow(x,z,1.13)
     for(let i=0;i<5;i++){
@@ -112,7 +114,7 @@ export function borders(plot,patch){
   // Slim cattails lean out from the planted shelf into the water.
   for(const a of [.23,.44,1.49,2.46,3.94,4.14,5.24,5.55]){
     for(let j=0;j<21;j++){
-      const t=a+rand()*.21,r=.84+rand()*.113,x=9.9+6.05*cos(t)*r,z=2.7+5.25*sin(t)*r
+      const t=a+rand()*.21,r=.84+rand()*.113,x=pond[0]+6.05*cos(t)*r,z=pond[1]+5.25*sin(t)*r
       const h=.55+rand()*.84
       for(let i=0;i<5;i++)leaf(x,0,z,.04,h,h*.91,t+i*2.4,-1.47+rand()*.46,0x738536)
       if(j%3)continue

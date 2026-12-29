@@ -1,3 +1,4 @@
+import {home} from '../garden/layout.js'
 import {lightSelector} from '../daylight.js'
 import * as T from 'three/webgpu'
 import {Camera,SlidersHorizontal,createElement} from 'lucide'
@@ -60,8 +61,8 @@ function attach(renderer,world,{container,camera,waiting,on,stop,fit,fallback,pa
     root.classList.toggle('overhead',value)
     map.classList.toggle('overhead',value)
     if(value){
-      camera.position.set(-17,37,18)
-      orbit.target.set(7.8,0,-8)
+      camera.position.set(-home[0]-25,37,26-home[1])
+      orbit.target.set(-home[0],0,4-home[1])
       orbit.update()
     }
   }

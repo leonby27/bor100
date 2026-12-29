@@ -1,3 +1,5 @@
+import {lotSize} from './garden/layout.js'
+import {area,span,stage} from './house108/stage.js'
 import {roomHover} from './house108/roomHover.js'
 import {editor} from './house108/editor.js'
 import {spots} from './walkPlan.js'
@@ -5,16 +7,28 @@ import {initHeader} from './site/header.js'
 import {gardenView, gardenWorkspace} from './garden/viewer.js'
 import {walk,walkPanel,walkControls} from './walk.js'
 import {cad} from './cad.js'
-import {createIcons,Undo2,Redo2,RotateCw,Trees,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Images,Droplets,RotateCcw,Move3d,SquareDashed,Printer,Info,Ruler,Eye,Shirt,Bath} from 'lucide'
+import {createIcons,Undo2,Redo2,RotateCw,Trees,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Droplets,RotateCcw,Move3d,SquareDashed,Printer,Info,Ruler,Eye,Shirt,Bath,Toilet,Package} from 'lucide'
 import {fmt} from './geometry.js'
 import {T,P,R} from './drawing.js'
 import {indoor as rooms,total,plan,planBox,corners} from './house108/plan.js'
 import {display,glb} from './house108/overview.js'
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)], main=$('main'), dialog=$('dialog')
-const icons={Undo2,Redo2,RotateCw,Trees,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Images,Droplets,RotateCcw,Move3d,SquareDashed,Printer,Info,Ruler,Eye,Shirt,Bath}
+const icons={Undo2,Redo2,RotateCw,Trees,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Droplets,RotateCcw,Move3d,SquareDashed,Printer,Info,Ruler,Eye,Shirt,Bath,Toilet,Package}
 function icon(name){return '<i data-lucide="'+name+'"></i>'}
 function paint(){createIcons({icons,attrs:{width:19,height:19,'stroke-width':1.75}})}
 initHeader()
+const stageSwitch=$('.stage-switch')
+for(const button of stageSwitch.querySelectorAll('button')){
+ button.setAttribute('aria-pressed',String(button.value===stage))
+ button.onclick=()=>{
+  if(button.value===stage)return
+  const url=new URL(location.href)
+  if(button.value!=='108')url.searchParams.set('stage',button.value)
+  else url.searchParams.delete('stage')
+  url.hash=mode
+  location.assign(url)
+ }
+}
 
 const views=[
  ['plan','План','panels-top-left'],['3d','3D-модель','box'],
@@ -32,26 +46,26 @@ const onPlot=()=>mode==='garden'
 let measuring=false,points=[],sel=-1,zoom=1,tx=0,ty=0,viewer,full=false,viewBox='',drag=null
 let eyeHeight=read('eyeHeight',169)
 let options={names:true,furn:true,dims:true,roof:false,cut:true}
-const roomI=['armchair','bed-double','baby','monitor','shower-head','door-open','washing-machine','footprints']
+const roomI=['armchair','bed-double','baby','monitor','shower-head','door-open','washing-machine','footprints','package','bath','shirt','toilet']
 function btn(act,ic='',label='',title='',classes=''){return '<button class="'+classes+'" data-act="'+act+'" '+(title?'aria-label="'+title+'" title="'+title+'"':'')+'>'+(ic?icon(ic):'')+label+'</button>'}
 function read(k,d){try{return JSON.parse(localStorage.getItem('bor-'+k))??d}catch{return d}}
 function save(k,d){try{localStorage.setItem('bor-'+k,JSON.stringify(d))}catch{}}
 const info=t=>'<div class="info">'+icon('info')+'<span>'+t+'</span></div>'
 const head=(k,t)=>'<div class="kicker">'+k+'</div><h2>'+t+'</h2>'
 
-const roomIcons=['bed-double','monitor','bed-double','shower-head','footprints','armchair','door-open','footprints','bed-double','shirt','monitor','bath']
-const gardenLink='<a class="garden-link" href="#garden">'+icon('trees')+'Участок в 3D · 20 соток'+icon('chevron-right')+'</a>'
+const roomIcons=['bed-double','monitor','bed-double','package','footprints','armchair','door-open','footprints','bed-double','monitor','bath','shirt',null,null,null,'toilet']
+const gardenLink='<a class="garden-link" href="#garden">'+icon('trees')+'Участок в 3D · '+lotSize+icon('chevron-right')+'</a>'
 function sidebar(){
  if(walking())return walkPanel(eyeHeight,roomI,icon)+gardenLink
  if(sel>=0){
   const r=rooms.find(r=>r.i===sel)
-  return btn('back','chevron-left','Все помещения','','back')+head('Бор 108 · 01В',r.name)+
+  return btn('back','chevron-left','Все помещения','','back')+head('Бор '+area+' · 01В',r.name)+
    '<div class="big">'+fmt(r.area,2)+' м²</div><h3>'+r.size+'</h3>'+(r.extra?'<p>'+r.extra+'</p>':'')+
    btn('visit','footprints','Войти в комнату','','garden-link')
  }
  const list=rooms.map(({i,area,name})=>`<button class="row" data-room="${i}">${icon(roomIcons[i])}<span>${name}</span><b>${fmt(area,2)} м²</b>${icon('chevron-right')}</button>`).join('')
- return `<div class="titleline"><h2>Бор 108</h2><span class="country">Планировка 01В</span></div>
-  <div class="facts"><div><strong>108 м²</strong>По контуру</div><div><strong>18 × 6 м</strong>Габариты</div><div><strong>1</strong>Этаж</div></div>
+ return `<div class="titleline"><h2>Бор ${area}</h2><span class="country">Планировка 01В</span></div>
+  <div class="facts"><div><strong>${area} м²</strong>По контуру</div><div><strong>${span/100} × 6 м</strong>Габариты</div><div><strong>1</strong>Этаж</div></div>
   <div class="break"></div><div class="titleline"><h3>Помещения</h3><b class="muted">${rooms.length}</b></div>
   <div class="roomlist">${list}</div><div class="sum"><span>Внутри стен</span><strong>${fmt(total,2)} м²</strong></div>`+
   gardenLink+info(mode==='3d'?'Перетащите дом, чтобы повернуть его. В слоях можно показать кровлю и изменить высоту стен.':'Размеры указаны в миллиметрах. Выберите комнату на плане или в списке.')
@@ -110,7 +124,7 @@ function render(){
   if(link.hash==='#'+mode)link.setAttribute('aria-current','page')
   else link.removeAttribute('aria-current')
  }
- document.title='Бор 108 · '+views.find(([key])=>key===mode)[1]
+ document.title='Бор '+area+' · '+views.find(([key])=>key===mode)[1]
  measuring=false;points=[];drag=null;$('#toast').textContent=''
  viewer?.dispose();viewer=null;zoom=1;tx=ty=0
  $('#export').innerHTML=icon('download')+'<span>Экспорт</span>'
@@ -125,7 +139,7 @@ function render(){
 function select(i){sel=i;$$('.room').forEach(e=>e.classList.toggle('chosen',+e.dataset.room===sel));$('aside').innerHTML=sidebar();$('aside').scrollTop=0;paint()
  if(innerWidth<=820&&i!==-1)$('aside').scrollIntoView({behavior:'smooth'})}
 function modal(str,cls=''){viewer?.stop?.();dialog.className=cls;dialog.innerHTML='<div class="modal">'+btn('close','x','','Закрыть','close')+str+'</div>';if(!dialog.open)dialog.showModal();paint()}
-function download(name,data,type){let url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download='Бор-108-'+name;a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);dialog.close()}
+function download(name,data,type){let url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download='Бор-'+area+'-'+stage+'-'+name;a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);dialog.close()}
 function openEditor(){
  if(!walking()||dialog.open)return
  viewer?.stop()
@@ -165,7 +179,7 @@ document.addEventListener('click',async e=>{
  if(a=='layers')$('.popover').hidden=!$('.popover').hidden
 
  if(a==='close')dialog.close()
- if(a==='export')modal('<h2>Экспорт · Бор 108</h2>'+
+ if(a==='export')modal('<h2>Экспорт · Бор ${area}</h2>'+
   btn('svg','ruler','План этажа · SVG','','link')+
   btn('dxf','square-dashed','План в миллиметрах · DXF','','link')+
   btn('glb','box','Модель дома · GLB','','link')+

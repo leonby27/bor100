@@ -1,3 +1,4 @@
+import {hasLeft,hasRight} from './stage.js'
 import {opening} from './windows.js'
 import {applied} from './placement.js'
 import * as T from 'three'
@@ -77,14 +78,16 @@ export function roomReflections(scene){
     return mirror(1788,p+w/2,s+h/2,w-10,h-10,-Math.PI/2,0,8)
   }
   const mirrors=[
-    mirror(936.9,503,145,86,106,-Math.PI/2,.87,6),
-    mirror(373.15,407,166,77,91,Math.PI/2,.91,3),
-    mirror(1503,576.85,166,81,91,Math.PI,.91,11),
+    mirror(623.1,503,145,86,106,Math.PI/2,.87,6),
+    !hasRight?mirror(936.9,450,166,56,91,-Math.PI/2,.91,10):mirror(1395,576.85,166,57,91,Math.PI,.91,10),
     mirror(630.15,141+(applied.tv?.[1]||0),110,142,80,Math.PI/2,.095,5),
     gardenGlass("win.lounge",5),
-    gardenGlass("win.garden",0),
-    gardenGlass("win.study",1),
-    suiteGlass(),
+    ...(hasRight?[mirror(1501.1,175,120,122,69,Math.PI/2,.095,8),
+
+    mirror(1776.5,463,125.5,81,208,-Math.PI/2,.87,11),
+    gardenGlass("win.office",9),
+    suiteGlass()]:[]),
+    ...(hasLeft?[gardenGlass("win.garden",0),gardenGlass("win.study",0)]:[]),
   ]
   return {dispose(){for(const m of mirrors)m.surface.dispose()},show(room){for(const m of mirrors)m.surface.visible=m.room===room}}
 }

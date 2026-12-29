@@ -7,9 +7,9 @@ import shell from './lighting/shell.js'
 
 const base=interior()
 test('01В — footprint catalogue and clear passages',()=>{
- assert.equal(items.size,30)
+ assert.equal(items.size,32)
  assert.equal(conflict({}),'')
- assert.equal(routes({}).stops.length,15)
+ assert.equal(routes({}).stops.length,16)
  assert.ok(conflict({sofa:[-130,0,0]}))
  assert.equal(conflict({sofa:[0,-10,0]}),'')
  assert.equal(conflict({sofa:[-20,-60,0]}),'')
@@ -46,7 +46,7 @@ test('geometry, collisions and camera stops follow an edited layout',()=>{
  assert.equal(conflict(p),'')
  const result=routes(p)
  assert.ok(!result.error,result.error)
- assert.notDeepEqual(result.stops[5],[1090,351])
+ assert.notDeepEqual(result.stops[5],[1080,330])
  save(p)
  const edited=interior()
  assert.ok(fixtures.some(([x,z])=>x===685&&z===218))

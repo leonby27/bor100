@@ -3,15 +3,15 @@ import * as T from 'three'
 // Rim, sloped back and inner bowl are one continuous ceramic surface.
 // The origin is at the centre of the 70 × 170 cm niche.
 export function bathtub({add,box,rod,tube,cyl,block}){
- const x=1745,z=495
- block(1710,410,70,170)
- box(1711,411,.4,68,168,5,'shade',1)
- box(1710.7,410.5,5,3.2,169,48.5,'ivory',.65)
- box(1776.1,410.5,5,3.2,169,48.5,'ivory',.65)
- for(const edge of [410.5,576.3])box(1713.9,edge,5,62.2,3.2,48.5,'ivory',.6)
- box(1723,410,97,46,12,2.4,'stone',.7)
+ const x=1465,z=495
+ block(1430,410,70,170)
+ box(1431,411,.4,68,168,5,'shade',1)
+ box(1430.7,410.5,5,3.2,169,48.5,'ivory',.65)
+ box(1496.1,410.5,5,3.2,169,48.5,'ivory',.65)
+ for(const edge of [410.5,576.3])box(1433.9,edge,5,62.2,3.2,48.5,'ivory',.6)
+ box(1443,410,97,46,12,2.4,'stone',.7)
  for(let i=0;i<3;i++){
-  const u=1730+11*i,h=[14,18,11][i]
+  const u=1450+11*i,h=[14,18,11][i]
   cyl(u,416,99.4,3.5,h,['amber','sageGlaze','ivory'][i])
   cyl(u,416,99.4+h,1.8,2.7,'metal')
   cyl(u,416,103,3.55,5,'cream')

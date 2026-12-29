@@ -10,6 +10,10 @@ const V=T.Vector3
 const oak=0xb88153,ink=0x343b3c,trim=0xe6dfd1,white=0xf5f2ea
 import {build} from './design.js'
 const surface={
+  moss:[0x738378,.85,135],plasterRose:[0xc99d86,.86,140],pine:[0x405953,.48],
+  travertine:[0xe0cdb6,.56,120],pool:[0x769389,.28],seaGlass:[0x97aba1,.25],
+  pineFabric:[0x46635c,.94,56],honey:[0xc99a58,.9,45],parchment:[0xffe6bc,.7],
+  loom:[0xe4c6a9,.94],weave:[0xd8c6b3,.95],herbarium:[0xfff9ed,.9],abstract:[0xfff4e3,.91],
   frost:[0xd9e1df,.88],privacy:[0xd9e1df,.88],
   ember:[0xff7931,.6],top:[0xfdfbf5,.86,250],roof:[0x343b3c,.52,100,.32],clothes:[0xa2a39b,.8,53],
   hills:[0xffffff,.82],dunes:[0xffffff,.82],ivory:[0xfff8ea,.48],coffee:[0x351e11,.14],
@@ -83,7 +87,7 @@ export function interior(layers=false,staticOnly=false,overview=null){
   function add(g,k,x,z,y,rx=0,ry=0,rz=0){
     if(overview){
       if(furnished&&!overview.furn)return
-      if(!overview.roof&&(part==='Roof'||k==='top'))return
+      if(!overview.roof&&(part==='Roof'||part==='Canopy'||k==='top'))return
       // Truncate solids before merging so cut walls keep a closed top face.
       if(cut){
         const p=g.attributes.position
@@ -104,7 +108,7 @@ export function interior(layers=false,staticOnly=false,overview=null){
     const axis=new V(),pos=new V()
     const offset=rand()
     if(overview)g.applyMatrix4(tmp.matrix)
-    else if(k==='hills'||k==='dunes'||k==='foliage'||k==='olive'){
+    else if(['hills','dunes','herbarium','abstract','loom','weave'].includes(k)||k==='foliage'||k==='olive'){
       g.applyMatrix4(tmp.matrix)
       // Preserve the print's native UVs.
     }else if(k!=='linen'&&k!=='upholstery'&&k!=='clay'&&k!=='sage'&&k!=='rug'&&k!=='mat'){
@@ -255,9 +259,10 @@ export function interior(layers=false,staticOnly=false,overview=null){
     if(!g)continue
     const m=new T.MeshStandardMaterial({color,roughness,metalness})
     m.name=k
-    if(['foliage','olive','linen','clay','sage','rug'].includes(k))m.side=T.DoubleSide
+    if(['foliage','olive','linen','clay','sage','rug','parchment'].includes(k))m.side=T.DoubleSide
     if(k==='frost'||k==='privacy')Object.assign(m,{transparent:true,opacity:k==='privacy'?.98:.77,depthWrite:false})
     if(k==='glass')Object.assign(m,{transparent:true,opacity:.095,side:T.DoubleSide,depthWrite:false})
+    if(k==='parchment')m.emissive.set(0xffc986).multiplyScalar(.48)
     if(k==='ember')m.emissive.set(0xff5110).multiplyScalar(5)
     if(k==='led')m.emissive.set(0xffdb9c).multiplyScalar(3)
     const obj=new T.Mesh(g,m)

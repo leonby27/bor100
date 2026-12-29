@@ -1,4 +1,4 @@
-import {walls} from './house108/layout.js'
+import {walls,openLeaves} from './house108/layout.js'
 import {applied,obstacles} from './house108/placement.js'
 import {wallAt} from './house108/windows.js'
 import {ensureCatalogue} from './house108/interior.js'
@@ -20,6 +20,6 @@ export function cad(){
    a=p+w
   }
  }
- for(const box of obstacles(applied))rect('FURNITURE',...box)
+ for(const box of obstacles(applied))rect(openLeaves.includes(box)?'DOOR':'FURNITURE',...box)
  return out+'0\nENDSEC\n0\nEOF\n'}
 

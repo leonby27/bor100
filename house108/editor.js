@@ -1,3 +1,4 @@
+import {hasLeft,hasRight,area,stage,mid,span} from './stage.js'
 import {defaults,samePose,sameLayout,restored} from './defaults.js'
 import {windows,opening,slide,changedWindow,windowPoint,fits} from './windows.js'
 import {applied,save,items,conflict,moved,transform,identity,serialize,parse,routes,rectangles} from './placement.js'
@@ -12,11 +13,11 @@ export function editor(dialog,paint,done){
  const button=(act,icon,label,cls='')=>`<button data-edit="${act}" class="${cls}" title="${label}" aria-label="${label}"><i data-lucide="${icon}"></i><span>${label}</span></button>`
  dialog.className='fp'
  dialog.innerHTML=`<div class="fp-wrap">
-  <div class="fp-row fp-top"><div class="fp-title"><small>БОР 108 &nbsp; / &nbsp; 01В</small><h2>Мебель и окна</h2></div>
+  <div class="fp-row fp-top"><div class="fp-title"><small>БОР ${area} &nbsp; / &nbsp; 01В</small><h2>Мебель и окна</h2></div>
   <div class="fp-group">${button('import','file-text','Загрузить')}${button('export','download','Скачать JSON')}<input hidden type="file" accept=".json,application/json"></div>
   ${button('apply','footprints','Применить в 3D','fp-go')}${button('close','x','Закрыть без изменений','fp-icon')}</div>
   <div class="fp-row fp-sub">
-    <div class="fp-group fp-zones"><button data-edit="windows">Окна</button>${['Весь дом','Спальни','Гостиная','Правое крыло','Терраса'].map((name,i)=>`<button data-zone="${i}">${name}</button>`).join('')}</div>
+    <div class="fp-group fp-zones"><button data-edit="windows">Окна</button>${['Весь дом','Спальни','Гостиная','Правое крыло','Терраса'].map((name,i)=>(i===1&&!hasLeft||i===3&&!hasRight)?'':`<button data-zone="${i}">${name}</button>`).join('')}</div>
     <div class="fp-group">${button('undo','undo-2','Отменить','fp-icon')}${button('redo','redo-2','Повторить','fp-icon')}${button('reset','rotate-ccw','Исходный план')}</div>
   </div>
   <div class="fp-canvas">
@@ -42,6 +43,8 @@ export function editor(dialog,paint,done){
  const clearRoom=roomHover(art)
  const el=id=>$('[data-edit="'+id+'"]')
  const zones=[[900,246,1980,1130],[300,300,740,740],[900,300,745,740],[1500,300,745,740],[1195,-111,1210,410]]
+ zones[0]=[mid,216,span+160,1200]
+ zones[4]=hasRight?[1195,-145,1210,440]:[910,-145,680,440]
  let state=applied,selected='sofa',zone=0,cx,cz,scale,drag,pinch,timer
  const undo=[],redo=[],pointers=new Map()
  const picker=$('.fp-window-list'),inputs=[...dialog.querySelectorAll('[data-field]')]
@@ -56,7 +59,7 @@ export function editor(dialog,paint,done){
   selected=id
   if(zoomToRoom){
    const o=selectedWindow()
-   zone=([0,1,2,3].includes(o.room)?1:[8,10,11].includes(o.room)?3:2)
+   zone=([0,1,2,3].includes(o.room)?1:[8,9,10,11].includes(o.room)?3:2)
    scale=0;view()
   }
   draw()
@@ -94,7 +97,7 @@ export function editor(dialog,paint,done){
    scale=Math.min(w/u,h/v)/factor
   }
   const a=w/(factor*scale),b=h/(factor*scale)
-  cx=Math.max(0,Math.min(1800,cx));cz=Math.max(-240,Math.min(600,cz))
+  cx=Math.max(0,Math.min(1800,cx));cz=Math.max(-300,Math.min(600,cz))
   art.setAttribute('viewBox',[cx-a/2,cz-b/2,a,b].join(' '))
   measure()
   el('fit').textContent=Math.round(scale*100)+'%'
@@ -197,7 +200,7 @@ export function editor(dialog,paint,done){
   export:()=>{
    const a=document.createElement('a')
    a.href=URL.createObjectURL(new Blob([serialize(state)],{type:'application/json'}))
-   a.download='Bor-108-01V.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
+   a.download='Bor-'+stage+'-01V.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
   },
   import:()=>file.click()
  }
