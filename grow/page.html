@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Растущий дом · Бор 36 → 108 м²</title>
+<meta name="description" content="Начните с модуля 6 × 6 м. Добавляйте крылья, сравнивайте планировки 36, 72 и 108 м² и загляните в комнаты в 3D.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M1 38V12L20 1L39 12V38' fill='%23df431b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="{{style}}">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+ <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+ <symbol id="rotate" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 3 6.7M3 5v7h7"/></symbol>
+ <symbol id="spin" viewBox="0 0 24 24"><path d="M9 17c-4-.6-7-2.7-7-5s4.5-5 10-5 10 2.2 10 5-2.8 4.3-7 5m2-3-3 3 3 3"/></symbol>
+</svg>
+<header id="top">
+ <div class="inner head">
+  {{logo}}
+  <nav id="nav" aria-label="Разделы"><a href="#grow">Модули</a><a href="#plans">Планировки</a><a href="#site">Участок</a><a href="#faq">Вопросы</a></nav>
+  <div class="actions">{{theme}}<a href="../project.html?stage=36#3d" class="project" data-link="3d">Проект в 3D <svg class="ne"><use href="#arrow"/></svg></a>
+  <button id="menu" aria-label="Меню" aria-expanded="false" aria-controls="nav"><svg><path d="M3 8h18M3 16h18"/></svg></button></div>
+ </div>
+</header>
+<main>
+<section class="hero">
+ <img src="starter.webp" fetchpriority="high" width="1774" height="887" alt="Стартовый дом «Бор» с крытой террасой в сосновом лесу">
+ <div class="inner intro">
+  <div class="eyebrow"><i></i>Модульный дом &nbsp; / &nbsp; Беларусь</div>
+  <h1>Дом, который<br>растёт с вами<span>.</span></h1>
+  <p>Начните с одного модуля в 36&nbsp;м².<br class="wide"> Добавьте второй и третий, когда<br class="wide"> понадобится больше места.</p>
+  <a href="#grow" class="cta">Собрать свой дом <svg class="down"><use href="#arrow"/></svg></a>
+ </div>
+ <div class="inner index">
+  <div class="stages" aria-label="Перейти к размеру дома">
+   <a href="#grow" data-pick="36"><span>36 м²<small>Один модуль</small></span></a>
+   <a href="#grow" data-pick="left"><span>72 м²<small>Два модуля</small></span></a>
+   <a href="#grow" data-pick="108"><span>108 м²<small>Три модуля</small></span></a>
+  </div>
+  <a href="#grow" class="circle" aria-label="К выбору модулей"><svg class="down"><use href="#arrow"/></svg></a>
+ </div>
+</section>
+<section id="grow">
+ <div class="inner block">
+  <div class="ruler"><span class="eyebrow"><i></i>01 &nbsp; / &nbsp; Конструктор</span><span>Модуль 6 × 6 м</span></div>
+  <div class="builder">
+   <div class="copy">
+    <h2>Соберите<br> свой дом.</h2>
+    <p>В центре уже есть кухня-гостиная, прихожая и санузел. Выберите, какие комнаты добавить.</p>
+   </div>
+   <div class="viewer">
+    <div id="model" data-src="{{model}}" role="group" aria-label="Макет дома. Для поворота используйте стрелки или перетаскивание" tabindex="0">
+     <span id="loading">Загружаем макет…</span>
+    </div>
+    <div class="tools"><button id="play" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3l14 9-14 9Z" fill="currentColor"/></svg><b>Показать рост</b></button>
+    <button id="turn"><svg><use href="#spin"/></svg><span>Вид из сада</span></button><button id="reset" title="Вернуть исходный ракурс" aria-label="Вернуть исходный ракурс"><svg><use href="#rotate"/></svg></button>
+    </div>
+   </div>
+   <div class="choices" role="group" aria-label="Дополнительные модули">
+    <button data-wing="left" aria-pressed="false"><span><small>Левое крыло · 36 м²</small>Две комнаты и кладовая</span><svg><use href="#plus"/></svg></button>
+    <button data-wing="right" aria-pressed="false"><span><small>Правое крыло · 36 м²</small>Спальня и кабинет</span><svg><use href="#plus"/></svg></button>
+   </div>
+  </div>
+  <div class="total"><output aria-live="polite">36 м²</output><div class="stats"><b>6 × 6 м</b><small>Размеры дома</small></div><div class="stats"><b>16,95 м²</b><small>Терраса</small></div>
+  <a href="#plans" class="cta solid">Смотреть план <svg class="down"><use href="#arrow"/></svg></a></div>
+ </div>
+</section>
+<section id="plans">
+ <div class="inner block">
+  <div class="ruler"><span class="eyebrow"><i></i>02 &nbsp; / &nbsp; Планировки</span><span>Бор &nbsp; / &nbsp; 01В</span></div>
+  <h2>Что внутри?</h2>
+  <div class="options" role="group" aria-label="Выберите планировку">
+   <button data-pick="36">36 м² <small>Центр</small></button>
+   <button data-pick="left">72 м² <small>Крыло слева</small></button>
+   <button data-pick="right">72 м² <small>Крыло справа</small></button>
+   <button data-pick="108">108 м² <small>Весь дом</small></button>
+  </div>
+  <div class="layout">
+   <div class="drawing"><div id="plan"></div><div class="caption">Нажмите на номер комнаты, чтобы войти в неё</div></div>
+   <div class="description">
+    <h3></h3><p></p><div class="inside">Площадь помещений <b></b></div>
+    <div id="rooms"></div>
+    <a class="cta solid" data-link="walk/living" href="../project.html?stage=36#walk/living">Войти в дом <svg class="ne"><use href="#arrow"/></svg></a>
+    <a class="more" data-link="plan" href="../project.html?stage=36#plan">Открыть план с размерами <svg class="ne"><use href="#arrow"/></svg></a>
+   </div>
+  </div>
+ </div>
+</section>
+<section id="site">
+ <div class="inner block">
+  <div class="ruler"><span class="eyebrow"><i></i>03 &nbsp; / &nbsp; Участок</span><span>Вид со стороны улицы</span></div>
+  <div class="story">
+   <div><h2>Планируйте<br> на вырост.</h2>
+    <div class="notes">
+     <button aria-pressed="true"><span>01</span>Место для крыльев</button>
+     <p>Проверьте, помещается ли на участке будущий дом 18 × 6 м. По обе стороны от первого модуля оставьте место для пристройки. Отступы от границ уточните для своего участка.</p>
+     <button aria-pressed="false"><span>02</span>Проходы между модулями</button>
+     <p>На плане из гостиной можно пройти в оба крыла. При проектировании первого модуля обсудите с конструктором будущие проёмы и соединения стен.</p>
+     <button aria-pressed="false"><span>03</span>Терраса со стороны сада</button>
+     <p>У первого модуля терраса глубиной 3 м. С правым крылом её длина увеличивается с 5,65 до 11,2 м. Из спальни появляется второй выход в сад.</p>
+    </div>
+   </div>
+   <div id="diagram" aria-hidden="true"></div>
+  </div>
+ </div>
+</section>
+<section class="inner block" id="faq">
+ <div class="ruler"><span class="eyebrow"><i></i>04 &nbsp; / &nbsp; Вопросы</span><span>О проекте</span></div>
+ <div class="answers"><h2>До начала<br> стройки.</h2>
+ <div>
+  <details><summary>Можно ли остаться на 36 м²?</summary><p>Да. Центральный модуль рассчитан на самостоятельное использование. В нём есть кухня, место для отдыха и сна, совмещённый санузел и выход на террасу.</p></details>
+  <details><summary>Какой модуль добавить вторым?</summary><p>Если нужны две отдельные комнаты и хранение, добавьте левое крыло. Справа появятся мастер-спальня, кабинет, гардеробная, ванная и туалет. Стороны указаны по плану, где сад находится сверху.</p></details>
+  <details><summary>Что меняется в первом модуле?</summary><p>При добавлении левого крыла появляется проход из гостиной. С правым крылом ванная и туалет переезжают в пристройку, а на месте прежнего санузла расширяется прихожая. Перенос коммуникаций нужно предусмотреть в проекте.</p></details>
+  <details><summary>Терраса входит в площадь дома?</summary><p>36, 72 и 108 м² — площадь по внешнему контуру стен. Терраса и крыльцо считаются отдельно. Площадь помещений с учётом толщины стен указана рядом с каждой планировкой.</p></details>
+  <details><summary>Можно построить сразу весь дом?</summary><p>Да, можно начать с любого из четырёх вариантов. Перед строительством архитектор и инженер должны привязать проект к участку и рассчитать фундамент, кровлю и инженерные сети для выбранных этапов.</p></details>
+ </div></div>
+</section>
+<section class="end">
+ <img loading="lazy" src="../atelier/assets/bor108-evening.webp" alt="Дом Бор 108 из трёх модулей с освещённой террасой" width="1774" height="887">
+ <div class="inner"><div class="eyebrow"><i></i>Бор 108 &nbsp; / &nbsp; Три модуля</div>
+ <h2>Весь дом под<br>одной крышей.</h2>
+ <a class="cta" href="../project.html?stage=108&finish=full#walk/living">Прогуляться по дому <svg class="ne"><use href="#arrow"/></svg></a></div>
+</section>
+</main>
+<footer class="inner">{{logo}}<a href="../">Основной сайт <svg class="ne"><use href="#arrow"/></svg></a><a href="#top">Наверх <svg class="up"><use href="#arrow"/></svg></a></footer>
+{{plans}}
+<script src="{{app}}"></script>
+</body></html>

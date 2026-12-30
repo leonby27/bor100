@@ -45,3 +45,4 @@ const js='<script>'+source(web+'house.js').replaceAll('</script','<\\/script')+'
 const licenses=['Lucide','Inter','Three'].map(s=>read('../dist/'+s+'-LICENSE.txt','utf8')).join('\n')
 write('../../Bor-100-Atelier.html',html.replace('<script src="main.js"></script>',()=>js)+'<!--'+licenses.replaceAll('--','–')+'-->')
 if(!landing)await import('../garden/build.mjs')
+await import('../grow/build.mjs')
