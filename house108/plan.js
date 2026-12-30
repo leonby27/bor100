@@ -43,7 +43,8 @@ export function plan({names=true,dims=true,furn=true,sel=-1}={}){
  ensureCatalogue()
  const base=planArt({furn,poses:applied,editor:false})+(level.glazed?windowArt(applied,null,1):'')
  const outside=names?(!hasLeft?'':T(255,-108,'САД  /  ЗАПАД',23,'#657970'))+T(hasRight?1210:976,-51,'Терраса',26)+T(685,731,'↑  Вход',24):''
- return base+outside+(dims?dimensions():'')+shownRooms().map(r=>
+ const annotations='<g class="annotations">'+outside+(dims?dimensions():'')+'</g>'
+ return base+annotations+shownRooms().map(r=>
   '<g class="room'+(r.i===sel?' chosen':'')+'" data-room="'+r.i+'">'+
   '<path d="'+r.path+'" fill="transparent"/>'+(names?tag(r):'')+'</g>').join('')
 }

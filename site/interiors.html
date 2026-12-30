@@ -5,8 +5,20 @@
 @font-face{font-family:Inter;src:url({{latin}});font-weight:100 900}
 *{box-sizing:border-box}body{margin:0 auto;width:min(1440px,93%);font:15px/1.53 Inter,sans-serif;color:#243933;background:#f8f8f3}button,a{font:inherit;color:inherit;cursor:pointer}button{background:none;border:0;padding:0}header,nav,.line,.row,.foot{display:flex;align-items:center;justify-content:space-between}header{padding:18px 0;border-bottom:1px solid #cdd1cb}nav{gap:4px}nav button,.go{padding:9px 18px;font-size:14px;font-weight:550;border-radius:32px;text-decoration:none}nav button[aria-pressed=true],.go{background:#263e34;color:white}header b{font-size:21px;letter-spacing:-.05em}.eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.13em;font-weight:600;color:#627368}.line{padding:23px 0;gap:12px;flex-wrap:wrap}h1,h2{line-height:1.13;margin:0;font-weight:550;letter-spacing:-.045em}h1{font-size:clamp(34px,3.8vw,60px)}h2{font-size:clamp(24px,2.1vw,36px)}main{display:grid;grid-template-columns: minmax(0,1.94fr) minmax(315px,1fr);gap:clamp(20px,3vw,54px)}img{display:block;width:100%;border-radius:8px;aspect-ratio:1500/890;background:#e4e6df}section .row{margin:23px 0 12px;gap:10px}p{margin:9px 0;max-width:71ch}.muted{color:#5d6c65}aside{padding:0 0 10px}.plan{background:#efefe7;padding:15px;border-radius:8px;text-align:center}.plan svg{display:block;width:100%;height:clamp(225px,23vw,358px);margin:5px auto}g[data-i]{cursor:pointer;fill:#264138}g text{pointer-events:none}g:hover,g.active{fill:#c55029}#list{margin-top:13px}#list button{width:100%;display:flex;align-items:center;gap:12px;font-size:14px;text-align:left;border-bottom:1px solid #d5dad3;padding:11px 1px}#list span{margin-left:auto;font-size:13px;color:#586860}#list b{display:grid;place-items:center;min-width:24px;height:24px;background:#dfe4da;border-radius:50%;font-weight:600;font-size:12px}#list button.active b,#list button:hover b{background:#c55029;color:white}#list button.active{font-weight:640}#detail{font-size:14px;white-space:nowrap;color:#8d4526;font-weight:550}.foot{border-top:1px solid #cdd1cb;margin:23px 0;gap:20px;padding:17px 0;font-size:13px;color:#5d6c65}.foot a{white-space:nowrap}#size{font-size:15px;color:#53675d}.go:hover,nav button:hover{box-shadow:inset 0 0 0 1px #526051}.photo{position:relative}.photo button{position:absolute;background:#fffef1e8;border-radius:50%;font-size:21px;bottom:15px;right:15px;width:40px;height:40px}.photo #prev{right:64px}.photo button:hover{background:white}
 @media(max-width:820px){main{grid-template-columns:1fr}header{padding:12px 0}header .eyebrow{display:none}nav button{padding:7px 12px}.line{padding:16px 0}section .row{margin:15px 0 8px;flex-wrap:wrap}.foot{align-items:flex-start;flex-direction:column}.plan svg{height:275px}.photo button{width:34px;height:34px;bottom:9px;right:10px}.photo #prev{right:50px}#list button{font-size:13px}#detail,#size{font-size:13px}body{font-size:14px}}
+/*THEME*/
+@media screen{
+ [data-theme=dark] body{color:var(--ink);background:var(--ash);--rule:var(--line)}
+ [data-theme=dark] :is(header,.foot,#list button){border-color:var(--line)}
+ [data-theme=dark] :is(.eyebrow,.muted,.foot,#size,#list span){color:var(--sub)}
+ [data-theme=dark] :is(.plan,img){background:var(--panel)}
+ [data-theme=dark] :is(nav button[aria-pressed=true],.go){background:var(--ink);color:var(--ash)}
+ [data-theme=dark] #list b,[data-theme=dark] .photo button{background:var(--raised)}
+ [data-theme=dark] #detail{color:var(--hot)}
+ [data-theme=dark] .photo button:hover{background:var(--hover)}
+}
+@media(max-width:370px){header b{font-size:17px}nav button{padding:7px 8px}}
 </style>
-<header><b>бор 108</b><span class="eyebrow">Интерьеры на участке &nbsp; / &nbsp; Эскиз 01</span><nav><button>Баня</button><button>Хозблок</button></nav></header>
+<header><b>бор 108</b><span class="eyebrow">Интерьеры на участке &nbsp; / &nbsp; Эскиз 01</span><nav><button>Баня</button><button>Хозблок</button></nav>{{theme}}</header>
 <div class="line"><h1></h1><div id="size"></div></div>
 <main><section><div class="photo"><img alt=""><button id="prev" aria-label="Предыдущий ракурс">←</button><button id="next" aria-label="Следующий ракурс">→</button></div>
 <div class="row"><h2 aria-live="polite"></h2><span id="detail"></span></div><p id="text"></p><p class="muted" id="finish"></p></section>

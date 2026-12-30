@@ -1,3 +1,4 @@
+import {themeCSS,themed} from '../site/theme.mjs'
 import {interiorsPage} from '../garden/interiors.mjs'
 import {lightPack} from '../house108/lighting/pack.mjs'
 import {build} from 'esbuild'
@@ -9,9 +10,9 @@ const source=f=>read(f,'utf8')
 function page(template,home,project,subnav=''){
  let header=source('../site/header.html').replace('{{subnav}}',subnav)
  header=header.replace('{{home}}#plan',subnav?'#plan':'{{project}}#plan')
- return source(template).replace('{{tour}}',()=>source('tour/stage.html')).replace('{{header}}',header).replaceAll('{{home}}',home).replaceAll('{{project}}',project)
+ return themed(source(template).replace('{{tour}}',()=>source('tour/stage.html')).replace('{{header}}',header).replaceAll('{{home}}',home).replaceAll('{{project}}',project))
 }
-const shared=source('../site/header.css')
+const shared=themeCSS+'\n'+source('../site/header.css')
 const style=source('style.css')+'\n'+source('tour/stage.css')+'\n'+shared
 const landing=process.argv.includes('--landing')
 if(!landing){
@@ -25,14 +26,15 @@ if(!landing){
  for(const name of previous)if(!metafile.outputs[modules+name])unlinkSync(modules+name)
 }
 write(web+'style.css',style)
-write(web+'index.html',page('page.html','','../project.html'))
+const versioned=html=>html.replace('style.css"','style.css?v=108-site20"').replace('main.js"','main.js?v=108-site20"')
+write(web+'index.html',versioned(page('page.html','','../project.html')))
 const home=page('page.html','','project.html')
  .replaceAll('src="assets/','src="atelier/assets/')
  .replaceAll('data-poster="assets/','data-poster="atelier/assets/')
  .replace('href="style.css"','href="atelier/style.css"')
  .replace('src="main.js"','src="atelier/main.js"')
  .replace('<title>',()=>'<script>'+source('../site/legacy.js')+'</script>\n<title>')
-write('../dist/index.html',home)
+write('../dist/index.html',versioned(home))
 if(process.argv.includes('--project'))process.exit(0)
 copyFileSync('../dist/Lucide-LICENSE.txt',assets+'Lucide-LICENSE.txt')
 await build({absWorkingDir:process.cwd(),entryPoints:['main.js'],format:'iife',bundle:true,target:'es2021',minify:true,outfile:web+'main.js'})

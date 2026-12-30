@@ -171,6 +171,7 @@ export function renderer(host){
   if(!w||!h)return
   const ratio=Math.min(devicePixelRatio,1.6,Math.sqrt(1400000/(w*h)))
   if(gl.domElement.width!==Math.floor(w*ratio)||gl.domElement.height!==Math.floor(h*ratio))gl.setDrawingBufferSize(w,h,ratio)
+  plan.material.color.setHex(document.documentElement.dataset.theme==='dark'?0xf4efe2:0x233434)
   if(previous!==t){
    previous=t
    update.forEach(fn=>fn(t))

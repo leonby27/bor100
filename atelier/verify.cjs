@@ -14,6 +14,27 @@ try{for(const mobile of [false,true]){
  const shot=t=>process.env.SHOTS?p.screenshot({path:process.env.SHOTS+'/'+t+(mobile?'m':'d')+'.jpg',quality:94}):undefined
  const download=async s=>{const wait=p.waitForEvent('download');await click(s);return fs.readFileSync(await(await wait).path(),'utf8')}
  await p.waitForTimeout(740);await shot('start')
+ const theme=async dark=>{
+  assert.equal(await p.locator('#theme').getAttribute('aria-pressed'),String(dark))
+  assert.equal(await p.locator('html').getAttribute('data-theme'),dark?'dark':'light')
+ }
+ await theme(false)
+ await p.emulateMedia({colorScheme:'dark'})
+ await p.waitForSelector('.hero[data-look="2"]')
+ await theme(true)
+ await click('#theme')
+ await theme(false)
+ assert.equal(await p.locator('.hero').getAttribute('data-look'),'0')
+ await click('.modes button:nth-child(2)')
+ await click('#theme')
+ await theme(true)
+ assert.equal(await p.locator('.hero').getAttribute('data-look'),'1')
+ await p.emulateMedia({colorScheme:'light'})
+ await p.reload()
+ await theme(true)
+ assert.equal(await p.locator('.hero').getAttribute('data-look'),'2')
+ assert.ok(await p.locator('video').evaluateAll(v=>v.every(el=>!el.src)))
+ if(mobile)await click('#theme')
  if(mobile){await click('#menu');await click('nav a');assert.equal(await p.locator('#menu').getAttribute('aria-expanded'),'false')}
  await show('#bureau');await p.waitForTimeout(1820);await shot('about')
  await click('#team');await click('#see')

@@ -1,4 +1,25 @@
 @media screen{
+ :root[data-theme=dark]{
+  color-scheme:dark;
+  --ash:#151916;--panel:#1e2420;--raised:#29312c;--hover:#354139;
+  --ink:#f4f2e9;--sub:#b6bdb4;--hot:#ff9062;--line:#e4eed435;
+  background:var(--ash)
+ }
+ #theme{
+  display:inline-grid;place-items:center;flex:none;width:43px;height:43px;padding:0;
+  color:inherit;background:transparent;border:1px solid var(--rule,#23251e32);border-radius:50%;
+  cursor:pointer;transition:background .18s,color .18s
+ }
+ #theme:hover{color:var(--hot,#c7441b);background:#8882}
+ #theme:focus-visible{outline:2px solid #ec7842;outline-offset:2px}
+ #theme svg{display:block;width:21px;height:21px}
+ [data-theme=dark] #theme svg>path,[data-theme=light] #theme svg>g{display:none}
+}
+@media screen and (max-width:740px){#theme{width:39px;height:39px}}
+@media screen and (max-height:530px) and (orientation:landscape){#theme{width:34px;height:34px}}
+@media print{#theme{display:none}}
+
+@media screen{
  .site-head{
   --hot:#c7441b;--paper:#f8f8f4;--ink:#21231f;--rule:#23251e32;
   position:relative;display:block;padding:0;gap:0;z-index:6;border:0;
@@ -40,6 +61,23 @@
 }
 @media screen and (max-width:355px){.site-head .brand-row{gap:6px}.site-head .site-price{padding:0 11px;gap:6px}.site-head .logo{font-size:27px}}
 @media(prefers-reduced-motion:reduce){.site-head .logo rect{animation:none}}
+@media screen{
+ .site-actions{display:flex;align-items:center;gap:clamp(10px,1vw,18px)}
+ [data-theme=dark] .site-head{
+  --paper:var(--ash);--ink:#f4f2e9;--hot:#ff9062;--rule:var(--line)
+ }
+ [data-theme=dark] .site-head .site-price{color:var(--ash)}
+}
+@media screen and (max-width:920px){.site-actions{margin-left:auto}}
+@media screen and (max-width:374px){
+ .site-head .brand-row,.site-actions{gap:6px}
+ .site-head .site-price{padding:0 10px}
+ .site-head .site-price svg{display:none}
+}
+@media screen and (max-width:355px){
+ .site-head .brand-row .logo{font-size:24px}
+ .site-head .brand-row .site-price{padding:0 9px;font-size:12px}
+}
 
 @media screen{
  body{
@@ -366,3 +404,65 @@ dialog.fp{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-he
  .finish-picker summary:before{content:'Этап';font-size:12px;font-weight:450}
 }
 @media(max-width:340px){.finish-picker summary:before{display:none}}
+
+/* The palette applies to the screen UI. Plans exported to SVG keep paper colours. */
+@media screen{
+ [data-theme=dark] body{
+  --orange:var(--hot);--muted:var(--sub);--light:#493026;--line:#e4eed435;--ink:#f4f2e9;
+  background:var(--ash);color:var(--ink)
+ }
+ [data-theme=dark] .site-head{box-shadow:0 1px var(--line)}
+ [data-theme=dark] .site-head .project-nav button:not(.current,:hover),
+ [data-theme=dark] .site-head .stage-switch button,[data-theme=dark] .finish-picker :is(summary span,small){color:var(--muted)}
+ [data-theme=dark] .site-head .stage-switch,[data-theme=dark] .finish-picker[open] summary,
+ [data-theme=dark] .finish-picker summary:hover,[data-theme=dark] .finish-picker b{background:var(--raised)}
+ [data-theme=dark] .site-head .stage-switch button:hover{background:var(--hover);color:var(--hot)}
+ [data-theme=dark] .site-head .stage-switch button[aria-pressed=true]{color:var(--ash);background:var(--ink)}
+ [data-theme=dark] .site-head .finish-picker button{color:var(--ink)}
+ [data-theme=dark] .site-head .finish-picker button:hover{background:var(--raised)}
+ [data-theme=dark] .site-head .finish-picker [aria-pressed=true]{background:var(--light)}
+ [data-theme=dark] .finish-picker [aria-pressed=true] b{color:var(--ash);background:var(--hot)}
+ [data-theme=dark] .canvas:not(.walk,.plot),[data-theme=dark] .fp-canvas{
+  background-color:#171d1a;background-image:radial-gradient(#414b44 .85px,transparent 1px)
+ }
+ [data-theme=dark] .annotations text{fill:#e2e8de}
+ [data-theme=dark] .plan-floor rect{fill:#37413b}
+ [data-theme=dark] .plan-floor.osb rect{fill:#544639}
+ [data-theme=dark] .plan-floor.rough rect{fill:#404444}
+ [data-theme=dark] .plan-floor rect:not(:first-child){fill:#354d51}
+ [data-theme=dark] .plan-walls rect{fill:#92aa9d}
+ [data-theme=dark] #fp-deck rect{fill:#53493c}
+ [data-theme=dark] #fp-deck path{stroke:#695c4c}
+ [data-theme=dark] #fp-grid path{stroke:#dbe5d8}
+ [data-theme=dark] .fp-measures path{stroke:var(--hot)}
+ [data-theme=dark] .sheet .annotations path{stroke:#9aa99d}
+ [data-theme=dark] .sheet .room:not(.hover,.chosen) .tag rect{fill:#202b26}
+ [data-theme=dark] .sheet .room:not(.hover,.chosen) .tag text{fill:var(--ink)}
+ [data-theme=dark] .compass path:last-child{fill:var(--hot)}
+ [data-theme=dark] .plot,[data-theme=dark] .walk #drawing{background-color:var(--ash)}
+ [data-theme=dark] :is(aside,.tabs,.pill,.zoom,.popover,.walk-image,dialog,.finish-picker>div){
+  background:var(--panel);border-color:var(--line);color:var(--ink)
+ }
+ [data-theme=dark] :is(.tabs,.pill,.zoom,.popover,.walk-image,dialog,.finish-picker>div){box-shadow:0 4px 20px #0003}
+ [data-theme=dark] :is(.tabs button,p,.row svg,.link svg,.walk-image small,.annex-links b,.fp-info div,.fp-fields label){color:var(--muted)}
+ [data-theme=dark] :is(.info,.country,.walk-image select,.close,.control){background:var(--raised);color:var(--ink)}
+ [data-theme=dark] :is(.tabs button,.pill,.zoom button,.close,.photos button,.popover label,.walk-options):hover{background:var(--hover);color:var(--ink)}
+ [data-theme=dark] .tabs button.active,[data-theme=dark] .walk-graphics .adjust[aria-expanded=true],
+ [data-theme=dark] .black{background:var(--ink);color:var(--ash)}
+ [data-theme=dark] .black:hover,[data-theme=dark] .measure.on{background:var(--hot);color:var(--ash)}
+ [data-theme=dark] :is(.row.hover,.row.chosen,.row.hover svg,.kicker,.walk-height output,.fp-title small,.fp-gaps,a:not(.site-head a)){color:var(--hot)}
+ [data-theme=dark] :is(.garden-link,.map-key button,.garden-stops button,.annex-links button){background:var(--raised);color:#c3dfc5}
+ [data-theme=dark] :is(.garden-link,.map-key button,.garden-stops button,.annex-links button,.plot-panel #shots button):hover{background:var(--hover)}
+ [data-theme=dark] .plot-panel #shots button[aria-pressed=true]{color:var(--hot);background:var(--light)}
+ [data-theme=dark] .annex-links button.chosen{color:var(--ink);background:#395c4d}
+ [data-theme=dark] .walk-map{background:#bdc7ba;color:#21231f}
+ [data-theme=dark] dialog.fp{background:var(--ash);color:var(--ink)}
+ [data-theme=dark] :is(.fp-row,.fp-zoom,.fp-tip,.fp button,.fp select,.fp-fields input){
+  background:var(--panel);border-color:var(--line);color:var(--ink)
+ }
+ [data-theme=dark] .fp button:hover:not(:disabled){background:var(--hover)}
+ [data-theme=dark] .fp .fp-zones [data-edit=windows]{color:#a1e2de}
+ [data-theme=dark] .fp .fp-zones [aria-pressed=true]{background:#365e51;color:white}
+ [data-theme=dark] .fp .fp-go{color:var(--ash);background:var(--hot)}
+ [data-theme=dark] .fp .fp-go:hover:not(:disabled){background:#ffad84}
+}

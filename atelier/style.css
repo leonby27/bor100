@@ -267,3 +267,30 @@ dialog textarea,dialog select{display:block;width:100%;border:1px solid var(--li
  #end:before{background:linear-gradient(#142437 25%,#14243700 63%),url(assets/bor108-evening.webp) 89% bottom/auto 75% no-repeat}
 }
 @media(max-width:354px){.identity .tag{font-size:9px}#team{font-size:13px}.starting>span{font-size:12px}.starting strong{font-size:16px}.pricing label span{font-size:14px}.pricing label b{font-size:12px}}
+
+@media screen{
+ [data-theme=dark] .haul{background:#1b221e}
+}
+/* Give the first frame the same time of day as the selected palette. */
+[data-theme=light] .hero:not([data-look])>img:first-child,
+[data-theme=dark] .hero:not([data-look])>img:nth-child(3){opacity:1}
+@media screen{
+ [data-theme=dark] .hero{background:#15202b}
+ [data-theme=dark] .wire{
+  background-color:#202b27;
+  background-image:linear-gradient(90deg,#d9ebda0c 1px,transparent 1px),linear-gradient(#d9ebda0c 1px,transparent 1px)
+ }
+ [data-theme=dark] .wire svg>g[stroke]{stroke:#dbe3d7}
+ [data-theme=dark] .wire .detail-lines path[stroke]{stroke:var(--hot)}
+ [data-theme=dark] .wire svg>g[font-size]{fill:var(--hot)}
+ [data-theme=dark] .modes{background:#171d19f2;box-shadow:0 0 0 1px #ffffff38}
+ [data-theme=dark] :is(.modes,.switches) [aria-pressed=true],
+ [data-theme=dark] .pill,[data-theme=dark] #end .pill{color:var(--ash)}
+ [data-theme=dark] .identity>svg path:not(:last-child){fill:#161b1877;stroke:var(--sub)}
+ [data-theme=dark] .identity>svg path:last-child{fill:#15191655}
+ [data-theme=dark] #price{background:var(--panel);--foundation:#e8e7db}
+ [data-theme=dark] .pricing input:checked{box-shadow:inset 0 0 0 .19em var(--panel)}
+ [data-theme=dark] dialog{background:var(--panel);border:1px solid var(--line)}
+ [data-theme=dark] dialog :is(textarea,select){background:var(--ash)}
+ [data-theme=dark] .wallMap>g{stroke:var(--panel)}
+}

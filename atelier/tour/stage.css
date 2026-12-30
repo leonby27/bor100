@@ -63,3 +63,12 @@
 .t-unavailable .t-copy,.t-unavailable .t-bar,.t-unavailable .t-stage>*:not(.t-wait){display:none}
 .t-unavailable .t-layout{display:block}
 .t-unavailable .t-wait{position:relative;padding:3em 0}
+@media screen{
+ [data-theme=dark] #build{background:var(--panel);--red:var(--hot);--rule:var(--line)}
+ [data-theme=dark] .t-pin{background:radial-gradient(ellipse at 68% 42%,#39443b,var(--panel) 67%)}
+ [data-theme=dark] .t-pin:before{background-image:radial-gradient(#e9ffe32e .75px,transparent 1px)}
+ [data-theme=dark] :is(.t-copy p,.t-copy small,.t-hint,.t-stat span){color:var(--sub)}
+ [data-theme=dark] .t-note{color:var(--ink);background:#171d19de}
+ [data-theme=dark] .t-play{color:var(--ash)}
+ [data-theme=dark] .t-transport input[type=range]{background-image:linear-gradient(90deg,var(--red) var(--progress,0%),var(--line) 0)}
+}

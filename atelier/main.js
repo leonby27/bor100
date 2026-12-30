@@ -10,12 +10,19 @@ const icons=()=>createIcons({icons:{ArrowUpRight,ArrowDownRight,ArrowUp,Sun,Moon
 initHeader()
 q('.wire svg').innerHTML=elevation()
 const looks=all('.modes button')
-function look(i){
+let chosen=false
+function look(i,manual=true){
+ if(manual)chosen=true
  q('.hero').dataset.look=i
  looks.forEach((v,j)=>v.setAttribute('aria-pressed',j===i))
  all('.hero>img,.wire').forEach((el,j)=>el.setAttribute('aria-hidden',j!==i))
 }
-looks.forEach((b,i)=>b.onclick=()=>look(i));look(0)
+looks.forEach((b,i)=>b.onclick=()=>look(i))
+function defaultView(){
+ if(!chosen)look(document.documentElement.dataset.theme==='dark'?2:0,false)
+}
+defaultView()
+addEventListener('bor-theme',defaultView)
 let start
 q('.hero').ontouchstart=e=>{start=e.touches[0].clientX}
 q('.hero').ontouchend=e=>{const d=start-e.changedTouches[0].clientX;if(Math.abs(d)>70)look((+q('.hero').dataset.look+Math.sign(d)+3)%3)}
@@ -47,7 +54,7 @@ let pack=0,opts=[],sum=0,rows=[],site='',status=0
 const milestones=['До закрытия контура','До готовности инженерных сетей','До передачи дома с отделкой']
 const phases=[['Проект',0,2],['Основание',2,5],['Цех',2,4],['Стены и крыша',5,9],['Окна и фасад',9,12],['Инженерия',12,16],['Отделка',16,20]]
 const classes=['Проект и доставка','Основание и коробка','Окна и фасад','Сети и отделка','Резерв','Опции']
-const color=['#9eab96','#22251e','#be6d45','#75878e','#b6a997','#d4c3a9']
+const color=['#9eab96','var(--foundation,#22251e)','#be6d45','#75878e','#b6a997','#d4c3a9']
 const schedule=q('.gantt')
 schedule.innerHTML='<div class="weeks"><span>Недели</span><div>'+[1,4,8,12,16,20].map(v=>'<span style="left:'+((v-1)/19*100)+'%">'+v+'</span>').join('')+'</div></div>'+phases.map(([name,a,b],i)=>'<div class="phase"><span>'+name+'</span><div><i style="left:'+a*5+'%;width:'+(b-a)*5+'%;--delay:'+i*90+'ms"></i></div></div>').join('')
 q('[data-base]').textContent=format(estimate(0).sum)
@@ -125,7 +132,7 @@ const tour=q('#build'),src=document.currentScript.src
 const loadTour=()=>{
  if(window.borTour)return window.borTour()
  const script=document.createElement('script')
- script.src=new URL('house.js',src)
+ script.src=new URL('house.js?v=108-site20',src)
  script.onload=()=>window.borTour()
  script.onerror=()=>{
   tour.classList.add('t-unavailable')

@@ -40,3 +40,20 @@
 }
 @media screen and (max-width:355px){.site-head .brand-row{gap:6px}.site-head .site-price{padding:0 11px;gap:6px}.site-head .logo{font-size:27px}}
 @media(prefers-reduced-motion:reduce){.site-head .logo rect{animation:none}}
+@media screen{
+ .site-actions{display:flex;align-items:center;gap:clamp(10px,1vw,18px)}
+ [data-theme=dark] .site-head{
+  --paper:var(--ash);--ink:#f4f2e9;--hot:#ff9062;--rule:var(--line)
+ }
+ [data-theme=dark] .site-head .site-price{color:var(--ash)}
+}
+@media screen and (max-width:920px){.site-actions{margin-left:auto}}
+@media screen and (max-width:374px){
+ .site-head .brand-row,.site-actions{gap:6px}
+ .site-head .site-price{padding:0 10px}
+ .site-head .site-price svg{display:none}
+}
+@media screen and (max-width:355px){
+ .site-head .brand-row .logo{font-size:24px}
+ .site-head .brand-row .site-price{padding:0 9px;font-size:12px}
+}

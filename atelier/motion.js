@@ -29,19 +29,24 @@ export function motion(el){
  video.onended=()=>{draw(n);update()}
  if(!video.requestVideoFrameCallback)video.ontimeupdate=tick
  function load(){
-  if(!video.src){video.preload='auto';video.src=video.dataset.src}
+  if(video.src)return
+  video.preload='auto'
+  video.src=document.documentElement.dataset.theme==='dark'&&video.dataset.darkSrc||video.dataset.src
  }
  function play(restart){
   load()
   if(restart){video.currentTime=0;draw(0)}
   video.play().catch(update)
  }
- range.oninput=()=>{
-  manual=true;video.pause();load();draw(+range.value)
+ function seekFrame(){
+  load()
   const seek=()=>{video.currentTime=(k+.5)/(n+1)*video.duration}
   if(video.readyState)seek()
   else video.onloadedmetadata=seek
   update()
+ }
+ range.oninput=()=>{
+  manual=true;video.pause();draw(+range.value);seekFrame()
  }
  button.onclick=()=>{
   manual=true
@@ -51,7 +56,22 @@ export function motion(el){
  new IntersectionObserver(([entry],observer)=>{
   if(entry.isIntersecting){video.poster=video.dataset.poster;observer.disconnect()}
  },{rootMargin:'400px'}).observe(video)
+ // Drop the old opaque background without downloading a second clip offscreen.
+ let visible=false
+ if(video.dataset.darkSrc)addEventListener('bor-theme',()=>{
+  if(!video.src)return
+  const playing=!video.paused
+  video.onloadedmetadata=null
+  video.removeAttribute('src')
+  video.load()
+  if(visible&&(playing||manual)){
+   seekFrame()
+   if(playing)play(false)
+  }
+ })
  new IntersectionObserver(([entry])=>{
+  visible=entry.isIntersecting
+  if(visible&&manual&&!video.src)seekFrame()
   if(entry.intersectionRatio<.38){
    video.pause()
    if(!entry.isIntersecting)entered=false

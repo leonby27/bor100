@@ -94,6 +94,7 @@ window.borTour=()=>{
   invalidate()
  }
  host.onlostpointercapture=()=>drag=null
+ addEventListener('bor-theme',invalidate)
  addEventListener('scroll',sync,{passive:true})
  for(const event of ['touchstart','wheel'])addEventListener(event,e=>{if(playing&&!play.contains(e.target))pause()},{passive:true})
  addEventListener('keydown',e=>{if(playing&&!play.contains(e.target)&&['PageDown','PageUp','Home','End','ArrowDown','ArrowUp',' '].includes(e.key))pause()})

@@ -1,3 +1,4 @@
+import {themeCSS,themed} from '../site/theme.mjs'
 import {bath,shed} from './annexPlan.js'
 import {annexDrawing} from './annexMap.js'
 import {readFileSync as read} from 'node:fs'
@@ -33,7 +34,7 @@ export function interiorsPage(offline=false){
   ? 'data:'+type+';base64,'+read(new URL('../dist/'+name,import.meta.url),'base64')
   : name
  const data=JSON.stringify(set,(key,value)=>key==='img'?asset(value,'image/jpeg'):value)
- return template.replace('/*DATA*/',()=>data)
+ return themed(template).replace('/*THEME*/',themeCSS).replace('/*DATA*/',()=>data)
   .replace('{{walk}}',offline?'Bor-108-Walk.html':'project.html')
   .replace('{{cyrillic}}',asset('inter-cyrillic-wght-normal.woff2','font/woff2'))
   .replace('{{latin}}',asset('inter-latin-wght-normal.woff2','font/woff2'))

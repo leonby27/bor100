@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {interior} from './interior.js'
+import {guides} from './planArt.js'
 import {fixtures} from './layout.js'
 import {items,moved,conflict,parse,serialize,routes,save} from './placement.js'
 import shell from './lighting/shell.js'
@@ -19,6 +20,11 @@ test('01В — footprint catalogue and clear passages',()=>{
  assert.ok(conflict({tv:[5,0,0]}))
  assert.ok(conflict({coffee:[0,200,0]}))
  assert.throws(()=>parse('{"poses":{}}'))
+})
+test('editor clearance guides measure the sofa and linked table against walls and furniture',()=>{
+ const {gaps,out}=guides('sofa',{},1,true)
+ assert.deepEqual(gaps,[82,61,100,135])
+ for(const gap of gaps)assert.ok(out.includes('>'+gap+'</text>'))
 })
 test('group rotation preserves chair positions and reverses exactly',()=>{
  let p={}
