@@ -3,10 +3,47 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#f8f8f4">
+<script>;(()=>{
+ const key='bor-theme',root=document.documentElement
+ const system=matchMedia('(prefers-color-scheme: dark)')
+ const meta=document.querySelector('meta[name=theme-color]')
+ let preference,button
+ function apply(){
+  const dark=preference==='dark'||(preference!=='light'&&system.matches)
+  const theme=dark?'dark':'light'
+  if(button){
+   button.setAttribute('aria-pressed',String(dark))
+   button.title=dark?'Включить светлую тему':'Включить тёмную тему'
+  }
+  if(root.dataset.theme===theme)return
+  root.dataset.theme=theme
+  meta.content=dark?'#151916':'#f8f8f4'
+  window.dispatchEvent(new Event('bor-theme'))
+ }
+ function restore(){
+  try{preference=localStorage.getItem(key)}catch{}
+  apply()
+ }
+ restore()
+ system.addEventListener('change',apply)
+ addEventListener('storage',e=>{if(e.key===key||e.key===null)restore()})
+ addEventListener('pageshow',e=>{if(e.persisted)restore()})
+ document.addEventListener('DOMContentLoaded',()=>{
+  button=document.getElementById('theme')
+  apply()
+  button.onclick=()=>{
+   preference=root.dataset.theme==='dark'?'light':'dark'
+   try{localStorage.setItem(key,preference)}catch{}
+   apply()
+  }
+ })
+})()
+</script>
 <title>Бор 108 — мастерская загородных домов, Беларусь</title>
 <meta name="description" content="Одноэтажный СИП-дом 18 × 6 м с крытой террасой. Посмотрите, как собирается дом, откройте план и пройдитесь по комнатам и саду.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M1 38V12L20 1L39 12V38' fill='%23df431b'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=108-site20">
 </head>
 <body>
 <header id="top" class="site-head">
@@ -20,8 +57,16 @@
    <a href="#calendar">Сроки</a>
    <a href="#price">Цена</a>
   </nav>
+  <div class="site-actions">
   <a class="site-price" href="#price">Рассчитать дом <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+  <button id="theme" type="button" aria-label="Тёмная тема" aria-pressed="false">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M20.8 13.4a9 9 0 0 1-10.2-10.2 9 9 0 1 0 10.2 10.2Z"/>
+  <g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></g>
+ </svg>
+</button>
   <button id="menu" aria-label="Меню" aria-controls="site-links" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+  </div>
  </div>
 
 </header>
@@ -34,7 +79,7 @@
   </div>
   <a class="starting" href="#price"><span>Пример для 100&nbsp;м²</span><strong>от <span data-base></span> BYN <i data-lucide="arrow-down-right"></i></strong></a>
  </div>
- <figure class="hero" data-look="0">
+ <figure class="hero">
   <img src="assets/bor108-morning.webp" alt="Бор 108 со стороны террасы утром" fetchpriority="high">
   <div class="wire"><svg viewBox="0 0 1774 887" preserveAspectRatio="xMidYMid slice" aria-label="Эскиз дома с габаритными размерами" role="img"></svg></div>
   <img src="assets/bor108-evening.webp" alt="Бор 108 со стороны террасы вечером" fetchpriority="low">
@@ -123,7 +168,7 @@
     <div class="readout"><strong>33</strong><span>детали наружных стен</span></div>
     <small>Условная схема погрузки. Число рейсов и состав груза уточняются для конкретного маршрута.</small>
    </div>
-   <figure class="film"><video muted playsinline preload="none" data-src="assets/scene-2.mp4" data-poster="assets/frames/2-65.webp" data-frame="65" width="1152" height="800" aria-label="Погрузка и перевозка пачек панелей к участку"></video><figcaption></figcaption></figure>
+   <figure class="film"><video muted playsinline preload="none" data-src="assets/scene-2.mp4" data-dark-src="assets/scene-2-dark.mp4" data-poster="assets/frames/2-65.webp" data-frame="65" width="1152" height="800" aria-label="Погрузка и перевозка пачек панелей к участку"></video><figcaption></figcaption></figure>
   </div>
  </section>
  <section id="meeting" class="wrap space duo">
@@ -163,5 +208,5 @@
  <a class="textlink" href="#top">Наверх <i data-lucide="arrow-up"></i></a>
 </footer>
 <dialog aria-labelledby="modalTitle"><button class="close" aria-label="Закрыть"><i data-lucide="x"></i></button><div class="body"></div></dialog>
-<script src="main.js"></script>
+<script src="main.js?v=108-site20"></script>
 </body></html>

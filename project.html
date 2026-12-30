@@ -3,11 +3,47 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M1 38V12L20 1L39 12V38' fill='%23df431b'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#f8f8f4">
+<script>;(()=>{
+ const key='bor-theme',root=document.documentElement
+ const system=matchMedia('(prefers-color-scheme: dark)')
+ const meta=document.querySelector('meta[name=theme-color]')
+ let preference,button
+ function apply(){
+  const dark=preference==='dark'||(preference!=='light'&&system.matches)
+  const theme=dark?'dark':'light'
+  if(button){
+   button.setAttribute('aria-pressed',String(dark))
+   button.title=dark?'Включить светлую тему':'Включить тёмную тему'
+  }
+  if(root.dataset.theme===theme)return
+  root.dataset.theme=theme
+  meta.content=dark?'#151916':'#f8f8f4'
+  window.dispatchEvent(new Event('bor-theme'))
+ }
+ function restore(){
+  try{preference=localStorage.getItem(key)}catch{}
+  apply()
+ }
+ restore()
+ system.addEventListener('change',apply)
+ addEventListener('storage',e=>{if(e.key===key||e.key===null)restore()})
+ addEventListener('pageshow',e=>{if(e.persisted)restore()})
+ document.addEventListener('DOMContentLoaded',()=>{
+  button=document.getElementById('theme')
+  apply()
+  button.onclick=()=>{
+   preference=root.dataset.theme==='dark'?'light':'dark'
+   try{localStorage.setItem(key,preference)}catch{}
+   apply()
+  }
+ })
+})()
+</script>
 <title>Бор 108 · План</title>
 <link rel="stylesheet" href="style.css?v=site4">
-<link rel="stylesheet" href="site.css?v=108-site19">
+<link rel="stylesheet" href="site.css?v=108-site20">
 </head>
 <body>
 <header id="top" class="site-head">
@@ -21,8 +57,16 @@
    <a href="index.html#calendar">Сроки</a>
    <a href="index.html#price">Цена</a>
   </nav>
+  <div class="site-actions">
   <a class="site-price" href="index.html#price">Рассчитать дом <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg></a>
+  <button id="theme" type="button" aria-label="Тёмная тема" aria-pressed="false">
+ <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <path d="M20.8 13.4a9 9 0 0 1-10.2-10.2 9 9 0 1 0 10.2 10.2Z"/>
+  <g><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></g>
+ </svg>
+</button>
   <button id="menu" aria-label="Меню" aria-controls="site-links" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+  </div>
  </div>
  <div class="project-row">
   <a class="to-house" href="index.html#project" aria-label="Вернуться к описанию дома"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>К дому</a>
@@ -48,7 +92,7 @@
 </div>
 <script type="module" id="project-entry">
 if(location.protocol==='file:') location.replace('../../Bor-100.html'+location.search+location.hash)
-else import('./bundle.js?v=108-site19')
+else import('./bundle.js?v=108-site20')
 </script>
 </body>
 </html>
