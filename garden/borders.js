@@ -17,6 +17,7 @@ export function borders(plot,patch){
     mesh.count=0
     plot.add(mesh)
     return (x,y,z,w,h,d,angle,tilt,c,brightness=1,axis)=>{
+      if(mesh.count>=capacity)return
       tmp.position.set(x,y,z)
       tmp.scale.set(w,h,d)
       if(axis)tmp.quaternion.setFromUnitVectors(up,axis)
@@ -35,10 +36,10 @@ export function borders(plot,patch){
     for(let i=0;i<n;i++){
       const u=i/n,p=line.getPointAt(u),t=line.getTangentAt(u)
       for(const side of [-1,1]){
-        const spread=.43+.19*rand()**.7,r=.009+.022*rand()**2
+        const spread=.22+.46*rand()**.57,r=.006+.022*rand()**2
         const x=p.x+t.z*side*spread,z=p.z-t.x*side*spread
         if(Math.hypot(x-fire[0],z-fire[1])<3.46)continue
-        pebble(x,spread>.552?.003:.017,z,r,r*.49,r*.75,6*rand(),.22*rand(),0xac9776,.45+rand()*.95)
+        pebble(x,spread>.543?.003:.021,z,r,r*.49,r*.75,6*rand(),.22*rand(),0xb7a88f,.32+rand()*1.04)
       }
     }
   }
@@ -110,17 +111,46 @@ export function borders(plot,patch){
       twig(x+.27*sin(a),-.02,z+.27*cos(a),-.27*sin(a),.25,-.27*cos(a),.054,0x61432b)
     }
   }
-  for(const [x,z] of [[-12.61,5.9],[-13.49,4.8],[-14.81,3.8],[-7.13,7.4],[-5,7.9],[-11.27,1.83],[-9.56,2.1],[-8.3,2.42],[-11.66,4.4],[5.05,6.16],[5.71,-4.28],[7.6,-3.76],[-7.1,21.2]])meadow(x,z,.83)
+  for(const [x,z] of [[-12.61,5.9],[-13.49,4.8],[-14.81,3.8],[-7.13,7.4],[-5,7.9],[-11.27,1.83],[-9.56,2.1],[-8.3,2.42],[-11.66,4.4],[.48,3.87],[-.65,1.67],[3.32,3.34],[1.68,5.63],[-2.2,-2.61],[3.18,-4.72],[9.1,5.32],[5.05,6.16],[5.71,-4.28],[7.6,-3.76],[-7.1,21.2]])meadow(x,z,.83)
+  // Three rounded leaflets share one short stem. Cluster patches in
+  // gaps between the larger flowers, keeping the path centre clear.
+  const clover=new T.BufferGeometry()
+  clover.setAttribute('position',new T.Float32BufferAttribute([
+    0,0,0,-.52,.32,.61,-.32,.42,1,0,.38,.91,.32,.42,1,.52,.32,.61,0,.1,.57
+  ],3))
+  clover.setIndex([0,1,6,1,2,6,2,3,6,3,4,6,4,5,6,5,0,6])
+  clover.computeVertexNormals()
+  const trifoliate=batch(clover,12000,'Understory',false)
+  for(const line of lines){
+    const len=line.getLength()
+    for(let i=0;i<len*.53;i++){
+      const u=rand(),p=line.getPointAt(u),t=line.getTangentAt(u),r=(i%2?1:-1)*(.71+rand()*.21)
+      for(let j=0;j<21;j++){
+        const x=p.x+t.z*r+rand()*.62-.31,z=p.z-t.x*r+rand()*.62-.31
+        if(!clearGround(x,z,.1)||onPath(x,z,.53)||Math.hypot(x-fire[0],z-fire[1])<3.54)continue
+        const y=.044+rand()*.066,l=.022+rand()*.027
+        for(let k=0;k<3;k++)trifoliate(x,y,z,l,l,l,j+k*2.094,rand()*.51-.37,0x537033,.72+rand()*.55)
+      }
+    }
+  }
+  // Narrow, arched blades with no broad fold at the base.
+  const rush=new T.PlaneGeometry(1,1,1,5),rp=rush.attributes.position
+  for(let i=0;i<rp.count;i++){
+    const f=rp.getY(i)+.5
+    rp.setXYZ(i,rp.getX(i)*(1-f*f),f*(1.22-.26*f),.23*f*f)
+  }
+  rush.computeVertexNormals()
+  const reed=batch(rush,1800,'Understory')
   // Slim cattails lean out from the planted shelf into the water.
   for(const a of [.23,.44,1.49,2.46,3.94,4.14,5.24,5.55]){
     for(let j=0;j<21;j++){
       const t=a+rand()*.21,r=.84+rand()*.113,x=pond[0]+6.05*cos(t)*r,z=pond[1]+5.25*sin(t)*r
       const h=.55+rand()*.84
-      for(let i=0;i<5;i++)leaf(x,0,z,.04,h,h*.91,t+i*2.4,-1.47+rand()*.46,0x738536)
+      for(let i=0;i<9;i++)reed(x,0,z,.014+rand()*.021,h*(.45+rand()*.53),h,t+i*2.4,rand()*.32,0x768947,.56+rand()*.6)
       if(j%3)continue
       const u=rand()*.24-.12
       twig(x,0,z,u,h,0,.009,0x778437)
-      twig(x+u*.77,h*.77,z,u*.17,h*.17,0,.028,0x693e23)
+      twig(x+u*.77,h*.77,z,u*.17,h*.17,0,.018,0x693e23)
     }
   }
 }

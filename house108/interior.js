@@ -13,6 +13,7 @@ import {build} from './design.js'
 const surface={
   osb:[0xffffff,.86,240],drywall:[0xffffff,.94,240],screed:[0xbfb9af,.95,190],
   socket:[0x454947,.74],cable:[0x333532,.6],hotPipe:[0xd54629,.55],coldPipe:[0x196ba9,.55],
+  forestArt:[0xffffff,.88],groveArt:[0xffffff,.91],lake:[0xffffff,.91],plaid:[0xb97047,.89],grove:[0x506355,.92],ochreThrow:[0xc99554,.9],graphite:[0x454947,.33,80,.27],
   moss:[0x738378,.85,135],plasterRose:[0xc99d86,.86,140],pine:[0x405953,.48],
   travertine:[0xe0cdb6,.56,120],pool:[0x769389,.28],seaGlass:[0x97aba1,.25],
   pineFabric:[0x46635c,.94,56],honey:[0xc99a58,.9,45],parchment:[0xffe6bc,.7],
@@ -114,7 +115,7 @@ export function interior(layers=false,staticOnly=false,overview=null){
     const axis=new V(),pos=new V()
     const offset=rand()
     if(overview&&k!=='osb'&&k!=='drywall')g.applyMatrix4(tmp.matrix)
-    else if(['hills','dunes','herbarium','abstract','loom','weave'].includes(k)||k==='foliage'||k==='olive'){
+    else if(['groveArt','forestArt','lake','plaid','grove','ochreThrow','hills','dunes','herbarium','abstract','loom','weave'].includes(k)||k==='foliage'||k==='olive'){
       g.applyMatrix4(tmp.matrix)
       // Preserve the print's native UVs.
     }else if(k!=='linen'&&k!=='upholstery'&&k!=='clay'&&k!=='sage'&&k!=='rug'&&k!=='mat'){
@@ -265,7 +266,7 @@ export function interior(layers=false,staticOnly=false,overview=null){
     if(!g)continue
     const m=new T.MeshStandardMaterial({color,roughness,metalness})
     m.name=k
-    if(['foliage','olive','linen','clay','sage','rug','parchment'].includes(k))m.side=T.DoubleSide
+    if(['plaid','grove','ochreThrow','foliage','olive','linen','clay','sage','rug','parchment'].includes(k))m.side=T.DoubleSide
     if(k==='frost'||k==='privacy')Object.assign(m,{transparent:true,opacity:k==='privacy'?.98:.77,depthWrite:false})
     if(k==='glass')Object.assign(m,{transparent:true,opacity:.095,side:T.DoubleSide,depthWrite:false})
     if(k==='parchment')m.emissive.set(0xffc986).multiplyScalar(.48)

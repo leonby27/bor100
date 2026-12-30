@@ -1,4 +1,5 @@
 import {boardMap} from './boards.js'
+import {edition} from './editions.js'
 import * as T from 'three'
 import {printTexture} from './roomFinishes.js'
 
@@ -82,6 +83,12 @@ export function applyPatterns(house){
  if(typeof document==='undefined'||!document.createElement)return
  const cache=new Map()
  for(const {material:m} of house.children){
+  if(['groveArt','forestArt','lake','plaid','grove','ochreThrow'].includes(m.name)){
+   if(!cache.has(m.name))cache.set(m.name,edition(m.name))
+   m.map=cache.get(m.name)
+   m.color.set(0xffffff)
+   continue
+  }
   if(m.name==='osb'||m.name==='drywall'){
    if(!cache.has(m.name))cache.set(m.name,boardMap(m.name==='osb'))
    m.map=cache.get(m.name)

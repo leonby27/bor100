@@ -19,6 +19,13 @@ for(const {id,key,view} of stops){
   spots[key]=id
   viewpoints[id]=view
 }
+for(const [key,x,z,tx,tz,tilt] of [
+  ['trail',2.65,4.72,1.18,1.7,-.21],['shore',1.15,2.45,4,1.48,-.23],
+  ['pads',4.78,-.34,7.2,.7,-.43],['lawn',3.48,6.71,6,-.6,-.16]
+]){
+  spots[key]=viewpoints.length
+  viewpoints.push([...planPoint(x,z),Math.atan2(tx-x,z-tz)*180/Math.PI,tilt])
+}
 const [minX,minZ,width,depth]=planRect([0,0,lotWidth-.56,lotDepth-.56])
 // Walls and furniture above also drive the indoor light bake. Keep exterior
 // collisions separate and derive them from the site used by the renderer.

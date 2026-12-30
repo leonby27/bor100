@@ -90,7 +90,7 @@ function draw(){
  eye.copy(camera.position)
  site.worldToLocal(eye)
  detail(!motion,motion)
- for(const o of grass)o.visible=!motion||eye.distanceTo(o.boundingSphere.center)<18+o.boundingSphere.radius
+ for(const o of grass)o.visible=eye.distanceTo(o.boundingSphere.center)<o.userData.range+o.boundingSphere.radius
  // Only the distant overview can reuse the pond while orbiting.
  site.userData.still=motion&&eye.y>16&&step++%3!==0
  renderer.render(scene,camera)

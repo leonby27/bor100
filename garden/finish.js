@@ -7,15 +7,35 @@ export function foliage(root){
   let seed=762
   const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   const canvas=document.createElement('canvas')
-  canvas.width=canvas.height=256
+  canvas.width=canvas.height=512
   const ctx=canvas.getContext('2d')
-  for(let j=0;j<64;j++){
-    const t=j*2.39,r=99*Math.sqrt(rnd()),x=128+r*Math.sin(t),y=128+r*Math.cos(t)
-    for(let i=0;i<25;i++){
-      const a=rnd()*Math.PI*2,l=Math.sqrt(rnd())*22
-      const b=.43+.55*rnd()
-      ctx.fillStyle='rgb('+Math.round(250*b)+','+Math.round(250*b)+','+Math.round(222*b)+')'
-      ctx.beginPath();ctx.ellipse(x+Math.sin(a)*l,y+Math.cos(a)*l,1+rnd()*2.2,2+rnd()*4.6,-a,0,Math.PI*2);ctx.fill()
+  // Branchlets taper towards the perimeter. The two sides of a leaf
+  // have different values so they catch the light even on a distant card.
+  function twig(x,y,a,l,weight){
+    const X=x+Math.sin(a)*l,Y=y-Math.cos(a)*l
+    ctx.strokeStyle='#75644a';ctx.lineWidth=weight
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke()
+  }
+  for(let j=0;j<29;j++){
+    const t=j*2.399,l=106+136*rnd()
+    twig(256,256,t,l,2)
+    for(let k=0;k<8;k++){
+      const d=(.2+.088*k)*l,x=256+d*Math.sin(t),y=256-d*Math.cos(t)
+      const u=t+(k%2?1:-1)*(.5+.97*rnd()),len=31+49*rnd()
+      twig(x,y,u,len,1.3)
+      for(let i=0;i<13;i++){
+        const f=.07+i*.077,L=11+13*rnd(),w=L*(.21+.19*rnd())
+        const b=Math.floor((130+125*rnd())*(.78+d*.001))
+        ctx.save();ctx.translate(x+Math.sin(u)*len*f,y-Math.cos(u)*len*f)
+        ctx.rotate(u+(i%2?1:-1)*(.45+rnd()*.97))
+        for(const h of [-1,1]){
+          const g=Math.floor(b*(h<0?.85:1))
+          ctx.fillStyle='rgb('+g+','+g+','+Math.floor(g*.9)+')'
+          ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(w*h*1.72,-L*.38,0,-L)
+          ctx.lineTo(0,0);ctx.fill()
+        }
+        ctx.restore()
+      }
     }
   }
   const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
@@ -54,7 +74,7 @@ export function foliage(root){
       if(drop)tmp.rotation.set(-.21,u,(rnd()-.5)*.44,'YXZ')
       tmp.scale.set(drop?w*.64:w,w*(drop?1.64:pine?.88:birch?1.19:1),w)
       tmp.updateMatrix();sprays.setMatrixAt(i,tmp.matrix)
-      sprays.setColorAt(i++,col.setHex(c).multiplyScalar(.92+rnd()*.45))
+      sprays.setColorAt(i++,col.setHex(c).multiplyScalar(1.02+rnd()*.55))
     }
     if(!orchard)continue
     for(let j=0;j<300;j++){

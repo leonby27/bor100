@@ -44,7 +44,7 @@ for(const stage of ['36','left','right','108'])test('six readiness levels agree 
   cwd:fileURLToPath(new URL('../',import.meta.url)),input:`
    import assert from 'node:assert/strict'
    import {levels,setLevel,visibleWalls,visibleDoors} from './house108/readiness.js'
-   import {hasRight} from './house108/stage.js'
+   import {hasRight,stage} from './house108/stage.js'
    import {walls,portals} from './house108/layout.js'
    import {plan,indoor} from './house108/plan.js'
    import {interior} from './house108/interior.js'
@@ -73,6 +73,8 @@ for(const stage of ['36','left','right','108'])test('six readiness levels agree 
     for(const [key,yes] of [['osb',i<3],['drywall',i===3],['hotPipe',i===3],['cable',i===3],
      ['glass',i>=1],['tile',i>=4],['floor',i>=4],['pool',i>=4],['upholstery',i===5],['ember',i===5&&hasRight]])
      assert.equal(keys.has(key),yes,key+' '+id)
+    for(const key of ['plaid','grove','ochreThrow','groveArt','forestArt','lake'])
+     assert.equal(keys.has(key),stage==='108'&&id==='full',key+' '+id)
     assert.ok(mesh.getObjectByName('Roof'))
     for(const o of mesh.children)assert.ok(o.geometry.attributes.position.array.every(Number.isFinite))
    }

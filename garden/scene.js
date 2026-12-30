@@ -1,3 +1,4 @@
+import {granite,lilies} from './bank.js'
 import {forestEdge} from './forest.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {originalBuildings,edge,pond,jetty,fire,seatsAt,carport,drive,gate,cars,supports,greenhouse,beds,clearGround,paths,orchard,lamps,originalPaths,originalLamps,originalOrchard,buildings,fireSeats} from './layout.js'
@@ -70,15 +71,15 @@ export function garden(live=false,walkable=false){
  function path(points,width=1.08){
    let curve=new T.CatmullRomCurve3(points.map(([x,z])=>new V(x,0,z)))
    const pts=curve.getSpacedPoints(Math.ceil(curve.getLength()*(live?18:3))),b=batch('gravel')
-   const strips=live?[-1,-.84,.84,1]:[-1,1]
+   const strips=live?[-1,-.91,-.6,0,.6,.91,1]:[-1,1]
    pts.forEach((p,i)=>{
      const dir=pts[Math.min(pts.length-1,i+1)].clone().sub(pts[Math.max(0,i-1)]).normalize()
      for(const [j,side] of strips.entries()){
        const edge=live&&Math.abs(side)===1
-       const t=side*width*.5+(edge?.019*sin(i*3.79+side)+.013*cos(i*1.41):0)
+       const t=side*width*.5+(edge?.028*sin(i*3.79+side)+.022*cos(i*.41)+.018*sin(i*.19):0)
        const x=p.x+dir.z*t,z=p.z-dir.x*t,k=b.pos.length/3,m=k-strips.length
-       b.pos.push(x,edge?.003:.022,z);b.normal.push(0,1,0);b.uv.push(x/5,z/5)
-       b.col.push(...color(edge?0x99805d:0xd6c5a9).toArray())
+       b.pos.push(x,edge?.002:.019+.003*cos(i*.58+j)+.007*(1-Math.abs(side)),z);b.normal.push(0,1,0);b.uv.push(x/5,z/5)
+       b.col.push(...color(edge?0x887a50:Math.abs(side)>.8?0xb1a388:0xe6dcc6).toArray())
        if(i&&j)b.idx.push(m-1,k-1,m,k-1,k,m)
      }
    })
@@ -370,6 +371,7 @@ export function garden(live=false,walkable=false){
  }
  for(let i=0;i<9;i++)blob(0x682f13,fx+.27*jitter(),.598,fz+.27*jitter(),.078,.04+rand()*.07,.07,0,0,jitter()*.44,'ember')
  layer='Water'
+ const boulder=live?granite():round
  const [px0,pz0]=live?pond:[9.9,2.7]
  const [jx,jz,jw,jd]=live?jetty:[5,2.7,3.28,2.45]
  const shore=(t,r=1)=>[px0+6.05*cos(t)*r,pz0+5.25*sin(t)*r]
@@ -377,11 +379,13 @@ export function garden(live=false,walkable=false){
  for(let i=0;i<55;i++){
    let [x,z]=shore(i*tau/55,1+jitter()*.018)
    const underJetty=x<jx && Math.abs(z-jz)<1.7
-   add(round,pick([0x948e87,0x767d85,0x898581,0xaaa69e]),x,underJetty?-.58:.056,z,.24+rand()*.48,.18+rand()*.31,.28+.21*sin(i*.88)**2,rand(),rand())
+   add(boulder,pick([0x948e87,0x767d85,0x898581,0xaaa69e]),x,underJetty?-.58:.056,z,.24+rand()*.48,.18+rand()*.31,.28+.21*sin(i*.88)**2,rand(),rand(),0,live?'stone':'matte')
  }
+ if(live)lilies(root)
  for(let i=0;i<56;i++){
    let t=i*2.399,r=Math.sqrt(i)*.185,s=.07+rand()*.085
    const px=px0-1.9+cos(t)*r,pz=pz0+1.8+sin(t)*r*.77
+   if(live){rand();rand();continue}
    disc(pick([0x719038,0x506e32,0x637b2f]),px,.077+rand()*.009,pz,s,.01,s)
    if(i%9===1){
      for(let q=0;q<10;q++)blob(0xffecdf,px+cos(q*.628)*.046,.117,pz+sin(q*.628)*.046,.021,.039,.037,.58,-q*.628+1.57)

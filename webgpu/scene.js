@@ -1,4 +1,5 @@
 import {level} from '../house108/readiness.js'
+import {stage} from '../house108/stage.js'
 import {exteriorVisibility} from './outside.js'
 import {partitionRooms,roomVisibility} from '../house108/visibility.js'
 import {createReflections} from './reflections.js'
@@ -7,7 +8,7 @@ import {presets} from '../daylight.js'
 import {partitionGarden} from '../garden/vegetation.js'
 import {contactLight} from './contact.js'
 import * as T from 'three/webgpu'
-import {attribute, uniform, float, vec2, vec3, vec4, color, positionLocal, positionWorld, cameraPosition,
+import {positionGeometry,attribute, uniform, float, vec2, vec3, vec4, color, positionLocal, positionWorld, cameraPosition,
   normalWorld, materialColor, diffuseColor, screenUV, mix, texture, equirectUV,
   sin, cos, smoothstep, pass, uv} from 'three/tsl'
 import {bloom} from 'three/addons/tsl/display/BloomNode.js'
@@ -32,7 +33,7 @@ function makeSky(scene,sunDir,skyTint,glow){
   scene.add(dome)
 }
 
-function water(o,clock,wind,sunDir,glow,skyTint,reflectionMap){
+function water(o,clock,wind,sunDir,glow,skyTint,reflectionMap,pebbles){
   const mirror=reflectionMap({resolutionScale:.6,generateMipmaps:true})
   mirror.levelNode=float(.72)
   o.add(mirror.target)
@@ -40,13 +41,37 @@ function water(o,clock,wind,sunDir,glow,skyTint,reflectionMap){
   const a=sin(p.x.mul(12).add(p.y.mul(8)).add(t).add(sin(p.y.mul(7).sub(t))))
   const b=cos(p.y.mul(27).sub(p.x.mul(19)).add(t.mul(1.7)).add(a.mul(1.4)))
   const c=sin(p.x.mul(55).add(p.y.mul(31)).sub(t.mul(2.1)).add(b.mul(1.5)))
-  const slope=vec2(a.add(b.mul(.42)),b.add(c.mul(.55))).mul(wind.mul(.65).add(.35))
+  // A travelling capillary wave with a finite lifetime. Avoid a hard seam
+  // when the wavefront wraps back to its source.
+  const q=uv().sub(.5).mul(vec2(12.24,-10.62))
+  function ripple(x,z,phase){
+    const v=q.sub(vec2(x,z)),r=v.length().max(.001)
+    const age=clock.mul(.196).add(phase).fract()
+    const delta=r.sub(age.mul(2.35))
+    const amp=delta.mul(delta).mul(-19).exp().mul(age.mul(3.14159).sin()).mul(sin(delta.mul(49)))
+    return v.div(r).mul(amp)
+  }
+  const rings=ripple(-2.44,-.42,.22).add(ripple(-1.04,2.38,.8)).add(ripple(2.7,.32,.5))
+  const slope=vec2(a.add(b.mul(.42)),b.add(c.mul(.55))).mul(wind.mul(.65).add(.35)).add(rings.mul(1.34))
   mirror.uvNode=screenUV.flipX().add(slope.mul(vec2(.003,.011))).clamp(.001,.999)
-  const n=vec3(slope.x.mul(.06),1,slope.y.mul(.073)).normalize()
-  const fresnel=eye.dot(n).saturate().oneMinus().pow(3).mul(.78).add(.19)
-  const glint=eye.add(sunDir).normalize().dot(n).max(0).pow(440).mul(6)
-  const depth=uv().sub(.5).length().mul(2)
-  const bed=mix(color(0x123b39),color(0x788866),smoothstep(.72,1,depth)).mul(skyTint)
+  const n=vec3(slope.x.mul(.051),1,slope.y.mul(.064)).normalize()
+  const fresnel=eye.dot(n).saturate().oneMinus().pow(3.8).mul(.88).add(.095)
+  const glint=eye.add(sunDir).normalize().dot(n).max(0).pow(680).mul(8)
+  // Refract the view ray into the pond, approximate the intersection
+  // with the sloping bank twice, then attenuate each colour channel.
+  function depthAt(v){
+    const radius=v.div(vec2(6.12,5.31)).length()
+    return smoothstep(.49,1.04,radius).oneMinus().mul(1.38).add(.05)
+  }
+  const ray=eye.negate().refract(n,float(1/1.333))
+  const dx=ray.xz.div(ray.y.negate().max(.24))
+  const depth=mix(depthAt(q.add(dx.mul(depthAt(q)))),depthAt(q),.42)
+  const hit=q.add(dx.mul(depth))
+  const dist=depth.div(ray.y.negate().max(.24))
+  const transmission=dist.mul(vec3(-3.9,-2.16,-2.48)).exp()
+  const caustic=sin(hit.x.mul(15).add(a).add(t)).add(cos(hit.y.mul(18).add(b).sub(t))).abs().mul(-5).exp()
+  const bottom=texture(pebbles,hit.mul(.64)).rgb.mul(caustic.mul(.6).add(1.14))
+  const bed=mix(color(0x113d39),bottom,transmission).mul(skyTint)
   const mat=new T.MeshBasicNodeMaterial()
   mat.colorNode=mix(bed,mirror.rgb,fresnel).add(glow.mul(glint))
   o.material=mat
@@ -57,7 +82,7 @@ function breeze(name,clock,wind){
   const gust=sin(p.x.mul(.97).add(p.z.mul(.46)).add(clock.mul(1.37)))
     .add(sin(p.z.mul(2.76).sub(clock.mul(2.05))).mul(.36))
     .add(sin(p.x.mul(9).sub(p.z.mul(5)).add(clock.mul(3.8))).mul(.18))
-  const strength=name==='Grass'?p.y.mul(.26):name==='Flowers'?p.y.max(0).mul(.085):float(.048)
+  const strength=name==='Grass'?positionGeometry.y.mul(.24):name==='Flowers'?p.y.max(0).mul(.085):float(.048)
   const shift=gust.mul(strength).mul(wind)
   return p.add(vec3(shift,shift.mul(-.085),shift.mul(.41)))
 }
@@ -91,7 +116,7 @@ export async function makeScene(renderer){
       pool.name='Pond'
       pool.position.copy(o.position);pool.rotation.copy(o.rotation);pool.scale.copy(o.scale)
       parent.add(pool)
-      water(pool,clock,wind,sunDir,glow,skyTint,reflectionMap)
+      water(pool,clock,wind,sunDir,glow,skyTint,reflectionMap,plot.userData.bed)
     }else if(parent===plot){
       const pane=plot.getObjectByName(o.name.replace('Reflection','_tint'))
       if(pane)pane.visible=true
@@ -139,8 +164,9 @@ export async function makeScene(renderer){
     let extra=indirect
     if(k==='ember')extra=extra.add(vec3(5,.42,.015))
     if(k==='led')extra=extra.add(vec3(1,.69,.36).mul(lamp.mul(7).add(.65)))
-    if(k==='parchment')extra=extra.add(vec3(1,.61,.26).mul(lamp.mul(.48).add(.17)))
-    if(['sage','rug','linen','clay','upholstery','loom','weave','pineFabric','honey'].includes(k))
+    if(k==='parchment')extra=extra.add(vec3(1,.61,.26).mul(stage==='108'?lamp.mul(1.02).add(.34):lamp.mul(.48).add(.17)))
+    if(k==='forestArt')extra=extra.add(diffuseColor.rgb.mul(positionLocal.y.lessThan(126).select(.6,.015)))
+    if(['plaid','grove','ochreThrow','sage','rug','linen','clay','upholstery','loom','weave','pineFabric','honey'].includes(k))
       extra=fabric
     if(k==='stone'||k==='tile')m.colorNode=stone
     if(k==='exterior')m.color.multiply(new T.Color(.77,.84,.91))
@@ -171,17 +197,23 @@ export async function makeScene(renderer){
     if(gusts.has(o.name))m.positionNode=gusts.get(o.name)
     if(o.name==='Foliage'&&m.map){
       // A filtered cutoff avoids the stipple of alpha-to-coverage on distant cards.
-      m.alphaTest=.36
+      m.alphaTest=.29
       m.map.anisotropy=4
     }
     if(o.name==='Foliage'||o.name==='Grass'){
       m.color=m.color.clone().multiply(o.name==='Grass'?new T.Color(.94,1.03,.96):new T.Color(.93,1,.91))
-      m.emissiveNode=diffuseColor.rgb.mul(skyTint).mul(o.name==='Grass'?.17:.32)
+      const back=eye.negate().dot(sunDir).max(0).pow(3)
+      m.emissiveNode=diffuseColor.rgb.mul(skyTint.mul(o.name==='Grass'?.39:.27).add(glow.mul(back).mul(.39)))
+    }
+    if(o.name==='Water_stone'){
+      const wet=smoothstep(.062,.166,positionLocal.y.add(sin(positionLocal.x.mul(31)).mul(.009))).oneMinus()
+      m.roughnessNode=wet.mul(-.61).add(.9)
+      m.colorNode=materialColor.rgb.mul(wet.mul(-.51).add(1.24))
     }
     if(o.name==='Grass'){
       // Fade the blades into the photographic ground at distance.
       const distance=positionWorld.sub(cameraPosition).length()
-      const height=smoothstep(6,19,distance).oneMinus()
+      const height=smoothstep(o.userData.range*.58,o.userData.range,distance).oneMinus()
       m.positionNode=m.positionNode.mul(vec3(1,height,1))
     }
     if(m.name==='grass'){
@@ -207,6 +239,16 @@ export async function makeScene(renderer){
   }
   if(level.furnished)bulb(-.76,.46,-2.14,.86,1.32)
   if(level.finished)bulb(-2.15,2.25,3.74,4.6,2.9)
+  // Local fill at the diffusers. Short ranges keep the light on the
+  // adjacent plaster, bedside textiles and worktop. Reuse the fixture loop.
+  if(level.furnished&&stage==='108'){
+    for(const z of [.57,2.93])bulb(8.46,1.27,z-3,.93,1.24)
+    for(const x of [7.56,9.20])bulb(x-9,1.62,.82,.22,.78)
+    bulb(-1.16,1.91,-1.46,2.1,2.16)
+    bulb(1.82,1.65,-1.7,1.45,1.62)
+    bulb(2.33,1.34,2.19,.47,1.02)
+    bulb(5.72,1.30,1.77,.35,.92)
+  }
   // Soft pools of light under the path fixtures, batched into one mesh.
   const pools=new T.InstancedMesh(new T.PlaneGeometry(2.6,2.6),new T.MeshBasicNodeMaterial({
     transparent:true,blending:T.AdditiveBlending,depthWrite:false
@@ -267,7 +309,7 @@ export async function makeScene(renderer){
       setViewer(camera)
       viewer.copy(camera.position)
       plot.worldToLocal(viewer)
-      for(const o of blades)o.visible=o.boundingSphere.center.distanceTo(viewer)<19+o.boundingSphere.radius
+      for(const o of blades)o.visible=o.boundingSphere.center.distanceTo(viewer)<o.userData.range+o.boundingSphere.radius
       if(inside!==indoor)illuminate(preset,indoor)
       for(const [glass,id] of indoorMirrors)glass.visible=room===id
     }

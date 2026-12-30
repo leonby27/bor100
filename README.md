@@ -56,6 +56,8 @@
 
 В прогулке и интерактивном обзоре участка установлен дом «Бор 108» по планировке 01В, 18 × 6 м. [Фасад из сада](https://leonby27.github.io/bor100/project.html#walk/facade) · [Кухня-гостиная](https://leonby27.github.io/bor100/project.html#walk/living). План и модель используют ту же геометрию.
 
+Чтобы увидеть обновлённую мебель, текстиль и картины, выберите дом 108 м² с мебелью. Варианты 36 и 72 м² сохранили прежние интерьеры. Откройте [гостиную](https://leonby27.github.io/bor100/project.html?stage=108&finish=full#walk/living), [спальню](https://leonby27.github.io/bor100/project.html?stage=108&finish=full#walk/bedroom) или [кабинет](https://leonby27.github.io/bor100/project.html?stage=108&finish=full#walk/office). В саду можно перейти к [дорожке](https://leonby27.github.io/bor100/project.html#walk/trail), [берегу пруда](https://leonby27.github.io/bor100/project.html#walk/shore) и [кувшинкам](https://leonby27.github.io/bor100/project.html#walk/pads).
+
 [Начать у двери в гостиной](https://leonby27.github.io/bor100/project.html#walk/garden) · [Начать на террасе](https://leonby27.github.io/bor100/project.html#walk/terrace)
 
 Входная дверь и обе двери на террасу открываются наружу. Все восемь межкомнатных дверей распашные. Из прихожей в кухню-гостиную ведёт свободный проход шириной 100 см. В ванной и туалете полотна 60 × 200 см открываются внутрь. Подойдите к любой из них с любой стороны, и она автоматически откроется. После прохода дверь закроется. Проходы из гостиной в боковые холлы остаются свободными.
@@ -86,7 +88,7 @@
 
 Прогулка использует собственную детализацию интерьера и расчёт рассеянного света. План, проёмы и мебель заданы в `house108/`. Команда `npm run build -- --project` обновляет страницы и модули прогулки в `dist` без пересборки автономных файлов. Для пересчёта освещения после изменения геометрии выполните `node house108/lighting/build.mjs 160` с установленным компилятором C++17, затем `npm run build`. Готовый расчёт и фототекстуры входят в сборку. Экспортируемые модели используют базовую детализацию.
 
-Материалы [Poly Haven](https://polyhaven.com/license) с лицензией CC0 включают [дуб](https://polyhaven.com/a/oak_veneer_01), [паркет](https://polyhaven.com/a/wood_floor), [шерсть](https://polyhaven.com/a/poly_wool_herringbone), [лён](https://polyhaven.com/a/rough_linen), [штукатурку](https://polyhaven.com/a/white_plaster_02), [камень](https://polyhaven.com/a/marble_01), [траву](https://polyhaven.com/a/grass_ground) [небо](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), [гравий](https://polyhaven.com/a/gravelly_sand), [скальную породу](https://polyhaven.com/a/rock_face_03) и [кору](https://polyhaven.com/a/bark_brown_01).
+Материалы [Poly Haven](https://polyhaven.com/license) с лицензией CC0 включают [дуб](https://polyhaven.com/a/oak_veneer_01), [паркет](https://polyhaven.com/a/wood_floor), [шерсть](https://polyhaven.com/a/poly_wool_herringbone), [лён](https://polyhaven.com/a/rough_linen), [штукатурку](https://polyhaven.com/a/white_plaster_02), [камень](https://polyhaven.com/a/marble_01), [траву](https://polyhaven.com/a/grass_ground), [гравийную дорожку](https://polyhaven.com/a/gravel_floor), [гальку](https://polyhaven.com/a/ganges_river_pebbles), [небо](https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky), [гравий](https://polyhaven.com/a/gravelly_sand), [скальную породу](https://polyhaven.com/a/rock_face_03) и [кору](https://polyhaven.com/a/bark_brown_01).
 
 ### Производительность прогулки и обзора участка
 

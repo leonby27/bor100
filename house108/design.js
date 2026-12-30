@@ -1,4 +1,5 @@
 import {roughIn} from './roughIn.js'
+import {studio} from './studio.js'
 import {decor} from './decor.js'
 import {hasLeft,hasRight,left,right,mid,span,deckWidth} from './stage.js'
 import {bathtub} from './bath.js'
@@ -17,9 +18,10 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
  const art=(x,z,y,w,h,ang,warm=false)=>{
   const panel=(size,key,off)=>box(x+sin(ang)*off-(w-size)/2,z+cos(ang)*off-1,y-(h-size)/2,w-size,2,h-size,key,0,0,ang)
   panel(0,'walnut',0);panel(2.6,'ivory',.65)
-  const print=x===22&&z<280?'herbarium':x===1285?'abstract':x===1322||x===1283?'herbarium':warm?'dunes':'hills'
+  const print=home&&x>1700?'forestArt':x===22&&z<280?'herbarium':x===1285?'abstract':x===1322||x===1283?'herbarium':warm?'dunes':'hills'
   add(new T.PlaneGeometry(w-12,h-12),print,x+sin(ang)*1.8,z+cos(ang)*1.8,y,0,ang)
  }
+ const home=hasLeft&&hasRight?studio({box,add,cyl,rod,tube,vase,plant,block,orb}):null
  const finish=decor({box,add,cyl,rod,tube,plant,vase,orb,pillow})
  const osb=level?.osb,rough=level?.rough,finished=!level||level.finished
  // Structure, continuous reveals and glazing
@@ -141,6 +143,7 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
   facade(null)
  }
  drapes(walls[0][5])
+ if(home){facade(1);home.rear(walls[1][5],curtain);facade(null)}
  function slats(x,z,d,sign=1,h=270){
   box(x,z,0,2,d,h,'walnut')
   for(let n=0;n<d-2;n+=4.5)box(x+(sign===1?2:-2),z+n,0,2,3.55,h,'oak')
@@ -152,7 +155,10 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
    slats(1778,a,b-a,-1,130)
    box(1775,a,130,3,b-a,1,'led')
   }
-  if(p>234||p+w<116||s>226||s+h<148)art(1778,175,187,115,74,-PI/2,false)
+  if(home)for(const [a,b] of (s>269||s+h<131?[[32,317]]:[[32,Math.min(p,317)],[Math.max(p+w,32),317]])){
+   if(b>a)box(1778.5,a,131.4,1.35,b-a,138.4,'moss')
+  }
+  if(home?(p>253||p+w<97||s>231||s+h<144):(p>234||p+w<116||s>226||s+h<148))art(home?1777.8:1778,175,187,home?153:115,home?85:74,-PI/2,false)
   facade(null)
  }
  function bed(x,z,d,right=false,id=right?'master':'guest'){
@@ -165,8 +171,9 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
   box(x0+(right?-9:0),z-2,12,9,d+4,91,'upholstery',4)
   for(let i of [-1,1])add(pillow(46,71,19,i),'linen',px(35),c+i*d*.242,61,0,i*.05,-s*.2)
   add(blanket(143,d,32,1.8),'linen',px(129),c,60)
-  add(blanket(48,d+6,32,3.7),garden?'sage':right?'clay':'basket',px(159),c,65)
+  add(blanket(home?64:48,d+6,32,3.7),home?(right?'plaid':garden?'grove':'ochreThrow'):garden?'sage':right?'clay':'basket',px(159),c,65)
   add(pillow(37,54,15,3),garden?'clay':'sage',px(59),c,65,0,0,-s*.44)
+  home?.sleep(x,z,d,right,garden)
   finish.bed(x,z,d,right,garden)
   for(const Z of garden?[55,259]:[z-28,z+d+28]){
    const X=px(right?20:25),w=garden?40:42
@@ -201,7 +208,7 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
    for(let i=0;i<n;i++){
     if(side){
      const fx=reverse?x+w:x-2
-     box(fx,z+i*d/n,4,2,d/n-.65,h-5,'cream',.3);box(fx+(reverse?2:-2),z+(i+.85)*d/n,79,2,2,53,'brass')
+     box(fx,z+i*d/n,4,2,d/n-.65,h-5,home?'pine':'cream',.3);box(fx+(reverse?2:-2),z+(i+.85)*d/n,79,2,2,53,'brass')
     }else{
      const fz=reverse?z-2:z+d
      box(x+i*w/n,fz,4,w/n-.6,2,h-5,'cream',.3);box(x+(i+.86)*w/n,fz+(reverse?-2:2),79,2,2,53,'brass')
@@ -255,7 +262,7 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
   }
  }
  // Living room
- piece('sofa','Угловой диван',null,823.5,205)
+ piece('sofa',home?'Угловой диван и столик':'Угловой диван',null,823.5,205)
  block(725,198,197,72);block(850,140,72,61)
  finish.runner(667,126,259,168,.21,'loom')
  for(const [x,z,w,d] of [[725,198,197,72],[850,140,72,65]]){
@@ -277,12 +284,14 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
  for(let i=0;i<4;i++)box(732+i*5,195,46.6,5.2,38,1.2,i===1?'basket':'sage',.5)
  box(732,194,16,20,1.6,31,'sage',.65)
  for(let i=0;i<12;i++)cyl(733+i*1.6,194,12,.35,5,'linen')
+ home?.sofa()
  piece('tv','ТВ и тумба')
  finish.tvWall()
  box(620,63,19,21,155,25,'walnut',1.2);block(620,63,21,155)
  box(625,69,69,4.7,144,82,'black',1.3);box(629.8,70,70,.25,142,80,'screen')
  plant(631,80,45,7,30);vase(632,201,45,7,17,'ceramic')
  piece()
+ home?.living()
  box(781,23,.4,86,103,3,'stone',.7)
  block(793,27,61,52)
  cyl(824,51,3.4,22,74,'black',22,0,0,.92)
@@ -361,6 +370,7 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
   box(X-12,z+8,76,24,16,2,'steel',.5);cyl(X,z+15,78,2,23,'steel')
   box(X-31,z+16,88,62,4,37,'steel',1.3);box(X-30,z+19.9,89,60,.32,35,'screen')
   box(X-20,z+32,76,40,11,1,'metal',.45);orb(X+30,z+38,77,3,5,1.6,'metal')
+  if(home)add(new T.PlaneGeometry(59.6,34.6),'forestArt',X,z+20.26,106.5)
   finish.desk(x,z,study)
   books(x+7,z+20,76);plant(x+120,z+36,76,7,28)
  }
@@ -408,10 +418,10 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
  }
  block(950,520,230,60);block(1120,388,60,60);block(1120,448,60,72)
  box(950,521,6,170,58,79,'oak');box(1120,448,6,60,132,79,'oak')
- for(let i of [1011,1065])box(i,520,6,53,2,79,'cream')
+ for(let i of [1011,1065])box(i,520,6,53,2,79,home?'pine':'cream')
  box(1119,449,7,2,70,78,'cream')
  for(const y of [7,33,59]){
-  box(951,520,y,58,2,25.4,'cream');box(963,518,y+21,34,2,1.2,'metal')
+  box(951,520,y,58,2,25.4,home?'pine':'cream');box(963,518,y+21,34,2,1.2,home?'brass':'metal')
  }
  box(950,520,85,170,60,4,'stone',.5);box(1120,448,85,60,132,4,'stone',.5)
  basin(1053,550,'steel')
@@ -487,10 +497,15 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
   for(const y of [4,40])box(x,537,y,w,43,4,'oak',1)
   for(const side of [x+1,x+w-4])box(side,537,4,3,43,36,'oak')
   box(x,537,44,w,43,6,'sage',2.8)
+  home?.bag()
   finish.bench(x,w)
   block(x,537,w,43)
   piece()
  }
+ home?.hall()
+ home?.bedrooms()
+ home?.office()
+ home?.bath()
  finish.entry()
  finish.walls()
  finish.washrooms()
@@ -584,7 +599,8 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
    cyl(1133,z,111,1.2,5,'steel')
    add(new T.TorusGeometry(2.5,.65,6,14),'ceramic',1132,z+4,95,0,PI/2)
  }
- for(let x of [1020,1074])box(x,518,79,34,2,1.25,'metal')
+ for(let x of [1020,1074])box(x,518,79,34,2,1.25,home?'brass':'metal')
+ home?.kitchen()
  finish.kitchen()
  box(1117,401,82,2,2,63,'metal')
  // Terrace chairs and coffee table
@@ -612,6 +628,7 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
  return (index,wall)=>{
   buildWall(wall,index)
   if(index===0)drapes(wall[5])
+  if(home&&index===1){facade(1);home.rear(wall[5],curtain)}
   if(hasRight&&index===3)suiteDecor(wall[5][0])
   facade(null)
  }

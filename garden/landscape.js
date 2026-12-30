@@ -1,3 +1,5 @@
+import natureMaps from './natureMaps.js'
+import {meadow} from './meadow.js'
 import * as T from 'three'
 import {Reflector} from 'three/addons/objects/Reflector.js'
 import {borders} from './borders.js'
@@ -18,7 +20,7 @@ export function textureSet(ready){
       if(disposed)map.dispose()
       else if(--remaining===0)ready()
     }
-    const map=loader.load(assets.textures[path],complete,undefined,complete)
+    const map=loader.load(natureMaps[path]||assets.textures[path],complete,undefined,complete)
     if(color)map.colorSpace=T.SRGBColorSpace
     if(path!=='sky.jpg'){
       map.wrapS=map.wrapT=T.RepeatWrapping
@@ -33,21 +35,26 @@ export function textureSet(ready){
   }}
 }
 
-function water(){
+function water(pebbles){
   const shader={...Reflector.ReflectorShader}
-  shader.uniforms={...shader.uniforms,time:{value:0}}
-  shader.vertexShader='varying vec3 surface;\n'+shader.vertexShader.replace('vUv =','surface=(modelMatrix*vec4(position,1.)).xyz; vUv =')
-  shader.fragmentShader='uniform float time; varying vec3 surface;\n'+shader.fragmentShader
+  shader.uniforms={...shader.uniforms,pebbles:{value:pebbles},time:{value:0}}
+  shader.vertexShader='varying vec2 bank; varying vec3 surface;\n'+shader.vertexShader.replace('vUv =','bank=position.xy;surface=(modelMatrix*vec4(position,1.)).xyz; vUv =')
+  shader.fragmentShader='uniform sampler2D pebbles; varying vec2 bank; uniform float time; varying vec3 surface;\n'+shader.fragmentShader
     .replace('vec4 base = texture2DProj( tDiffuse, vUv );',`
       vec2 uv=vUv.xy/vUv.w;
       vec2 p=surface.xz;
       float r=sin(p.x*13.+p.y*9.+sin(p.y*8.+time*.74)+time*1.24)*.33+sin(p.y*25.+p.x*14.+sin(p.x*33.+time*.7)-time*1.72)*.23+sin(p.x*35.-p.y*38.+sin(p.y*45.)+time*2.35)*.13;
       float crest=pow(max(0.,sin(31.*p.y-17.*p.x+r*4.+time)),18.);
       vec3 eye=normalize(cameraPosition-surface);
-      float fresnel=.14+.72*pow(1.-clamp(eye.y,0.,1.),2.);
+      float fresnel=.105+.84*pow(1.-clamp(eye.y,0.,1.),3.8);
+      float depth=1.38*(1.-smoothstep(.49,1.04,length(bank)))+.05;
+      vec3 ray=refract(-eye,normalize(vec3(.04*sin(p.x*23.+r),1.,.064*r)),.75);
+      float distanceToBed=depth/max(-ray.y,.24);
+      vec3 gravel=texture2D(pebbles,(p+ray.xz*distanceToBed)*.64).rgb;
+      vec3 bottom=mix(vec3(.006,.047,.041),gravel*1.14,exp(-distanceToBed*vec3(3.9,2.16,2.48)));
       uv+=vec2(.004*sin(p.x*29.+r),.019*r);
       vec4 base=texture2D(tDiffuse,clamp(uv,.001,.999));`)
-    .replace('blendOverlay( base.rgb, color )','mix(color*(1.+r*.24),base.rgb,fresnel)+vec3(.17,.18,.16)*crest*smoothstep(.35,.68,r)')
+    .replace('blendOverlay( base.rgb, color )','mix(bottom*(1.+r*.12),base.rgb,fresnel)+vec3(.17,.18,.16)*crest*smoothstep(.35,.68,r)')
   const mesh=new Reflector(new T.CircleGeometry(1,112),{textureWidth:768,textureHeight:512,multisample:0,clipBias:.001,color:0x326161,shader})
   mesh.rotation.x=-Math.PI/2
   mesh.scale.set(pond[2],pond[3],1)
@@ -59,7 +66,7 @@ function water(){
 // Take one local reflection for the glazing nearest the camera. The exterior
 // panes share a plane per facade. Reflection passes never render each other.
 function reflections(plot){
-  const pool=water(),mirrors=[pool]
+  const pool=water(plot.userData.bed),mirrors=[pool]
   const shader={...Reflector.ReflectorShader}
   shader.fragmentShader=shader.fragmentShader.replace('blendOverlay( base.rgb, color )','mix(color,base.rgb,.27)')
   const origin=new T.Vector3(),eye=new T.Vector3()
@@ -116,6 +123,7 @@ function lawn(plot){
       for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++)
         if(i*i+j*j<=25&&Math.abs(z+j*.1)<25)mask[index(x+i*.1,z+j*.1)]=1
   }
+  meadow(plot,mask,shade)
   const ao=new T.DataTexture(shade,W,H,T.RedFormat)
   ao.magFilter=ao.minFilter=T.LinearFilter
   ao.needsUpdate=true
@@ -123,7 +131,7 @@ function lawn(plot){
   patch(...fire,.68,.68,.67,194)
   for(const [x,z] of cars)patch(x,z,1.3,3.54,.8,222)
   ao.channel=1
-  for(const name of ['Field_grass','Field_gravel','Fire_gravel']){
+  for(const name of ['Lawn','Field_grass','Field_gravel','Fire_gravel']){
     const ground=plot.getObjectByName(name)
     const g=ground.geometry,p=g.attributes.position
     const uv=[]
@@ -132,43 +140,6 @@ function lawn(plot){
     ground.material.aoMap=ao
   }
 
-  // Clumps of tapered blades, distributed in patches of varied colour and height.
-  let seed=814
-  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-  const blade=new T.BufferGeometry(),pos=[],rgb=[]
-  for(let j=0;j<6;j++){
-    const a=2.4*j,x=Math.cos(a)*.024,z=Math.sin(a)*.024,h=.04+.048*rand()
-    pos.push(x-z*.32,0,z+x*.32, x+z*.32,0,z-x*.32, x*2.35,h,z*2.35)
-    rgb.push(.34,.34,.27,.39,.39,.3,1.4,1.39,1)
-  }
-  blade.setAttribute('position',new T.Float32BufferAttribute(pos,3))
-  blade.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
-  const normals=Array.from({length:pos.length},(_,i)=>+(i%3===1))
-  blade.setAttribute('normal',new T.Float32BufferAttribute(normals,3))
-  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
-  mat.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nnormal=normalize(mat3(viewMatrix)*vec3(0.,1.,0.));')}
-  const tmp=new T.Object3D(),color=new T.Color()
-  for(let i=-edge;i<edge;i+=10)for(let j=-25;j<25;j+=10){
-    const grass=new T.InstancedMesh(blade,mat,6400)
-    let count=0
-    for(let k=0;k<6400;k++){
-      const x=i+10*rand(),z=j+10*rand(),id=index(x,z)
-      if(x>=edge)continue
-      if(mask[id]||inside(x,z,drive,.05)||Math.hypot(x-fire[0],z-fire[1])<3.54||((x-pond[0])/6.35)**2+((z-pond[1])/5.55)**2<1)continue
-      const lush=.5+.24*Math.cos(x*1.6+z)+.26*Math.sin(z*1.7+x*.61)
-      tmp.position.set(x,-.003,z)
-      tmp.rotation.y=rand()*6.28
-      tmp.scale.set(1,.44+rand()*.63+lush*.41,1)
-      tmp.updateMatrix()
-      grass.setMatrixAt(count,tmp.matrix)
-      color.setHSL(.183+.056*rand(),.43+rand()*.3,.08+.083*rand()+.04*lush).multiplyScalar(shade[id]/255)
-      grass.setColorAt(count++,color)
-    }
-    grass.count=count
-    grass.receiveShadow=true
-    grass.name='Grass'
-    plot.add(grass)
-  }
   return ao
 }
 
@@ -202,7 +173,7 @@ export function landscape(scene,plot,ready,walk=false){
   for(const node of plot.children){
     const m=node.material,k=m.name
     if(k==='grass'){
-      m.map=load('grass.jpg')
+      m.map=load('grass_ground_diff_1k.jpg')
       m.roughness=1
       m.onBeforeCompile=s=>{
         s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
@@ -212,7 +183,7 @@ export function landscape(scene,plot,ready,walk=false){
           diffuseColor.rgb*=mix(vec3(.64,.76,.60),vec3(1.16,1.08,.96),v);
         `)
       }
-      m.color.setRGB(1.65,2.38,2.75)
+      m.color.setRGB(1.65,3.55,3.36)
     }
     if(k==='gravel'){
       m.onBeforeCompile=shader=>{
@@ -223,7 +194,7 @@ export function landscape(scene,plot,ready,walk=false){
       }
     }
     const entry={
-      gravel:['gravelly_sand',1.8,.75,[1.18,1.73,2.4]],
+      gravel:['gravel_floor',2.45,.84,[1.07,1.52,2.03]],
       bark:['bark_brown_01',1,.76,[3.2,3.3,3.5]],
       timber:['oak_veneer_01',1,.54,[1.36,1.97,3.2]],
       fabric:['rough_linen',1,.5,[1.45,1.2,.92]],
@@ -242,12 +213,20 @@ export function landscape(scene,plot,ready,walk=false){
     }
     if(walk)node.renderOrder=node.name==='Foliage'?4:2
   }
+  plot.userData.bed=load("ganges_river_pebbles_diff_1k.jpg")
   const mask=lawn(plot)
   const mirrors=reflections(plot)
   scene.add(plot)
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   // Reuse the reflected image while only the ripples move.
+  const cells=plot.children.filter(m=>m.name==='Grass')
+  const viewer=new T.Vector3()
   function renderWalk(renderer,camera,still=false){
+    plot.worldToLocal(viewer.copy(camera.position))
+    for(const o of cells){
+      if(!o.boundingSphere)o.computeBoundingSphere()
+      o.visible=viewer.distanceTo(o.boundingSphere.center)<o.userData.range+o.boundingSphere.radius
+    }
     const {pool}=mirrors
     if(!still)pool.userData.seen=false
     plot.userData.still=still

@@ -84,7 +84,7 @@ export function openings(poses){
 export function exteriorVisibility(plot,sun){
   const layer=14
   const locate=openings(applied),intersects=apertureTest()
-  const vegetation=new Set(['Grass','Flowers','Foliage','Understory','Blooms','Pebbles','Twigs','Pond'])
+  const vegetation=new Set(['Grass','Flowers','Foliage','Understory','Blooms','Pebbles','Twigs','Lawn','LilyPads','Pond'])
   for(const o of plot.children)if(vegetation.has(o.name)||/^(MixedForest|Pines|Orchard|Neighbors)_/.test(o.name))o.layers.set(layer)
   sun.shadow.camera.layers.enable(layer)
   let holes=null,animated=true

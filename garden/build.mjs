@@ -29,7 +29,7 @@ if(process.argv.includes('--walk')){
 
 if(process.argv.includes('--walk108')){
  writeFileSync(new URL('../../Bor-108-Interiors.html',import.meta.url),interiorsPage(true))
- const entry=page.replace('<body>',`<body><script>if(!location.hash)history.replaceState(null,'','#walk')</script>`)
+ const entry=page.replace('<body>',`<body><script>if(!location.hash)history.replaceState(null,'','#walk/living')</script>`)
  writeFileSync(new URL('../../Bor-108-Walk.html',import.meta.url),entry+'<!--'+credits.replaceAll('--','–')+'-->')
 }
 

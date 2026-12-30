@@ -35,6 +35,12 @@ export function walkPanel(height, icons, icon) {
       <circle r="43" fill="#db5625" stroke="white" stroke-width="9"/><path d="M0 -28L21 19 0 10 -21 19Z" fill="white"/></g>
     </svg></div>
     <button class="pill fp-inline" data-act="furniture" ${level.furnished?'':'hidden'}>Мебель и окна</button><div class="map-key">${buildings.map(({name},i)=>`<button data-visit="${spots.buildings+i}"><b>${i+1}</b>${name}</button>`).join('')}</div>
+    <h3>Прогулка по саду</h3><div class="garden-stops">
+      <button data-visit="${spots.lawn}">${icon('trees')}Из дома</button>
+      <button data-visit="${spots.trail}">${icon('trees')}Дорожка</button>
+      <button data-visit="${spots.shore}">${icon('droplets')}Берег</button>
+      <button data-visit="${spots.pads}">${icon('droplets')}Кувшинки</button>
+    </div>
     ${annexButtons()}<div class="garden-stops">
       <button class="overview-stop" data-visit="${spots.site}">${icon('move-3d')}Весь участок</button>
       <button data-visit="${spots.garden}">${icon('door-open')}Выход в сад</button>

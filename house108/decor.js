@@ -47,10 +47,20 @@ export function decor({box,add,cyl,rod,tube,plant,vase,orb,pillow}){
    box(front+(s>0?1:-2.3),z-5,y+5,1.3,10,1.5,'brass',.4)
   }
   const X=x-s*5
+  if(hasLeft&&hasRight&&(x>1500||z<300)&&rod&&orb){
+   vase(X,z,49,6.6,13,'sageGlaze')
+   for(let j=0;j<4;j++){
+    const a=2.4*j
+    const u=X+7*cos(a),v=z+7*sin(a),h=82+5*sin(j)
+    rod([X,z,59],[u,v,h],.18,'olive')
+    for(let i=0;i<5;i++)orb(u+1.6*cos(i*2.4),v+1.6*sin(i*2.4),h+.8*sin(i),1.85,1.8,1.3,'ivory')
+   }
+  }else{
   cyl(X,z,49,7,1,'brass')
   vase(X,z,50,6.8,15,'sageGlaze')
   cyl(X,z,63,1.1,9,'brass')
   shade(X,z,70,12,16,'parchment')
+  }
   if(z<160||z>410)journal(x+s*12-7.5,z-10,49,'pine')
   else bowl(x+s*13,z,49,6,'clay')
  }
@@ -243,12 +253,14 @@ export function decor({box,add,cyl,rod,tube,plant,vase,orb,pillow}){
    pictureLight(1282,289,197,1)
    runner(1212,309,246,64,.28,'weave')
    // Pinboard on the solid office wall, out of the window and door reveals.
+   if(!hasLeft){
    box(1200.1,39,110,2.3,121,81,'walnut')
    box(1202.4,41,112,1,117,77,'basket')
    for(const [z,y,w,h,k] of [[48,148,24,32,'ivory'],[79,151,35,25,'sage'],[122,143,24,37,'cream'],[65,119,38,21,'linen'],[119,119,23,18,'clay']]){
     box(1203.5,z,y,.35,w,h,k)
     orb(1204,z+w/2,y+h-2,1,1,1,'brass')
     for(let i=0;i<3;i++)box(1203.9,z+3,y+3+i*2,.18,w-7-i*2,.45,'walnut')
+   }
    }
    wardrobe()
   }

@@ -21,7 +21,7 @@ function drawing({id,boxes}){
   return b(0,0,w,d,paper,6)+b(s?0:61,0,139,d,id==='master'?'#bdd0c5':'#d7e2d5',5)+b(s?23:141,0,36,d,mint,3)+
    Array.from({length:n},(_,i)=>pillow(s?151:8,8+i*d/n,41,d/n-16)).join('')
  }
- if(id==='sofa')return b(0,58,197,72,mint,9)+b(125,0,72,78,mint,9)+[4,66,128].map(u=>b(u,61,60,50,'#c7dccf',6)).join('')+b(128,5,50,54,'#c7dccf',6)+b(5,113,187,13,mint,6)+b(180,4,13,105,mint,6)+b(143,80,24,24,paper,5)
+ if(id==='sofa')return (boxes.length===3?b(23,2,77,50,paper,25)+b(37,13,16,24,wood,1)+dot(x+74,z+27,10,wood,line):'')+b(0,58,197,72,mint,9)+b(125,0,72,78,mint,9)+[4,66,128].map(u=>b(u,61,60,50,'#c7dccf',6)).join('')+b(128,5,50,54,'#c7dccf',6)+b(5,113,187,13,mint,6)+b(180,4,13,105,mint,6)+b(143,80,24,24,paper,5)
  if(id==='table')return b(0,0,w,d,'#e6c399',12)+[x+30,x+90].map(u=>[z+18,z+57].map(v=>dot(u,v,12,paper,line)).join('')).join('')+dot(cx,cz,9,ink)
  if(id.startsWith('chair')||id==='seat'||id==='smallSeat')return b(0,0,w,d,mint,8)+b(0,id.startsWith('chair')&&z<90?-2:d-4,w,6,wood)
  if(id==='desk'||id==='study')return home+b(39,12,62,6,ink)+b(50,32,40,11,paper)+dot(x+120,z+36,7,mint,line)+b(6,19,23,29,mint)
@@ -107,7 +107,7 @@ export function planArt({furn=true,poses,editor=true}={}){
 }
 
 // For each compass direction find the shortest straight translation before
-// any part of the footprint hits an obstacle. A sofa has two rectangles.
+// any part of the footprint hits an obstacle. The sofa and reading table move as a group.
 export function guides(selected,poses,scale,linked){
  const group=[...items.values()].filter(o=>o.id===selected||linked&&o.parent===selected)
  const bodies=group.flatMap(o=>rectangles(o,poses[o.id]))
