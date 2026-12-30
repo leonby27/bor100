@@ -1,5 +1,19 @@
 # БОР · Мастерская
 
+## Главный экран «Бор 108»
+
+Для утреннего вида использован рендер модели «Бор 108» со стороны сада. Вечерний кадр получен изменением освещения утреннего вида во встроенном ImageGen. Оба изображения сохранены в WebP размером 1774 × 887 пикселей. Векторный чертёж в `atelier/drawings.js` использует те же координаты и то же кадрирование.
+
+### dist/atelier/assets/bor108-morning.webp
+
+Create a photorealistic architectural photograph from this exact 3D reference, a wide 2:1 full-bleed homepage hero. CAMERA AND GEOMETRY LOCK: match the reference pixel for pixel in placement and perspective. Preserve all margins, don't zoom in. Entire long low 18 by 6 m single storey timber house is centered with breathing space left and right, roof ridge at 28% height and deck at 73%. Left gable with one narrow tall side window, long garden facade extending to right. Preserve every window and glazed door, their relative widths, ribbed charcoal standing seam gable roof, slim single black chimney, warm honey larch vertical battens, low timber deck with shallow mono-pitch canopy on EXACTLY FIVE slender timber posts, chairs and sofa, planters and right hand step. Realistic glazing with soft tree reflections. Change only realism, materials, lighting and surroundings. A quiet clearing among tall mature Scots pines and a few delicate silver birches in Belarus, soft blue sky between pines, understated contemporary garden, low native ornamental grasses and fern clusters by the edges, gently irregular lush grassy lawn with pine tree shadows in foreground. Fresh clear early summer morning, warm raking sunlight from upper left catches the wood, cool long dappled shadows, subtle haze through background pines. Sophisticated, naturalistic editorial architecture photography, very fine details, tactile natural materials, credible scale. No people, no text, no cars, no logos, no fence, no extra buildings, no additions to the structure, no typography or border.
+
+### dist/atelier/assets/bor108-evening.webp
+
+Lighting edit only. Turn this EXACT 2:1 photograph into an elegant early blue hour evening architectural photograph, just after sunset, soft cool twilight sky and darkening blue-green pine forest, warmly illuminated interiors visible through the existing glass windows, subtle warm pools of light from small recessed lights under the terrace canopy, realistic soft warm spill onto the decking. Keep the warm wood siding legible, tranquil, cinematic, still photoreal. This will be cross-faded with the reference, so strictly LOCK THE CAMERA AND EVERY EDGE to the original. Do not move, change, add or delete anything else. Keep all four image borders, identical framing and scale, placement of house, ALL rooflines, chimney, facade, exactly five timber posts, stairs, all doors and windows, plants, furniture and trees in identical pixel positions. No zoom, no changes to architecture or landscape, no additional fixtures or light strips, no people, no text.
+
+## Материалы исходной версии «Бор 100»
+
 Встроенный ImageGen подготовил три новых архитектурных вида для макета. Все фотографии на странице являются визуализациями. Прототип для первого кадра — уменьшенная до 850 пикселей копия dist/bor/assets/home.jpg. У остальных двух видов референсом служит первый кадр. Файлы лежат в dist/atelier/assets/.
 
 ## morning.jpg

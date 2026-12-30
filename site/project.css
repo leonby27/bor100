@@ -265,3 +265,61 @@ dialog.fp{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-he
 .annex-links button:hover,.annex-links button.chosen{color:white;background:#345143}
 .plot-panel .garden-stops a{border-bottom:1px solid currentColor;font-size:13px;margin-right:8px;color:#29443c}
 .walk .fp-open[hidden]{display:none}
+
+.walk-panel .fp-inline[hidden]{display:none}
+.site-head .finish-picker{position:relative;border:0;flex:none;letter-spacing:-.02em}
+.finish-picker summary{
+ display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 12px;cursor:pointer;
+ list-style:none;line-height:1.22;min-width:145px;padding:4px 12px;border-radius:12px
+}
+.finish-picker summary::-webkit-details-marker{display:none}
+.finish-picker summary span{font-size:11px;color:#686b60}
+.finish-picker summary strong{font-size:13px;font-weight:600;white-space:nowrap}
+.finish-picker summary svg{grid-column:2;grid-row:1/3;color:var(--hot)}
+.finish-picker[open] summary svg{transform:rotate(180deg)}
+.finish-picker[open] summary,.finish-picker summary:hover{background:#eeeee9}
+.finish-picker>div{
+ position:absolute;right:0;top:calc(100% + 6px);width:min(360px,94vw);padding:6px;border-radius:18px;
+ border:1px solid #23251e1a;background:#fff;box-shadow:0 12px 38px #20231c24;
+ max-height:calc(100dvh - var(--head) - 16px);overflow:auto;overscroll-behavior:contain
+}
+.site-head .finish-picker button{
+ display:flex;align-items:center;justify-content:flex-start;gap:12px;background:none;border:0;
+ width:100%;text-align:left;white-space:normal;padding:11px 9px;border-radius:12px;color:#272b23;font:570 14px/1.26 Inter,Arial,sans-serif;letter-spacing:-.02em
+}
+.finish-picker small{display:block;color:#65675f;font-size:12px;font-weight:430;margin-top:3px}
+.finish-picker b{flex:none;padding:6px;border-radius:50%;background:#f1f1ec;font-size:12px;line-height:18px;text-align:center;width:30px;font-weight:520}
+.site-head .finish-picker button:hover{background:#f6f6f1}
+.site-head .finish-picker [aria-pressed=true]{background:#faf0e8}
+.finish-picker [aria-pressed=true] b{color:#fff;background:#bd4118}
+@media(max-width:1360px){
+ .site-head .project-row{gap:1.2vw;width:95%}
+ .site-head .stage-switch button{padding-inline:9px}
+ .site-head #export span{display:none}
+}
+@media(max-width:1150px){
+ .site-head .stage-switch button span{display:none}
+}
+@media(max-width:990px){
+ .site-head .project-row .to-house{display:none}
+}
+@media(max-width:900px){
+ .site-head .project-row .project-nav{display:none}
+ .site-head .project-row .stage-switch{margin:0}
+}
+@media(max-width:760px){
+ body{--row-height:84px}
+ .site-head .project-row{display:grid;grid-template-columns:1fr auto;grid-template-rows:40px 40px;gap:0;align-content:center}
+ .site-head .project-row .stage-switch{grid-column:1/3;justify-content:space-between}
+ .site-head .stage-switch button{flex:auto}
+ .site-head .finish-picker{justify-self:start}
+ .finish-picker summary{display:flex;align-items:center;gap:7px;min-height:36px;padding:3px 7px}
+ .finish-picker summary span{font-size:12px}
+ .finish-picker>div{left:0;right:auto}
+ .site-head .project-row #export{justify-self:end}
+}
+@media(max-width:390px){
+ .finish-picker summary span{display:none}
+ .finish-picker summary:before{content:'Этап';font-size:12px;font-weight:450}
+}
+@media(max-width:340px){.finish-picker summary:before{display:none}}

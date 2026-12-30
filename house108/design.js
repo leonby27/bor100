@@ -1,10 +1,11 @@
+import {roughIn} from './roughIn.js'
 import {decor} from './decor.js'
 import {hasLeft,hasRight,left,right,mid,span,deckWidth} from './stage.js'
 import {bathtub} from './bath.js'
 import * as T from 'three'
-import {walls as originalWalls,lamps,tiledRooms,hob} from './layout.js'
+import {walls as originalWalls,lamps,tiledRooms,hob,deckPosts} from './layout.js'
 const {cos,sin,PI}=Math
-export function build({walls=originalWalls,furnishing,facade,layer,piece,block,box,cyl,add,plant,vase,piping,curtain,books,solid,pillow,blanket,rand}){
+export function build({level,walls=originalWalls,furnishing,facade,layer,piece,block,box,cyl,add,plant,vase,piping,curtain,books,solid,pillow,blanket,rand}){
 
  const plane=(x,z,w,d,y,k,up=true)=>add(new T.PlaneGeometry(w,d,Math.ceil(w/6),Math.ceil(d/6)).rotateX(up?-PI/2:PI/2),k,x+w/2,z+d/2,y)
  const orb=(x,z,y,w,d,h,k)=>add(new T.SphereGeometry(1,20,12).scale(w,d===0?w:h,d||w),k,x,z,y)
@@ -20,11 +21,14 @@ export function build({walls=originalWalls,furnishing,facade,layer,piece,block,b
   add(new T.PlaneGeometry(w-12,h-12),print,x+sin(ang)*1.8,z+cos(ang)*1.8,y,0,ang)
  }
  const finish=decor({box,add,cyl,rod,tube,plant,vase,orb,pillow})
+ const osb=level?.osb,rough=level?.rough,finished=!level||level.finished
  // Structure, continuous reveals and glazing
  add(solid(span,30,600,0,60),'stone',mid,300,-15.3)
- plane(left,0,span,600,0,'floor')
- plane(left,0,span,600,270,'top',false)
- for(const [x,z,w,d] of tiledRooms){
+ plane(left,0,span,600,0,osb?'osb':rough?'screed':'floor')
+ if(!finished)layer('Roof')
+ plane(left,0,span,600,270,osb?'osb':rough?'drywall':'top',false)
+ if(!finished)layer('')
+ if(finished)for(const [x,z,w,d] of tiledRooms){
   for(let i=0;i<w;i+=60)for(let j=0;j<d;j+=60)plane(x+i,z+j,Math.min(w-i,60)-.26,Math.min(d-j,60)-.26,.29,'tile')
  }
  function buildWall([axis,x,z,len,t,opens],index){
@@ -33,9 +37,9 @@ export function build({walls=originalWalls,furnishing,facade,layer,piece,block,b
   const part=(p,w,y,h,u=0,d=t,k='paint',r=0)=>{if(w>0&&h>0)return v?box(x+u,p,y,d,w,h,k,r):box(p,z+u,y,w,d,h,k,r)}
   function span(p,w,y,h){
    if(h<=0||w<=0)return
-   part(p,w,y,h)
-   if(!y){for(const u of [-1.1,t])part(p,w,.2,7,u,1.1,'cream')}
-   if(ext){
+   part(p,w,y,h,0,t,osb?'osb':rough?'drywall':'paint')
+   if(!y&&finished){for(const u of [-1.1,t])part(p,w,.2,7,u,1.1,'cream')}
+   if(ext&&!osb){
     const u=sign>0?t:-2
     part(p,w,y,h,u,2,'exterior')
     for(let i=p+3;i<p+w-1;i+=11)part(i,2.1,y,h,u+(sign>0?2:-2),2,'shade')
@@ -45,6 +49,7 @@ export function build({walls=originalWalls,furnishing,facade,layer,piece,block,b
   for(const [p,w,s,h,kind,leaf] of [...opens,[end,0]]){
    span(last,p-last,0,270);last=p+w;if(!w)break
    span(p,w,0,s);span(p,w,s+h,270-s-h)
+   if(level&&(!level.glazed||kind==='pass'&&!finished))continue
    if(kind==='pass'){
     const jamb=leaf?(w-leaf.width)/2-.3:2.3,head=leaf?4:3
     for(const a of [p,p+w-jamb])part(a,jamb,0,h,-.7,t+1.4,'oak')
@@ -54,7 +59,7 @@ export function build({walls=originalWalls,furnishing,facade,layer,piece,block,b
    for(let a of [p,p+w-5])part(a,5,s,h,4,11,'metal')
    part(p,w,s+h-5,5,4,11,'metal');part(p,w,s,1.7,4,11,'metal')
    // The oak cap sits 2 mm above the plaster and cladding, under the frame.
-   if(s)part(p-1,w+2,s-2.8,3,-3,t+6,'oak')
+   if(s&&finished)part(p-1,w+2,s-2.8,3,-3,t+6,'oak')
    if(kind)continue
    const n=w>118?2:1
    for(let i=0;i<n;i++){
@@ -76,7 +81,7 @@ export function build({walls=originalWalls,furnishing,facade,layer,piece,block,b
   add(solid(span+80,10,D,0,42),'roof',mid,300+s*171,427-171*rise/300,a)
   for(let i=left-38;i<right+41;i+=46)add(solid(2.4,2.2,D,0,80),'metal',i,300+s*171,427-171*rise/300+6.6,a)
   for(const xx of [left+1,right-3]){
-   for(let j=0;j<50;j++)box(xx,s<0?294-j*6:300+j*6,277,2,6,147-j*2.94,'exterior')
+   for(let j=0;j<50;j++)box(xx,s<0?294-j*6:300+j*6,277,2,6,147-j*2.94,osb?'osb':'exterior')
   }
  }
  for(const [x,z,w,d] of [[635,-300,deckWidth,300],[600,600,170,140]]){
@@ -88,9 +93,8 @@ export function build({walls=originalWalls,furnishing,facade,layer,piece,block,b
  layer('Deck')
  box(644,-338,-28,190,38,13,'deck')
  // The deck runs 3 m out into the garden. Keep the stair bay unobstructed.
- const bays=hasRight?4:2,run=deckWidth-30
- for(let i=0;i<=bays;i++){
-  const x=650+i*run/bays
+ const bays=deckPosts.length-1
+ for(const x of deckPosts){
   block(x-6,-293,12,12)
   box(x-6,-293,-1,12,12,231,'oak',.6)
   box(x-6.5,-293.5,0,13,13,12,'metal',.3)
@@ -102,22 +106,29 @@ export function build({walls=originalWalls,furnishing,facade,layer,piece,block,b
  for(let i=0;i<=bays*5;i++){
   const x=635+i*deckWidth/(bays*5)
   box(x-3,-310,247,6,314,10,'oak',0,pitch)
-  if(i%5===2)cyl(x,-156,245,5,2,'led')
+  if(finished&&i%5===2)cyl(x,-156,245,5,2,'led')
  }
  box(627,-314,257,width,316,5,'roof',0,pitch)
  for(let x=631;x<627+width;x+=46)box(x,-314,262,2,316,2,'metal',0,pitch)
  box(627,-315,237,width,4,13,'metal')
  layer('')
  box(598,601,243,174,134,9,'roof')
- for(let x=602;x<770;x+=9)box(x,604,240,7,128,3,'exterior')
- for(const x of [615,755]){
+ if(finished)for(let x=602;x<770;x+=9)box(x,604,240,7,128,3,'exterior')
+ if(finished)for(const x of [615,755]){
   cyl(x,669,239,6,1.5,'led')
   box(x-4,604,128,8,7,39,'metal',1)
   box(x-3,611,132,6,1,31,'led')
  }
- furnishing?.()
+ if(rough)roughIn({box,rod,tube,cyl})
+ if(!finished)return
+ if(!level||level.furnished)furnishing?.()
  // Architectural accents
  for(const [x,z] of lamps){cyl(x,z,268,6.8,2,'cream');cyl(x,z,267.6,5.6,.4,'led')}
+ if(level&&!level.furnished){
+  finish.walls(true)
+  finish.kitchen(true)
+  return
+ }
  function drapes(opens){
   facade(0)
   for(const [a,w] of opens.filter(([a,w,s,h,k])=>a<360||a>=850&&a<1180||k==="terrace")){

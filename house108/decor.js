@@ -96,13 +96,14 @@ export function decor({box,add,cyl,rod,tube,plant,vase,orb,pillow}){
    turned(X,Z,74.1,[[0,0],[3.2,0],[3.65,8],[3.25,8],[3,.6],[0,.6]],'greenGlass',20)
   }
  }
- function kitchen(){
+ function kitchen(surfacesOnly=false){
   // Backsplash sits below the sill and on the fixed return, away from moving windows.
   for(let i=0;i<13;i++)for(let j=0;j<3;j++){
    box(1178.7,448+10*i,89+j*19,1.2,9.78,18.75,(i+2*j)%5?'pool':'seaGlass',.11)
   }
   box(1177.5,448,145,1.2,130,1,'brass')
   for(let i=0;i<2;i++)box(950.5,520+i*29,89,1,28.7,55,'stone')
+  if(surfacesOnly)return
   for(const y of [145,188]){
    box(950,520,y,22,57,3,'oak',.45)
    box(967,522,y-.8,1.4,53,.8,'led')
@@ -213,7 +214,7 @@ export function decor({box,add,cyl,rod,tube,plant,vase,orb,pillow}){
   box(x-21,z+dir*9-1.6,y+1,42,3.2,3,'brass',1)
   box(x-20,z+dir*9-1,y+.9,40,2,.4,'led')
  }
- function walls(){
+ function walls(surfacesOnly=false){
   // A quiet mineral surround behind the stove, with a thin bronze reveal.
   box(764,20.2,6,124,1.5,262,'travertine')
   for(const x of [765,886])box(x,21.7,7,1,1,260,'brass')
@@ -224,10 +225,12 @@ export function decor({box,add,cyl,rod,tube,plant,vase,orb,pillow}){
    box(21.6,23,124,2,254,1.4,'brass')
    box(21.7,23,125.5,1,254,.8,'led')
    box(20.1,291,130,1.2,288,139,'plasterRose')
-   pictureLight(528,290,203,1)
-   runner(387,311,190,71,.48,'loom')
-   runner(423,433,124,87,.3,'weave')
-   box(374,541,174,221,1.2,1.5,'led')
+   if(!surfacesOnly){
+    pictureLight(528,290,203,1)
+    runner(387,311,190,71,.48,'loom')
+    runner(423,433,124,87,.3,'weave')
+    box(374,541,174,221,1.2,1.5,'led')
+   }
   }
   if(hasRight){
    box(1495.1,21,8,1.3,266,258,'moss')
@@ -235,6 +238,7 @@ export function decor({box,add,cyl,rod,tube,plant,vase,orb,pillow}){
    for(const z of [98,248])box(1496.6,z,64,1.1,1.6,117,'led')
    box(1496.5,106,65,1.4,138,4,'walnut')
    box(1202,276.6,6,169,1.2,263,'moss')
+   if(surfacesOnly)return
    pictureLight(1285,276,202,-1)
    pictureLight(1282,289,197,1)
    runner(1212,309,246,64,.28,'weave')

@@ -1,7 +1,8 @@
+import {level,walkBounds} from './house108/readiness.js'
 import {annexAt,annexObstacles,annexRoom,stops} from './garden/annexPlan.js'
 import {left,right} from './house108/stage.js'
 import {fire,lotWidth,lotDepth,carport,drive,cars,posts,greenhouse,beds,buildings,decks,fireSeats,inside,jetty,lamps,orchard,planPoint,planRect,pond,sitePoint,porch,terrace} from './garden/layout.js'
-import {rooms,roomAt,solids,fixtures} from './house108/layout.js'
+import {rooms,roomAt} from './house108/layout.js'
 
 // Centimetres from the garden-side corner of the house. Yaw 0 looks west.
 const pitch=[-.30,-.31,-.25,-.48,-.13,-.219,-.20,-.14,-.27,-.31,-.57,-.25,-.20,-.08,-.075,-.64]
@@ -67,12 +68,12 @@ export function locationAt(x,z) {
     if(inside(n,e,drive)||e>17.15)return 'У въезда'
     return 'Сад'
   }
-  return roomAt(x,z)
+  return level.divided?roomAt(x,z):5
 }
 
 // Resolve a circular footprint against the plan in small steps so the user
 // can slide around corners and along walls, even at low frame rates.
-export function moveBy(person, dx, dz) {
+export function moveBy(person, dx, dz, [solids,fixtures]=walkBounds()) {
   const count = Math.ceil(Math.hypot(dx,dz)/5), radius = 17
   for (let i=0; i<count; i++) {
     let x = person.x + dx/count, z = person.z + dz/count

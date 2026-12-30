@@ -1,3 +1,4 @@
+import {level,openRoom} from './readiness.js'
 import {hasLeft,hasRight,mid,span,activeRoom,left,right} from './stage.js'
 import {spaces} from './roomHover.js'
 import {rooms} from './layout.js'
@@ -10,6 +11,7 @@ import {fmt} from '../geometry.js'
 // The kitchen niche is part of the living room. The deck and porch are outside.
 export const indoor=spaces.filter(r=>activeRoom(r.i)&&![1,12,13,14].includes(r.i))
 export const total=indoor.reduce((sum,r)=>sum+r.area,0)
+export const shownRooms=()=>level.divided?indoor:[openRoom]
 export const corners=rooms.filter((_,i)=>activeRoom(i)&&![1,13,14].includes(i)).flatMap(([,x,y,w,h])=>[[x,y],[x+w,y],[x,y+h],[x+w,y+h]])
   .concat([[left,0],[right,0],[left,600],[right,600]])
 export const planBox=dims=>dims?`${left-114} -435 ${span+195} 1275`:`${left-38} -355 ${span+76} 1150`
@@ -20,6 +22,8 @@ if(!hasRight){
  shortNames[6]='Холл';shortNames[10]='Санузел'
 }
 function tag(r){
+ if(r===openRoom)return '<g class="tag" pointer-events="none">'+R(mid-186,265,372,70,'#fffefa',9)+
+   T(mid,295,r.name,25,'#263b34',600)+T(mid,324,fmt(r.area,2)+' м²',23,'#51665f',500)+'</g>'
  const [x,y]=centers[r.i],name=shortNames[r.i]
  const size=!hasRight&&[6,10].includes(r.i)?20:r.i===15?19:r.w<220?22:27,width=Math.min(r.w-12,Math.max(138,name.length*size*.61+20))
  return '<g class="tag" pointer-events="none">'+R(x-width/2,y-35,width,70,'#fffefa',9)+
@@ -37,9 +41,9 @@ function dimensions(){
 }
 export function plan({names=true,dims=true,furn=true,sel=-1}={}){
  ensureCatalogue()
- const base=planArt({furn,poses:applied,editor:false})+windowArt(applied,null,1)
+ const base=planArt({furn,poses:applied,editor:false})+(level.glazed?windowArt(applied,null,1):'')
  const outside=names?(!hasLeft?'':T(255,-108,'САД  /  ЗАПАД',23,'#657970'))+T(hasRight?1210:976,-51,'Терраса',26)+T(685,731,'↑  Вход',24):''
- return base+outside+(dims?dimensions():'')+indoor.map(r=>
+ return base+outside+(dims?dimensions():'')+shownRooms().map(r=>
   '<g class="room'+(r.i===sel?' chosen':'')+'" data-room="'+r.i+'">'+
   '<path d="'+r.path+'" fill="transparent"/>'+(names?tag(r):'')+'</g>').join('')
 }

@@ -1,3 +1,4 @@
+import {level} from '../house108/readiness.js'
 import {partitionRooms,roomVisibility} from '../house108/visibility.js'
 import {partitionGarden} from './vegetation.js'
 import {sceneAssets} from '../sceneAssets.js'
@@ -53,9 +54,9 @@ export function gardenWorkspace(bar,btn,icon){
  </aside>`
 }
 
-export function gardenView(main){
+export function gardenView(main,previous){
 const $=q=>main.querySelector(q), world=$('#world')
-let current=gardenShots.get(location.hash.split('/')[1])??0,scene,camera,renderer,controls,site,house,environment
+let current=previous?.current??gardenShots.get(location.hash.split('/')[1])??0,scene,camera,renderer,controls,site,house,environment
 const observer=new ResizeObserver(()=>{if(renderer&&world.clientWidth)resize()})
 const position=([x,y,z])=>new T.Vector3(z,y,-x)
 const eye=new T.Vector3()
@@ -106,7 +107,9 @@ function init(){
  house=furnish(environment.load,true)
  const group=new T.Group()
  group.position.set(home[0],.29,home[1])
- group.add(house,flame(),doors())
+ group.add(house)
+ if(level.furnished)group.add(flame())
+ group.add(doors())
  site.add(group)
  camera=new T.PerspectiveCamera(42,1,.045,360)
  partitionRooms(house)
@@ -147,15 +150,22 @@ function reset(){
  camera.position.copy(position(shot[3]));controls.target.copy(position(shot[4]))
  controls.update();resize()
 }
-const buttons=shots.map(([name],i)=>{
+const openViews={
+ 2:['Из сада','Западный фасад',hasRight?'Из дома на террасу ведут два выхода.':'Из дома на террасу ведёт один выход.'],
+ 4:['План сверху','Границы участка','Север вверху, дорога справа. Снимите крышу, чтобы увидеть дом без перегородок.'],
+ 5:['Из дома','Вид на террасу','Сравните вид из дома с террасой и без неё.'],
+ 11:['На лес','Вид на лес','Вид из правого крыла в сторону леса.']
+}
+const shotInfo=i=>!level.divided&&openViews[i]||shots[i]
+const buttons=shots.map((_,i)=>{
  const button=document.createElement('button')
- button.textContent=name
+ button.textContent=shotInfo(i)[0]
  button.onclick=()=>{current=i;render()}
  return button
 })
 $('#shots').replaceChildren(...buttons)
 function render(){
- const [,title,desc]=shots[current]
+ const [,title,desc]=shotInfo(current)
  $('h2').textContent=title
  $('#caption').textContent=desc
  buttons.forEach((button,i)=>button.setAttribute('aria-pressed',i===current))
@@ -193,6 +203,14 @@ sceneAssets().then(()=>{
  if(closed)return
  init()
  render()
+ if(previous){
+   camera.position.copy(previous.position)
+   controls.target.copy(previous.target)
+   controls.update()
+   $('#roof').checked=previous.roof
+   $('#deck').checked=previous.deck
+   layers()
+ }
  window.addEventListener('keydown',keydown)
 }).catch(e=>{
  if(closed)return
@@ -204,6 +222,10 @@ sceneAssets().then(()=>{
  world.replaceChildren()
 })
 return {
+ snapshot(){
+   if(camera)return {current,position:camera.position.clone(),target:controls.target.clone(),
+     roof:$('#roof').checked,deck:$('#deck').checked}
+ },
  pause(){
    if(!ready||!renderer||renderer.getContext().isContextLost())return false
    observer.disconnect()

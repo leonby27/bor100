@@ -24,7 +24,12 @@ async function test(browser,mode){
  const click=s=>mobile?page.tap(s):page.click(s)
  const file=mode==='standalone'?'../../Bor-100-Atelier.html':'../dist/index.html'
  await page.goto(pathToFileURL(resolve(__dirname,file)).href)
- await click('.down')
+ for(const i of [2,1,0]){
+  await click('.modes button:nth-child('+(i+1)+')')
+  assert.equal(await page.locator('.hero').getAttribute('data-look'),String(i))
+ }
+ assert.ok(await page.locator('.hero>img').evaluateAll(imgs=>imgs.every(x=>x.naturalWidth===1774&&x.naturalHeight===887)))
+ await page.locator('#build').evaluate(el=>el.scrollIntoView({behavior:'instant'}))
  if(mode==='fallback'){
   await page.waitForSelector('.t-unavailable')
   assert((await page.locator('#build').boundingBox()).height<400)
@@ -33,39 +38,17 @@ async function test(browser,mode){
   await click('.t-play')
   await page.waitForFunction(()=>+document.querySelector('.t-transport input').value>0)
   await click('.t-play')
-  await page.waitForSelector('.t-play[aria-label="Смотреть сборку"]')
-  await click('.t-nav button:nth-child(2)')
-  await page.waitForSelector('.t-dots button:nth-child(6)')
-  await click('.t-dots button:nth-child(3)')
-  await page.waitForFunction(()=>document.querySelector('#build h2').textContent==='Пол')
-  await click('.t-nav button:nth-child(3)')
-  await page.waitForSelector('.t-dots button:disabled')
-  await click('.t-nav button:nth-child(4)')
-  await click('.t-mode button:nth-child(2)')
-  await click('.t-sub button:nth-child(2)')
-  await page.locator('.t-tools input').press('ArrowRight')
-  await click('.t-mode button:nth-child(3)')
-  await click('.t-sub button:nth-child(6)')
-  await page.waitForSelector('.t-sub button:nth-child(6)[aria-pressed=true]')
+  await page.waitForSelector('.t-play[aria-label="Воспроизвести"]')
+  const progress=page.locator('.t-transport input')
+  for(const [value,title] of [[0,'Всё начинается с линий'],[190,'Сваи уходят в грунт'],[350,'Пол над землёй'],[620,'Стены встают на место'],[810,'Дом под крышей'],[1000,'Дом в саду'],[0,'Всё начинается с линий']]){
+   await progress.evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input'))},value)
+   await page.waitForFunction(t=>document.querySelector('#build h2').textContent===t,title)
+  }
+  assert.equal(await page.locator('.t-stage canvas').count(),1)
+  assert.equal(page.workers().length,0)
  }
- await click('.t-top a')
- await page.waitForSelector('.t-result div:not(:empty)')
- assert.equal(page.workers().length,1)
- const result=()=>document.querySelector('.t-form .t-stat').textContent+document.querySelector('.t-result div').textContent
- for(let i=1;i<=5;i++){
-  if(i>1)await click('.t-studies button:nth-child('+i+')')
-  await page.waitForFunction(()=>/\d/.test(document.querySelector('.t-form .t-stat').textContent))
-  const before=await page.evaluate(result)
-  await page.locator('.t-form input').first().press(i===1?'Home':'End')
-  await page.waitForFunction(previous=>document.querySelector('.t-form .t-stat').textContent+document.querySelector('.t-result div').textContent!==previous,before)
- }
- if(mode!=='fallback'){
-  await page.locator('#build').evaluate(el=>el.scrollIntoView({behavior:'instant'}))
-  await click('.t-nav button:nth-child(5)')
-  await click('.t-tools a')
-  await page.waitForSelector('.walk canvas')
-  assert(page.url().endsWith('#walk/living'))
- }
+ assert.equal(await page.locator('#build + section').getAttribute('id'),'bureau')
+ assert.equal(await page.locator('#study,#sun,#plan,.t-nav,.down').count(),0)
  assert.deepEqual(errors,[])
  await page.close()
  console.log('PASS',mode)

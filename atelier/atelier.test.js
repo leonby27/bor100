@@ -4,27 +4,31 @@ import {readFileSync as read} from 'node:fs'
 import {wallMap,elevation} from './drawings.js'
 import {panels} from '../kit/layout.js'
 const file=f=>read(new URL('../dist/atelier/'+f,import.meta.url))
-test('Atelier has three independent stories with all 298 rendered frames',()=>{
+test('landing uses the current facade and only two lazy video clips',()=>{
  const html=file('../index.html').toString()
- assert.deepEqual([...html.matchAll(/data-scene="(\d)"/g)].map(m=>m[1]),['0','1','2'])
- for(const [i,n] of [86,94,115].entries()){
-  for(let j=0;j<=n;j++){
-   const f=file('assets/frames/'+i+'-'+j+'.webp')
-   assert.equal(f.toString('ascii',8,12),'WEBP')
-   assert.ok(f.length>1600)
-  }
+ assert.deepEqual([...html.matchAll(/data-scene="(\d)"/g)].map(m=>m[1]),['1','2'])
+ assert.doesNotMatch(html,/Смотреть сборку|Что изменится|Свет на террасе|Всё на одном этаже|id="study"|class="t-nav"/)
+ for(const i of [1,2]){
+  const clip=file('assets/scene-'+i+'.mp4')
+  assert.equal(clip.toString('ascii',4,8),'ftyp')
+  assert.ok(html.includes('data-src="atelier/assets/scene-'+i+'.mp4"'))
+ }
+ for(const time of ['morning','evening']){
+  const name='assets/bor108-'+time+'.webp'
+  assert.equal(file(name).toString('ascii',8,12),'WEBP')
+  assert.ok(html.includes('src="atelier/'+name+'"'))
  }
  for(const [,id] of html.matchAll(/href="#([^"]+)"/g))assert.ok(html.includes('id="'+id+'"'))
 })
-test('The profile, elevation and factory mark correspond to the same kit',()=>{
+test('The elevation shows Bor 108 and the factory example retains panel B01',()=>{
  const wall=panels.filter(p=>p.side===0)
  assert.equal(wall.length,12)
  const {id,w,h,t}=wall[0]
  assert.deepEqual([id,w,h,t],['В01',967,2800,174])
  const map=wallMap()
  for(const piece of wall)assert.ok(map.includes('>'+piece.id+'<'))
- assert.match(elevation(),/12,5 м/)
- assert.match(elevation(),/>8 м</)
+ assert.match(elevation(),/18 м/)
+ assert.match(elevation(),/>6 м</)
 })
 test('Shared navigation connects the landing, floor plan and calculator in one tab',()=>{
  const html=file('../index.html').toString()
@@ -32,7 +36,8 @@ test('Shared navigation connects the landing, floor plan and calculator in one t
  assert.equal(link.length,1)
  assert.match(link[0],/href="project.html#plan"/)
  assert.doesNotMatch(link[0],/target=/)
- assert.ok(html.indexOf('id="plan"')<html.indexOf(link[0])&&html.indexOf(link[0])<html.indexOf('id="work"'))
+ assert.ok(html.includes('href="project.html#plan">План</a>'))
+ assert.ok(!html.includes('id="plan"')&&html.indexOf(link[0])<html.indexOf('id="work"'))
  assert.ok(file('assets/terrace.jpg').length>0)
  const viewer=file('../project.html').toString()
  assert.ok(viewer.includes('href="index.html#project"'))

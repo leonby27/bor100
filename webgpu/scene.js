@@ -1,3 +1,4 @@
+import {level} from '../house108/readiness.js'
 import {exteriorVisibility} from './outside.js'
 import {partitionRooms,roomVisibility} from '../house108/visibility.js'
 import {createReflections} from './reflections.js'
@@ -201,11 +202,11 @@ export async function makeScene(renderer){
     fixtures.push([light,power])
   }
   // The downlights follow the actual 01V ceiling plan. Use one pool per zone.
-  for(const [x,z] of ceiling){
+  if(level.finished)for(const [x,z] of ceiling){
     bulb(x/100-9,2.49,z/100-3,5.6,3.05)
   }
-  bulb(-.76,.46,-2.14,.86,1.32)
-  bulb(-2.15,2.25,3.74,4.6,2.9)
+  if(level.furnished)bulb(-.76,.46,-2.14,.86,1.32)
+  if(level.finished)bulb(-2.15,2.25,3.74,4.6,2.9)
   // Soft pools of light under the path fixtures, batched into one mesh.
   const pools=new T.InstancedMesh(new T.PlaneGeometry(2.6,2.6),new T.MeshBasicNodeMaterial({
     transparent:true,blending:T.AdditiveBlending,depthWrite:false

@@ -70,16 +70,22 @@ export const openLeaves=portals.map(({vertical,hinge,width,side,center})=>{
  const start=center+Math.min(side*width,0)
  return vertical?[start,hinge-2,width,4]:[hinge-2,start,4,width]
 })
-export const solids=[],fixtures=[]
-for(const [axis,x,z,len,t,opens] of walls){
- let v=axis==='z',start=v?z:x,end=start+len
- const span=(p,w)=>v?[x,p,t,w]:[p,z,w,t]
- for(const [p,w,s,h,k] of [...opens,[end,0]]){
-  if(p>start)solids.push(span(start,p-start))
-  if(w&&!k)solids.push(span(p,w))
-  start=p+w
+export function wallBlocks(layout,glazed=true){
+ const solids=[]
+ for(const [axis,x,z,len,t,opens] of layout){
+  let v=axis==='z',start=v?z:x,end=start+len
+  const span=(p,w)=>v?[x,p,t,w]:[p,z,w,t]
+  for(const [p,w,s,h,k] of [...opens,[end,0]]){
+   if(p>start)solids.push(span(start,p-start))
+   if(w&&!k&&(s||glazed))solids.push(span(p,w))
+   start=p+w
+  }
  }
+ return solids
 }
+const bays=hasRight?4:2
+export const deckPosts=Array.from({length:bays+1},(_,i)=>650+i*(deckWidth-30)/bays)
+export const solids=wallBlocks(walls),fixtures=[]
 export function block(x,z,w,d){fixtures.push([x,z,w,d])}
 export function roomAt(x,z){
  const i=rooms.findIndex(([,a,b,w,d],i)=>activeRoom(i)&&x>=a&&x<=a+w&&z>=b&&z<=b+d)

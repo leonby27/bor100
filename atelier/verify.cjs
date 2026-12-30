@@ -17,23 +17,37 @@ try{for(const mobile of [false,true]){
  if(mobile){await click('#menu');await click('nav a');assert.equal(await p.locator('#menu').getAttribute('aria-expanded'),'false')}
  await show('#bureau');await p.waitForTimeout(1820);await shot('about')
  await click('#team');await click('#see')
- for(const id of ['sun','work','route']){
+ for(const id of ['work','route']){
   const sel='#'+id
   await show(sel);await p.waitForTimeout(580)
   const slider=p.locator(sel+' input'),val=await slider.inputValue()
   await p.waitForTimeout(455)
   if(!mobile)assert.notEqual(await slider.inputValue(),val)
   else assert.equal(await slider.inputValue(),val)
-  await slider.evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input'))},({sun:70,work:54,route:89})[id])
-  await p.waitForTimeout(410)
-  assert.equal(await p.locator(sel+' img').evaluate(el=>el.naturalWidth),1152)
+  const frame=id==='work'?54:30
+  await slider.evaluate((el,v)=>{el.value=v;el.dispatchEvent(new Event('input'))},frame)
+  await p.waitForFunction(sel=>{
+   const v=document.querySelector(sel+' video')
+   return v.readyState>=2&&!v.seeking&&v.paused
+  },sel)
+  const video=p.locator(sel+' video')
+  assert.equal(await video.evaluate(el=>el.videoWidth),1152)
+  // The standalone data URLs allow canvas sampling even when offline.
+  if(!mobile){
+   const delta=await video.evaluate(v=>{
+    const ctx=document.createElement('canvas').getContext('2d')
+    ctx.fillStyle=getComputedStyle(v.closest('.scene')).backgroundColor
+    ctx.fillRect(0,0,1,1)
+    ctx.drawImage(v,12,12,1,1,1,0,1,1)
+    const data=ctx.getImageData(0,0,2,1).data
+    return Math.max(...[0,1,2].map(i=>Math.abs(data[i]-data[i+4])))
+   })
+   assert.ok(delta<=6,id+' video background differs from the section by '+delta)
+  }
   await click(sel+' figcaption button');await p.waitForTimeout(500)
-  assert.notEqual(await slider.inputValue(),val)
+  assert.notEqual(await slider.inputValue(),String(frame))
   if(id==='work'){await click('#passport');assert.ok(await p.locator('.wallMap').isVisible());await click('.close')}
  }
- await show('.rooms')
- await click('.rooms button:nth-child(4)')
- assert.equal(await p.locator('.room').nth(3).getAttribute('aria-pressed'),'true')
  await show('#calendar')
  for(let i=0;i<3;i++){
   await click('.switches button:nth-child('+(i+1)+')')
@@ -66,18 +80,12 @@ try{for(const mobile of [false,true]){
  }
  await p.setViewportSize(mobile?{width:390,height:844}:{width:1400,height:855})
  await click('.project-link')
- await p.waitForSelector('.walk canvas')
+ await p.waitForSelector('#drawing svg')
+ assert.ok(p.url().endsWith('#plan'))
  assert.equal(p.context().pages().length,1)
- if(mobile){
-  await click('#menu')
-  await click('.mobile-sections [data-act=p5]')
- }else await click('.project-nav [data-act=p5]')
- await p.waitForSelector('main.film canvas')
  assert.ok(await p.locator('.site-head').isVisible())
- await click('.project-nav [data-act=p6]')
- await p.waitForSelector('main.manual')
- await click('.to-house')
+ await click(mobile?'.site-head .logo':'.to-house')
  await p.waitForSelector('#project')
- assert.ok(p.url().endsWith('#project'))
+ assert.ok(p.url().endsWith(mobile?'#top':'#project'))
  assert.deepEqual(errors,[]);await p.close();console.log('PASS',mobile)
 }}finally{await browser.close()}})()

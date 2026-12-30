@@ -1,9 +1,12 @@
+import {level,visibleWalls} from './readiness.js'
+import {wallBlocks} from './layout.js'
 import {assets} from '../sceneAssets.js'
 import {smoothWall} from './reframe.js'
 import {applied} from './placement.js'
 import {applyPatterns} from './patterns.js'
 import * as T from 'three'
 const textures={
+  screed:['white_plaster_02',1.22,.55],
   moss:['white_plaster_02',1.18,.16],plasterRose:['white_plaster_02',1.14,.18],
   travertine:['marble_01',1.47,.22],pineFabric:['rough_linen',1.44,.58],
   honey:['poly_wool_herringbone',2.24,.49],parchment:['rough_linen',1.36,.27],
@@ -43,6 +46,31 @@ const sunFilter=T.ShaderChunk.shadowmap_pars_fragment.replace(
     }
     shadow*=.05;
   `)
+// The full bake includes furniture shadows. For unfinished rooms compute
+// a soft contact term against only the walls present at this level.
+function emptyRoomLight(g,values,walls){
+  const {position:p,normal:n}=g.attributes
+  for(let i=0;i<p.count;i++){
+    const x=p.getX(i)+900,y=p.getY(i),z=p.getZ(i)+300
+    const inside=x>=20&&x<=1780&&z>=20&&z<=580&&y>=0&&y<=270
+    let light=.77
+    if(inside){
+      const flat=Math.abs(n.getY(i))>.7
+      let nearest=flat?50:Math.min(y,270-y,50)
+      for(const [a,b,w,d] of walls){
+        const dx=Math.max(0,a-x,x-a-w),dz=Math.max(0,b-z,z-b-d)
+        if(!flat&&dx+dz<.01)continue
+        nearest=Math.min(nearest,dx+dz)
+      }
+      light=(.47+.075*n.getY(i)+.13*Math.exp(-z/170))*(1-.41*Math.exp(-nearest/13))
+    }
+    const value=Math.round(153*Math.sqrt(light))
+    values[i*3]=value
+    values[i*3+1]=value*.98
+    values[i*3+2]=value*.94
+  }
+}
+
 export function prepareInterior(house,load){
   applyPatterns(house)
   const tint={value:new T.Vector3(1,1,1)}
@@ -51,7 +79,8 @@ export function prepareInterior(house,load){
   // After edits, use unoccupied walls and floors so a sofa cannot leave
   // a baked silhouette behind. Direct shadows and contact shading remain live.
   const neutral={},starts={}
-  if(Object.keys(applied).length)for(const [name,data] of Object.entries(shell)){
+  const walls=level.furnished?null:wallBlocks(visibleWalls(),false)
+  if(!walls&&Object.keys(applied).length)for(const [name,data] of Object.entries(shell)){
     neutral[name]=data;starts[name]=0
   }
   let offset=0
@@ -62,7 +91,8 @@ export function prepareInterior(house,load){
     const base=starts[m.name]??offset
     const map=g.userData.lightMapIndex
     const length=map?g.userData.originalCount*3:values.length
-    if(map){
+    if(walls)emptyRoomLight(g,values,walls)
+    else if(map){
       for(let j=0;j<map.length;j++)for(let c=0;c<3;c++)values[j*3+c]=data[base+map[j]*3+c]
       if(m.name==='paint')smoothWall(g,values)
     }else values.set(data.subarray(base,base+values.length))
@@ -153,5 +183,5 @@ export function prepareInterior(house,load){
       `)
     }
   }
-  if(offset!==rgb.length)throw Error('Rebuild indirect lighting with node house108/lighting/build.mjs')
+  if(!walls&&offset!==rgb.length)throw Error('Rebuild indirect lighting with node house108/lighting/build.mjs')
 }

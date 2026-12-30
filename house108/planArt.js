@@ -1,7 +1,9 @@
+import {plumbing} from './roughIn.js'
+import {level,visibleWalls,visibleDoors} from './readiness.js'
 import {hasLeft,hasRight,left,span,deckWidth} from './stage.js'
 import {windows,opening,windowPoint} from './windows.js'
 import {items,fixed,rectangles,transform} from './placement.js'
-import {walls,solids,tiledRooms,portals,openLeaves,hob} from './layout.js'
+import {walls,tiledRooms,portals,openLeaves,hob,lamps} from './layout.js'
 const ink='#29423d',mint='#acc6b7',paper='#fffdf6',wood='#dfbd91',line='#536960'
 const rect=(x,z,w,d,c,r=0,s='none',t=1.6)=>`<rect x="${x}" y="${z}" width="${w}" height="${d}" rx="${r}" fill="${c}" stroke="${s}" stroke-width="${t}"/>`
 const dot=(x,z,r,c,s='none')=>`<circle cx="${x}" cy="${z}" r="${r}" fill="${c}" stroke="${s}" stroke-width="1.5"/>`
@@ -34,20 +36,23 @@ function drawing({id,boxes}){
 export function planArt({furn=true,poses,editor=true}={}){
  let floor=`<defs><pattern id="fp-grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#667366" stroke-opacity=".14" stroke-width="1.5"/></pattern>
  <pattern id="fp-deck" width="15" height="15" patternUnits="userSpaceOnUse"><rect width="15" height="15" fill="#ecdfca"/><path d="M0 0V15" stroke="#d3ba96" stroke-width="1.6"/></pattern></defs>`
- floor+=rect(635,-300,deckWidth,300,'url(#fp-deck)')+rect(600,600,170,140,'url(#fp-deck)')+rect(left,0,span,600,'#fffcf4')
- for(const [x,z,w,d] of tiledRooms)floor+=rect(x,z,w,d,'#e1e9e9')
+ floor+=rect(635,-300,deckWidth,300,'url(#fp-deck)')+rect(600,600,170,140,'url(#fp-deck)')+rect(left,0,span,600,editor||level.finished?'#fffcf4':level.osb?'#f4e3c9':'#e9e7e1')
+ if(editor||level.finished)for(const [x,z,w,d] of tiledRooms)floor+=rect(x,z,w,d,'#e1e9e9')
  floor+=rect(left,0,span,600,'url(#fp-grid)')
- for(const [axis,x,z,len,t,opens] of walls){
+ for(const [axis,x,z,len,t,opens] of editor?walls:visibleWalls()){
   const v=axis==='z',base=v?z:x
   const part=(p,w,c)=>v?rect(x,p,t,w,c):rect(p,z,w,t,c)
   let a=base
   for(const [p,w,s,h,k] of [...opens,[base+len,0]]){
    if(p>a)floor+=part(a,p-a,ink)
-   if(w&&!k)floor+=part(p,w,ink)
+   if(w&&!k){
+    if(editor||level.glazed)floor+=part(p,w,ink)
+    else if(s)floor+=part(p,w,'#c7c7bd')
+   }
    a=p+w
   }
  }
- for(const [index,{vertical,hinge,width,side,reverse,center,kind,w}] of portals.entries()){
+ for(const [index,{vertical,hinge,width,side,reverse,center,kind,w}] of (editor?portals:visibleDoors()).entries()){
   const pos=vertical?`translate(${center} ${hinge}) rotate(90)`:`translate(${hinge} ${center})`
   const glass=kind==='terrace'||kind==='open'
   const name=glass?'Стеклянная дверь':kind==='entry'?'Входная дверь':'Распашная дверь'
@@ -60,7 +65,14 @@ export function planArt({furn=true,poses,editor=true}={}){
    path(`M0 ${width}A${width} ${width} 0 0 0 ${width} 0`,'#7e938c',1.7)+'</g>'
  }
  if(!editor)floor+=rect(644,-338,190,38,'#d7c3a6')+rect(600,740,170,37,'#d7c3a6')
- if(!furn)return floor
+ if(!editor&&level.rough){
+  floor+='<g data-plan-label="Электрощит">'+rect(620,490,14,43,'#596864')+'</g>'
+  for(const [x,z] of lamps)floor+='<g data-plan-label="Вывод освещения">'+dot(x,z,9,paper,line)+
+   path(`M${x-6} ${z-6}l12 12m0 -12l-12 12`,line,2)+'</g>'
+  for(const [x,both=true] of plumbing)floor+='<g data-plan-label="Выводы труб">'+
+   (both?dot(x-12,571,5,'#c86449'):'')+dot(x,571,6,line)+dot(x+12,571,5,'#458ac6')+'</g>'
+ }
+ if(!furn||!editor&&!level.furnished)return floor
  for(const box of fixed){
   if(openLeaves.includes(box))continue
   const [x,z,w,d]=box

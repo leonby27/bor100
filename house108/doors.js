@@ -1,5 +1,5 @@
+import {visibleDoors} from './readiness.js'
 import * as T from 'three'
-import {portals} from './layout.js'
 import {terraceDoor} from './terraceDoor.js'
 
 function woodLeaf(width,height,entry,materials){
@@ -34,7 +34,7 @@ export function doors(){
  group.name='AutomaticDoors'
  const finish=(color,metalness=0)=>new T.MeshStandardMaterial({color,roughness:.58,metalness})
  const materials={oak:finish(0xb78a60),panel:finish(0xe4d6bc),metal:finish(0x342e28,.35),brass:finish(0xc69b60,.45)}
- for(const portal of portals){
+ for(const portal of visibleDoors()){
   const {width,h,vertical,kind,center,hinge,reverse}=portal
   const root=new T.Group()
   root.name=kind==='pass'?'InteriorDoor':kind==='entry'?'EntranceDoor':'TerraceDoor'
@@ -56,6 +56,7 @@ export function doors(){
 // fast step, a slow frame or when jumping directly to a room from the plan.
 export function doorController(scene){
  const group=scene.getObjectByName('AutomaticDoors')
+ const portals=visibleDoors()
  const states=portals.map(()=>({amount:0,open:false}))
  let previous
  return (x,z,now=performance.now())=>{

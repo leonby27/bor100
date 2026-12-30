@@ -1,3 +1,4 @@
+import {levels,level,setLevel,openRoom} from './house108/readiness.js'
 import {lotSize} from './garden/layout.js'
 import {area,span,stage} from './house108/stage.js'
 import {roomHover} from './house108/roomHover.js'
@@ -10,19 +11,65 @@ import {cad} from './cad.js'
 import {createIcons,Undo2,Redo2,RotateCw,Trees,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Droplets,RotateCcw,Move3d,SquareDashed,Printer,Info,Ruler,Eye,Shirt,Bath,Toilet,Package} from 'lucide'
 import {fmt} from './geometry.js'
 import {T,P,R} from './drawing.js'
-import {indoor as rooms,total,plan,planBox,corners} from './house108/plan.js'
+import {shownRooms,total,plan,planBox,corners} from './house108/plan.js'
 import {display,glb} from './house108/overview.js'
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)], main=$('main'), dialog=$('dialog')
 const icons={Undo2,Redo2,RotateCw,Trees,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Droplets,RotateCcw,Move3d,SquareDashed,Printer,Info,Ruler,Eye,Shirt,Bath,Toilet,Package}
 function icon(name){return '<i data-lucide="'+name+'"></i>'}
 function paint(){createIcons({icons,attrs:{width:19,height:19,'stroke-width':1.75}})}
 initHeader()
+let rooms=shownRooms()
+const picker=$('.finish-picker')
+const summary=picker.querySelector('summary')
+function updatePicker(){
+ summary.querySelector('strong').textContent=level.title
+ picker.querySelector('div').innerHTML=levels.map(({id,label,description},i)=>
+  `<button type="button" value="${id}" aria-pressed="${level.id===id}"><b>0${i+1}</b><span>${label}<small>${description}</small></span></button>`).join('')
+}
+function finishURL(){
+ const url=new URL(location.href)
+ if(level.furnished)url.searchParams.delete('finish')
+ else url.searchParams.set('finish',level.id)
+ return url
+}
+updatePicker()
+picker.addEventListener('click',e=>{
+ const button=e.target.closest('button')
+ if(!button)return
+ picker.open=false
+ summary.focus({preventScroll:true})
+ if(button.value===level.id)return
+ const previous=viewer?.snapshot?.()
+ releaseParked()
+ setLevel(button.value)
+ if(level.furnished)options.furn=true
+ updatePicker()
+ // Some browsers restrict changing the query of a local file.
+ try{history.replaceState(null,'',finishURL())}catch{}
+ rooms=shownRooms()
+ sel=-1
+ if(mode==='3d'&&viewer){
+  $('aside').innerHTML=sidebar()
+  $('.layers').innerHTML=layers()
+  viewer.update()
+  paint()
+ }else render(previous)
+})
+document.addEventListener('pointerdown',e=>{if(!picker.contains(e.target))picker.open=false})
+picker.addEventListener('focusout',e=>{if(e.relatedTarget&&!picker.contains(e.relatedTarget))picker.open=false})
+window.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&picker.open){
+  e.stopImmediatePropagation()
+  picker.open=false
+  summary.focus()
+ }
+},true)
 const stageSwitch=$('.stage-switch')
 for(const button of stageSwitch.querySelectorAll('button')){
  button.setAttribute('aria-pressed',String(button.value===stage))
  button.onclick=()=>{
   if(button.value===stage)return
-  const url=new URL(location.href)
+  const url=finishURL()
   if(button.value!=='108')url.searchParams.set('stage',button.value)
   else url.searchParams.delete('stage')
   url.hash=mode
@@ -67,11 +114,12 @@ function sidebar(){
  return `<div class="titleline"><h2>Бор ${area}</h2><span class="country">Планировка 01В</span></div>
   <div class="facts"><div><strong>${area} м²</strong>По контуру</div><div><strong>${span/100} × 6 м</strong>Габариты</div><div><strong>1</strong>Этаж</div></div>
   <div class="break"></div><div class="titleline"><h3>Помещения</h3><b class="muted">${rooms.length}</b></div>
-  <div class="roomlist">${list}</div><div class="sum"><span>Внутри стен</span><strong>${fmt(total,2)} м²</strong></div>`+
+  <div class="roomlist">${list}</div><div class="sum"><span>Внутри стен</span><strong>${fmt(level.divided?total:openRoom.area,2)} м²</strong></div>`+
   gardenLink+info(mode==='3d'?'Перетащите дом, чтобы повернуть его. В слоях можно показать кровлю и изменить высоту стен.':'Размеры указаны в миллиметрах. Выберите комнату на плане или в списке.')
 }
 function layers(){
 let keys=mode==='3d'?['roof','cut','furn']:['furn','names','dims'],labels={roof:'Кровля',cut:'Срез стен',furn:'Мебель',names:'Подписи',dims:'Размеры'}
+if(!level.furnished)keys=keys.filter(k=>k!=='furn')
 return btn('layers','layers','<span>Слои</span>'+icon('chevron-down'),'Настроить слои','pill')+'<div class="popover" hidden>'+keys.map(k=>'<label><input type="checkbox" data-key="'+k+'" '+(options[k]?'checked':'')+(k=='cut'&&options.roof?' disabled':'')+'>'+labels[k]+'</label>').join('')+'</div>'}
 
 function workspace(){
@@ -91,19 +139,19 @@ function svgstr(s,v){return '<svg xmlns="http://www.w3.org/2000/svg" font-family
 function walkIndex(spot){
  return spots[spot]??rooms.find(r=>r.i===Number(spot))?.i
 }
-function redraw(){
+function redraw(previous){
  let el=$('#drawing');if(!el)return
  viewer?.dispose();viewer=null
  if(walking()){
    try{
      const spot=location.hash.split('/')[1]
-     if(spot==='edit'){
+     if(spot==='edit'&&level.furnished){
        history.replaceState(null,'','#walk/living')
        dialog.addEventListener('close',()=>{if(!viewer&&walking())render()},{once:true})
        openEditor()
        return
      }
-     viewer=walk(el,eyeHeight,h=>{eyeHeight=h;save('eyeHeight',h)})
+     viewer=walk(el,eyeHeight,h=>{eyeHeight=h;save('eyeHeight',h)},previous)
      const index=walkIndex(spot)
      if(index!==undefined)viewer.visit(index)
    }
@@ -153,7 +201,7 @@ function swapView(){
  viewer.resume(walking()?walkIndex(spot):spot)
  return true
 }
-function render(){
+function render(previous){
  for(const link of $$('.site-links a[href^="#"]')){
   if(link.hash==='#'+mode)link.setAttribute('aria-current','page')
   else link.removeAttribute('aria-current')
@@ -167,14 +215,14 @@ function render(){
  if(swapView()){paint();return}
  main.innerHTML=workspace()
  $('.top .tabs .active').setAttribute('aria-current','page')
- if(onPlot())viewer=gardenView(main)
- else redraw()
+ if(onPlot())viewer=gardenView(main,previous)
+ else redraw(previous)
  paint()
 }
 function select(i){sel=i;$$('.room').forEach(e=>e.classList.toggle('chosen',+e.dataset.room===sel));$('aside').innerHTML=sidebar();$('aside').scrollTop=0;paint()
  if(innerWidth<=820&&i!==-1)$('aside').scrollIntoView({behavior:'smooth'})}
 function modal(str,cls=''){viewer?.stop?.();dialog.className=cls;dialog.innerHTML='<div class="modal">'+btn('close','x','','Закрыть','close')+str+'</div>';if(!dialog.open)dialog.showModal();paint()}
-function download(name,data,type){let url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download='Бор-'+area+'-'+stage+'-'+name;a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);dialog.close()}
+function download(name,data,type){let url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download='Бор-'+area+'-'+stage+'-'+(level.furnished?'':level.id+'-')+name;a.click();setTimeout(()=>URL.revokeObjectURL(url),20000);dialog.close()}
 function openEditor(){
  if(!walking()||dialog.open)return
  viewer?.stop()
@@ -214,7 +262,7 @@ document.addEventListener('click',async e=>{
  if(a=='layers')$('.popover').hidden=!$('.popover').hidden
 
  if(a==='close')dialog.close()
- if(a==='export')modal('<h2>Экспорт · Бор ${area}</h2>'+
+ if(a==='export')modal(`<h2>Экспорт · Бор ${area}</h2>`+
   btn('svg','ruler','План этажа · SVG','','link')+
   btn('dxf','square-dashed','План в миллиметрах · DXF','','link')+
   btn('glb','box','Модель дома · GLB','','link')+
@@ -254,6 +302,9 @@ function toggleFull(){
 window.addEventListener('keydown',e=>{if(dialog.open)return;if(e.key=='Escape'){if(measuring){toggleMeasure();return}if($('.popover')&&!$('.popover').hidden){$('.popover').hidden=true;return}if(full)toggleFull();else if(walking())goto('3d');else if(onPlot())goto('plan');else if(sel>=0)select(-1)}if(!walking()&&!onPlot()&&['+','=','-','0'].includes(e.key)&&!e.metaKey&&!e.ctrlKey)e.key=='0'?reset():scale(e.key=='-'?.8:1.25)})
 window.addEventListener('resize',move)
 window.addEventListener('hashchange',()=>{
+ // History entries for other views may predate the current readiness choice.
+ const url=finishURL()
+ if(url.href!==location.href)try{history.replaceState(null,'',url)}catch{}
  const next=route(),spot=location.hash.split('/')[1]
  if(next==='walk'&&walking()&&spot!=='edit'&&viewer?.classic===location.hash.endsWith('/classic')&&!dialog.open){
   viewer.visit(walkIndex(spot))
@@ -272,7 +323,8 @@ function toggleMeasure(){
 function measure(e){
  let svg=$('.sheet'),matrix=svg.getScreenCTM(),{x,y}=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse()),unit=1/matrix.a
  if(points.length===2)points=[]
- const snap=corners
+ const snap=level.divided?corners:corners.filter(([x,y])=>
+  [openRoom.x-20,openRoom.x,openRoom.x+openRoom.w,openRoom.x+openRoom.w+20].includes(x)&&[0,20,580,600].includes(y))
  let d=Math.min(14,11*unit),raw=[x,y]
  for(let p of snap){let len=Math.hypot(p[0]-x,p[1]-y);if(len<d){d=len;raw=[...p]}}
  if(e.shiftKey&&points.length){let [a,b]=points[0];if(Math.abs(a-x)>Math.abs(b-y))raw[1]=b;else raw[0]=a}

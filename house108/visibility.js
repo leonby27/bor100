@@ -1,16 +1,13 @@
+import {visibleWalls} from './readiness.js'
 import {BufferGeometry,BufferAttribute,Box3,Mesh,Vector3,Sphere,Frustum,Matrix4} from 'three'
 import {left,right} from './stage.js'
-import {walls} from './layout.js'
-import {wallAt} from './windows.js'
-import {applied} from './placement.js'
 
 // House-local centimetres. A cell can be culled only if all of it lies
 // behind a solid rectangle. Doorways (even closed ones) and every editable
 // window remain open for this test.
 function barriers(){
   const result=[]
-  for(let i=0;i<walls.length;i++){
-    const [axis,x,z,len,t,openings]=wallAt(applied,i)
+  for(const [axis,x,z,len,t,openings] of visibleWalls()){
     const alongX=axis==='x',start=alongX?x:z
     let a=start
     for(const [p,w] of [...openings,[start+len,0]]){

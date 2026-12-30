@@ -1,5 +1,6 @@
+import {level,openRoom,visibleDoors} from './readiness.js'
 import {activeRoom} from './stage.js'
-import {rooms,portals} from './layout.js'
+import {rooms} from './layout.js'
 import {fmt} from '../geometry.js'
 
 // Each recess has its own camera stop, but belongs to its parent room.
@@ -15,6 +16,10 @@ export const spaces=rooms.map((room,i)=>{
  }
 })
 export function planRoom(x,z){
+ if(!level.divided){
+  const {x:a,z:b,w,d}=openRoom
+  return x>=a&&x<a+w&&z>=b&&z<b+d?openRoom:undefined
+ }
  // Ignore walls, gaps and the surrounding site, even when furniture is hit.
  const i=rooms.findIndex(([,a,b,w,d],i)=>activeRoom(i)&&x>=a&&x<a+w&&z>=b&&z<b+d)
  return spaces[i===12?5:i===1?0:i]
@@ -23,7 +28,7 @@ export function planRoom(x,z){
 // The transparent room selection paths are above the door symbols in the SVG.
 // Hit-test the leaf, opening and swing arc in plan coordinates, regardless of zoom.
 export function doorAt(x,z){
- return portals.findIndex(({vertical,hinge,width,side,reverse,center})=>{
+ return visibleDoors().findIndex(({vertical,hinge,width,side,reverse,center})=>{
   const u=((vertical?z:x)-hinge)*(reverse?-1:1)
   const v=((vertical?x:z)-center)*side
   return u>=-7&&v>=-7&&u<=width+7&&v<=width+7&&

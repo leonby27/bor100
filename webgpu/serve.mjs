@@ -10,7 +10,7 @@ import path from 'node:path'
 const compress=promisify(gzip)
 const dir=fileURLToPath(new URL('.',import.meta.url))
 const port=Number(process.env.PORT||8431)
-const mime={html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',jpg:'image/jpeg',woff2:'font/woff2',png:'image/png',webp:'image/webp',pdf:'application/pdf',zip:'application/zip',svg:'image/svg+xml'}
+const mime={html:'text/html; charset=utf-8',js:'text/javascript',css:'text/css',jpg:'image/jpeg',woff2:'font/woff2',png:'image/png',webp:'image/webp',mp4:'video/mp4',pdf:'application/pdf',zip:'application/zip',svg:'image/svg+xml'}
 async function bundle(){
   const {outputFiles}=await build({entryPoints:[dir+'main.js'],bundle:true,minify:true,format:'esm',target:'es2022',write:false})
   return outputFiles[0].contents
@@ -55,6 +55,20 @@ const server=http.createServer(async(req,res)=>{
     if(req.headers['if-none-match']===etag){
       res.writeHead(304)
       return res.end()
+    }
+    if(type==='video/mp4'){
+      res.setHeader('Accept-Ranges','bytes')
+      const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range||'')
+      if(range){
+        const size=content.length,start=Number(range[1])
+        const end=range[2]?Math.min(Number(range[2]),size-1):size-1
+        if(start>end){
+          res.writeHead(416,{'Content-Range':'bytes */'+size})
+          return res.end()
+        }
+        res.writeHead(206,{'Content-Type':type,'Content-Range':'bytes '+start+'-'+end+'/'+size,'Content-Length':end-start+1})
+        return res.end(content.subarray(start,end+1))
+      }
     }
     if(download)res.setHeader('Content-Disposition','attachment; filename="Bor-100-WebGPU.html"')
     if(type.startsWith('text/')&&/\bgzip\b/.test(req.headers['accept-encoding']||'')){

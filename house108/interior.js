@@ -1,3 +1,4 @@
+import {level,visibleWalls} from './readiness.js'
 import {windows,wallAt} from './windows.js'
 import {reframe} from './reframe.js'
 import {walls} from './layout.js'
@@ -10,6 +11,8 @@ const V=T.Vector3
 const oak=0xb88153,ink=0x343b3c,trim=0xe6dfd1,white=0xf5f2ea
 import {build} from './design.js'
 const surface={
+  osb:[0xffffff,.86,240],drywall:[0xffffff,.94,240],screed:[0xbfb9af,.95,190],
+  socket:[0x454947,.74],cable:[0x333532,.6],hotPipe:[0xd54629,.55],coldPipe:[0x196ba9,.55],
   moss:[0x738378,.85,135],plasterRose:[0xc99d86,.86,140],pine:[0x405953,.48],
   travertine:[0xe0cdb6,.56,120],pool:[0x769389,.28],seaGlass:[0x97aba1,.25],
   pineFabric:[0x46635c,.94,56],honey:[0xc99a58,.9,45],parchment:[0xffe6bc,.7],
@@ -70,12 +73,15 @@ export function ensureCatalogue(){
 }
 
 export function interior(layers=false,staticOnly=false,overview=null){
-  if(overview)ensureCatalogue()
+  // Only the furnished version uses precomputed lighting and rebuilds edited
+  // openings separately. Other levels mesh the saved openings directly.
+  const complete=level.furnished
+  if(overview||!complete)ensureCatalogue()
   const cut=overview?.cut&&!overview.roof
   let furnished=false
   // The garden can hide the roof and the terrace independently. Split only
   // consecutive runs within each material to preserve the baked vertex order.
-  const layout=catalogue()
+  const layout=complete?catalogue():{owner:()=>null,block:()=>{},finish:()=>{}}
   let part=''
   function layer(name){if(layers)part=name}
   let face=null,redrawing=false
@@ -107,7 +113,7 @@ export function interior(layers=false,staticOnly=false,overview=null){
     const scale=surface[k]?.[2]||100
     const axis=new V(),pos=new V()
     const offset=rand()
-    if(overview)g.applyMatrix4(tmp.matrix)
+    if(overview&&k!=='osb'&&k!=='drywall')g.applyMatrix4(tmp.matrix)
     else if(['hills','dunes','herbarium','abstract','loom','weave'].includes(k)||k==='foliage'||k==='olive'){
       g.applyMatrix4(tmp.matrix)
       // Preserve the print's native UVs.
@@ -235,10 +241,10 @@ export function interior(layers=false,staticOnly=false,overview=null){
   }
 
   const rebuild=build({...layout,
-    walls:overview?walls.map((_,i)=>wallAt(applied,i)):walls,
+    level,walls:overview||!complete?visibleWalls():walls,
     furnishing:()=>{furnished=true},facade,layer,box,cyl,add,plant,vase,piping,curtain,books,solid,pillow,blanket,rand})
   layout.finish()
-  const changed=new Set(overview?[]:[...windows.values()].filter(o=>applied[o.id]).map(o=>o.wall))
+  const changed=new Set(overview||!complete?[]:[...windows.values()].filter(o=>applied[o.id]).map(o=>o.wall))
   redrawing=true
   for(const index of changed)rebuild(index,wallAt(applied,index))
   // World-space centimetres, positive Z points towards the street. Keep the

@@ -1,12 +1,12 @@
 import {initHeader} from '../site/header.js'
-import {createIcons,ArrowUpRight,ArrowDownRight,ArrowDown,ArrowUp,Sun,Moon,PencilRuler,X,Play,Pause,Download} from 'lucide'
+import {createIcons,ArrowUpRight,ArrowDownRight,ArrowUp,Sun,Moon,PencilRuler,X,Play,Pause,Download} from 'lucide'
 import {choices,estimate,extras} from './budget.js'
-import {elevation,floor,wallMap} from './drawings.js'
+import {elevation,wallMap} from './drawings.js'
 import {motion} from './motion.js'
 const q=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
 const format=x=>x.toLocaleString('ru-RU'),byn=x=>format(x)+' BYN'
 
-const icons=()=>createIcons({icons:{ArrowUpRight,ArrowDownRight,ArrowDown,ArrowUp,Sun,Moon,PencilRuler,X,Play,Pause,Download},attrs:{width:20,height:20,'stroke-width':1.65}})
+const icons=()=>createIcons({icons:{ArrowUpRight,ArrowDownRight,ArrowUp,Sun,Moon,PencilRuler,X,Play,Pause,Download},attrs:{width:20,height:20,'stroke-width':1.65}})
 initHeader()
 q('.wire svg').innerHTML=elevation()
 const looks=all('.modes button')
@@ -19,7 +19,6 @@ looks.forEach((b,i)=>b.onclick=()=>look(i));look(0)
 let start
 q('.hero').ontouchstart=e=>{start=e.touches[0].clientX}
 q('.hero').ontouchend=e=>{const d=start-e.changedTouches[0].clientX;if(Math.abs(d)>70)look((+q('.hero').dataset.look+Math.sign(d)+3)%3)}
-floor()
 all('.scene').forEach(motion)
 const modal=q('dialog')
 function open(title,html){
@@ -118,7 +117,7 @@ refresh();icons()
 const observer=new IntersectionObserver(items=>items.forEach(e=>{
  if(e.isIntersecting){e.target.classList.add('seen');observer.unobserve(e.target)}
 }),{threshold:.13})
-all('.intro,.drawing,.timeline,.pricing,.detail').forEach(el=>observer.observe(el))
+all('.intro,.timeline,.pricing,.detail').forEach(el=>observer.observe(el))
 
 // Keep Three.js off the initial landing request. The offline edition already
 // carries the viewer inline, and the static edition can also run via file://.
@@ -130,9 +129,7 @@ const loadTour=()=>{
  script.onload=()=>window.borTour()
  script.onerror=()=>{
   tour.classList.add('t-unavailable')
-  q('.t-wait').textContent='Не удалось загрузить модель и расчёты. Обновите страницу.'
-  q('#study').hidden=true
-  q('.t-top a').hidden=true
+  q('.t-wait').textContent='Не удалось загрузить модель. Обновите страницу.'
  }
  document.head.append(script)
 }
@@ -140,9 +137,8 @@ const near=new IntersectionObserver(items=>{
  if(!items.some(e=>e.isIntersecting))return
  near.disconnect()
  loadTour()
-},{rootMargin:'700px'})
+},{rootMargin:'220px'})
 near.observe(tour)
-near.observe(q('#study'))
 
 // When opened from Finder go directly to the self-contained file. This also
 // avoids fetching the project fonts twice during the file:// redirect.

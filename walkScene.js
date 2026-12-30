@@ -1,3 +1,4 @@
+import {level} from './house108/readiness.js'
 import {addAnnexes} from './garden/annex.js'
 import {doors} from './house108/doors.js'
 import {presets} from './daylight.js'
@@ -44,11 +45,13 @@ export function walkScene(ready,gpu=false){
   plot.position.set(-home[0],-.29,-home[1])
   const environment=landscape(scene,plot,ready,true)
   const house=furnish(environment.load)
-  scene.add(house,flame(),doors())
+  scene.add(house)
+  if(level.furnished)scene.add(flame())
+  scene.add(doors())
   addAnnexes(plot,environment.load)
-  const mirrors=roomReflections(scene)
+  const mirrors=level.furnished?roomReflections(scene):null
   const optics=walkOptics()
-  scene.userData.cleanup=()=>{optics.dispose();mirrors.dispose();environment.dispose()}
+  scene.userData.cleanup=()=>{optics.dispose();mirrors?.dispose();environment.dispose()}
   scene.userData.shadows=environment.shadows
   if(gpu)return scene
   scene.userData.prepare=optics.prepare
@@ -56,7 +59,7 @@ export function walkScene(ready,gpu=false){
   let indoors=true,light=0
   const sun=scene.children.find(o=>o.isDirectionalLight)
   const hemi=scene.children.find(o=>o.isHemisphereLight)
-  const led=house.children.find(o=>o.material.name==='led').material
+  const led=house.children.find(o=>o.material.name==='led')?.material
   const pathLights=plot.children.filter(o=>o.material?.name==='light')
   function illuminate(index){
     light=index
@@ -72,11 +75,11 @@ export function walkScene(ready,gpu=false){
     scene.environmentIntensity=p.env
     scene.fog.color.setHex(p.haze)
     house.userData.bounceTint.value.fromArray(index===2?[.48,.37,.29]:p.bounce)
-    led.emissiveIntensity=p.lamp*2.3+.21
+    if(led)led.emissiveIntensity=p.lamp*2.3+.21
     for(const o of pathLights)o.material.emissiveIntensity=p.lamp*6
   }
   scene.userData.illuminate=illuminate
-  scene.userData.showRoom=mirrors.show
+  scene.userData.showRoom=mirrors?.show??(()=>{})
   scene.userData.shadows=value=>{indoors=value;illuminate(light)}
   scene.userData.renderWalk=(renderer,camera,still)=>indoors
     ?optics.render(renderer,camera,environment.renderWalk,still)

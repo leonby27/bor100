@@ -41,3 +41,16 @@ test('sheet search respects the kerf, width, length and identifiers',()=>{
   assert.ok(sheets.length<=29)
  }
 })
+
+test('landing assembly follows the 108 m² plan and finishes every movement',async()=>{
+ const {kit}=await import('./tour/render.js')
+ const {lines,boxes,piles,trees}=kit()
+ assert.deepEqual(lines.slice(0,12),[-9,.035,-3,9,.035,-3,9,.035,-3,9,.035,3])
+ assert.equal(piles.filter(([start])=>start<.3).length,24)
+ assert.equal(boxes.filter(([, , , , ,z, ,height])=>z===-5.87&&height>2).length,5)
+ for(const piece of [...boxes,...piles,...trees]){
+  assert.ok(piece.every(Number.isFinite))
+  assert.ok(piece[0]+piece[1]<=1)
+  assert.ok(piece.slice(6,9).every(n=>n>0))
+ }
+})
