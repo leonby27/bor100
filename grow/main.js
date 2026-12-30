@@ -3,17 +3,6 @@ const stages=BOR_STAGES
 const get=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)]
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const size=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})+' м²'
-const header=get('header'),menu=get('#menu')
-function toggle(on){
- header.classList.toggle('open',on)
- menu.setAttribute('aria-expanded',on)
- menu.setAttribute('aria-label',on?'Закрыть меню':'Меню')
- menu.querySelector('path').setAttribute('d',on?'M5 5l14 14M5 19 19 5':'M3 8h18M3 16h18')
-}
-document.addEventListener('click',e=>toggle(menu.contains(e.target)&&!header.classList.contains('open')))
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&header.classList.contains('open')){toggle(false);menu.focus()}})
-header.addEventListener('focusout',e=>{if(e.relatedTarget&&!header.contains(e.relatedTarget))toggle(false)})
-
 const info={
  '36':['Первый дом','В общей комнате поместились кухня, диван и стол. Летом можно обедать на крытой террасе.'],
  left:['Две комнаты слева','В комнате у сада есть место для рабочего стола. Вторая спальня выходит к улице. У холла появляется своя кладовая.'],
@@ -21,7 +10,8 @@ const info={
  '108':['Оба крыла','Гостиная объединяет две части дома. По одну сторону две комнаты и кладовая, по другую — спальня с выходом на террасу и кабинет.']
 }
 const host=get('#model'),plan=get('#plan'),list=get('#rooms')
-let stage,update
+export let stage
+let update
 const play=get('#play')
 let timer,firstWing='left'
 function stop(){
@@ -48,7 +38,7 @@ function choose(wing){
  stop()
  setStage(stage===wing?'36':stage==='36'?wing:stage==='108'?(wing==='left'?'right':'left'):'108')
 }
-function url(route){return '../project.html?stage='+stage+'&finish=full#'+route}
+function url(route){return get('body').dataset.project+'?stage='+stage+'&finish=full#'+route}
 function highlight(id){
  for(const el of all('#rooms a,#plan [data-room]'))el.classList.toggle('chosen',el.dataset.room===id)
 }
@@ -98,6 +88,7 @@ function setStage(id){
  get('.inside b').textContent=size(spec.total)
  renderPlan(spec)
  update?.(id)
+ document.dispatchEvent(new CustomEvent('bor-stage',{detail:id}))
  const here=new URL(location.href)
  if(here.searchParams.get('stage')!==id){
   if(id==='36')here.searchParams.delete('stage')
@@ -119,6 +110,16 @@ function restore(){
 }
 restore()
 addEventListener('popstate',restore)
+let loading
+export function loadModel(){
+ return loading??=new Promise((resolve,reject)=>{
+  const script=document.createElement('script')
+  script.src=host.dataset.src
+  script.onload=resolve
+  script.onerror=reject
+  document.head.append(script)
+ })
+}
 function fallback(){
  // Keep the configuration and room links usable without a GPU.
  get('.tools').hidden=true
@@ -137,17 +138,13 @@ function fallback(){
 new IntersectionObserver(([entry],observer)=>{
  if(!entry.isIntersecting)return
  observer.disconnect()
- const script=document.createElement('script')
- script.src=host.dataset.src
- script.onload=()=>{
+ loadModel().then(()=>{
   try{
    update=window.createGrowthModel({host,facades:stages['108'].facades,select:choose,reduced})
    get('#loading').remove()
    update(stage)
   }catch{fallback()}
- }
- script.onerror=fallback
- document.head.append(script)
+ }).catch(fallback)
 },{rootMargin:'20px'}).observe(host)
 
 function showStep(step){

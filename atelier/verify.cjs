@@ -7,7 +7,7 @@ try{for(const mobile of [false,true]){
  p.on('pageerror',e=>errors.push(e.message.slice(0,200)))
  p.on('requestfailed',r=>errors.push(r.url().slice(0,120)))
  p.setDefaultTimeout(7500)
- const base=process.cwd()+(mobile?'/../dist/index.html':'/../../Bor-100-Atelier.html')
+ const base=process.cwd()+(mobile?'/../dist/atelier/index.html':'/../../Bor-100-Atelier.html')
  await p.goto(require('url').pathToFileURL(base).href)
  await p.evaluate(()=>document.fonts.ready)
  const click=s=>p.locator(s).first().click(),show=s=>p.locator(s).first().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))

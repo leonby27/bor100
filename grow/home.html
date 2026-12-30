@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бор — растущий дом от 36 до 108 м²</title>
+<meta name="description" content="Модульный СИП-дом в Беларуси. Соберите дом из одного, двух или трёх модулей, пройдитесь по комнатам и рассчитайте стоимость тёплого контура.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M1 38V12L20 1L39 12V38' fill='%23df431b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="atelier/style.css?v={{atelierCSS}}">
+<link rel="stylesheet" href="grow/{{homeCSS}}">
+<script>{{legacy}}</script>
+</head>
+<body data-project="project.html">
+{{icons}}
+{{header}}
+<main>
+ <div class="title wrap">
+  <h1>Бор 36<span>–</span>108</h1>
+  <div class="lead"><span class="tag"><b></b>Растущий дом &nbsp; / &nbsp; Беларусь</span>
+   <p>Начните с одного модуля. Добавьте второй и третий, когда семье понадобится больше места.</p>
+  </div>
+  <a class="starting" href="#price"><span>Контур · 36 м²</span><strong><span></span> <i data-lucide="arrow-down-right"></i></strong></a>
+ </div>
+ <div class="showcase">{{hero}}
+  <a class="pill" href="#grow">Собрать дом <i data-lucide="arrow-down-right"></i></a>
+ </div>
+ <div class="wrap stages" aria-label="Выберите размер дома">
+  <a href="#grow" data-pick="36"><span>36 м²<small>Один модуль</small></span></a>
+  <a href="#grow" data-pick="left"><span>72 м²<small>Два модуля</small></span></a>
+  <a href="#grow" data-pick="108"><span>108 м²<small>Три модуля</small></span></a>
+ </div>
+ {{grow}}
+ <div id="project">{{plans}}</div>
+ {{site}}
+ {{tour}}
+ {{bureau}}
+ {{work}}
+ {{calendar}}
+ {{route}}
+ <section id="price">
+  <div class="wrap block">
+   <div class="tag"><b></b>Тёплый контур &nbsp; / &nbsp; Минск</div>
+   <h2>Пример расчёта</h2>
+   <div class="calculator">
+    <div class="settings">
+     <fieldset><legend>Планировка</legend>
+      <div class="options">
+       <button data-pick="36">36 м²<small>Центр</small></button>
+       <button data-pick="left">72 м²<small>Левое крыло</small></button>
+       <button data-pick="right">72 м²<small>Правое крыло</small></button>
+       <button data-pick="108">108 м²<small>Весь дом</small></button>
+      </div>
+     </fieldset>
+     <label>Перегородки<select id="partitions"><option value="yes">С перегородками</option><option value="no">Без перегородок</option></select></label>
+     <label>Работы<select id="crew"><option value="all">Всё делает бригада</option><option value="some">Часть делаю сам</option><option value="none">Всё делаю сам</option></select></label>
+     <p id="laborNote"></p>
+     <label>Резерв<select id="reserve"><option value="0">Без резерва</option><option value="5">5 %</option><option value="10" selected>10 %</option><option value="15">15 %</option></select></label>
+     <div class="result"><div><span>Итого за тёплый контур</span><output id="amount" aria-live="polite"></output></div>
+      <button id="estimate" class="textlink">Смета <i data-lucide="arrow-up-right"></i></button>
+     </div>
+    </div>
+    <div class="preview">
+     <div class="spec"><strong></strong><span></span></div>
+     <div id="cutaway" tabindex="0" role="group" aria-label="Объёмный разрез дома. Поверните мышью или стрелками">Готовим модель…</div>
+     <div class="perspective"><button id="roof" aria-pressed="false">Показать крышу</button><button id="recenter" aria-label="Сбросить ракурс"><svg><use href="#rotate"/></svg></button></div>
+    </div>
+   </div>
+   <small id="scope">Пример для строительства за один этап. Включены основание, пол, стены, кровля, окна, наружные двери, фасад и доставка. Инженерные сети, отделка, терраса и крыльцо считаются отдельно.</small>
+  </div>
+ </section>
+ {{faq}}
+ <section class="end">
+  <img loading="lazy" src="grow/starter.webp" width="1774" height="887" alt="В окнах первого модуля горит свет. С террасы открывается вид на сосны.">
+  <div class="wrap">
+   <div class="tag"><b></b>Виртуальная прогулка</div>
+   <h2>Первый вечер<br>дома.</h2>
+   <p>Пройдите из гостиной на террасу. Затем загляните в ту же гостиную, когда по обе стороны от неё появятся спальни.</p>
+   <div class="invites">
+    <a class="cta" href="project.html?stage=36&amp;finish=full#walk/living">Войти в 36 м² <svg class="ne"><use href="#arrow"/></svg></a>
+    <a class="textlink" href="project.html?stage=108&amp;finish=full#walk/living">Сравнить с 108 м² <svg class="ne"><use href="#arrow"/></svg></a>
+   </div>
+  </div>
+ </section>
+</main>
+{{footer}}
+{{floors}}
+<script src="grow/{{homeJS}}"></script>
+</body></html>

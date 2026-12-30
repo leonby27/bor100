@@ -48,7 +48,7 @@ async function test(browser,mode){
   assert.equal(page.workers().length,0)
  }
  assert.equal(await page.locator('#build + section').getAttribute('id'),'bureau')
- assert.equal(await page.locator('#study,#sun,#plan,.t-nav,.down').count(),0)
+ assert.equal(await page.locator('#study,#sun,.t-nav,#build .down').count(),0)
  assert.deepEqual(errors,[])
  await page.close()
  console.log('PASS',mode)

@@ -6,7 +6,7 @@ const box=new T.BoxGeometry(),round=new T.CylinderGeometry(.5,.5,1,16)
 const cone=new T.ConeGeometry(.5,1,11),leaf=new T.IcosahedronGeometry(.5,1)
 const timber=0xca8b51,oak=0xd4a775,metal=0x323d40,seam=0x475354,black=0x1b2826
 const cream=0xf5eddb,foundation=0xc9c6b8
-function batch(parent){
+export function batch(parent){
  const parts=new Map(),obj=new T.Object3D()
  function add(x,y,z,w,h,d,color,angle=0,geometry=box){
   if(w<=0||d<=0||h<=0)return
