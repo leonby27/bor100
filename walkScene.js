@@ -1,3 +1,4 @@
+import {addAnnexes} from './garden/annex.js'
 import {doors} from './house108/doors.js'
 import {presets} from './daylight.js'
 import * as T from 'three'
@@ -38,23 +39,25 @@ function groundLights(plot){
 
 export function walkScene(ready,gpu=false){
   const scene=new T.Scene()
-  const plot=garden(true)
+  const plot=garden(true,true)
   plot.rotation.y=0
   plot.position.set(-home[0],-.29,-home[1])
   const environment=landscape(scene,plot,ready,true)
   const house=furnish(environment.load)
   scene.add(house,flame(),doors())
+  addAnnexes(plot,environment.load)
   const mirrors=roomReflections(scene)
   const optics=walkOptics()
   scene.userData.cleanup=()=>{optics.dispose();mirrors.dispose();environment.dispose()}
   scene.userData.shadows=environment.shadows
   if(gpu)return scene
+  scene.userData.prepare=optics.prepare
   const glow=groundLights(plot)
   let indoors=true,light=0
   const sun=scene.children.find(o=>o.isDirectionalLight)
   const hemi=scene.children.find(o=>o.isHemisphereLight)
   const led=house.children.find(o=>o.material.name==='led').material
-  const pathLights=plot.children.filter(o=>o.material.name==='light')
+  const pathLights=plot.children.filter(o=>o.material?.name==='light')
   function illuminate(index){
     light=index
     const p=presets[index]

@@ -40,8 +40,8 @@ export function decor({box,add,cyl,rod,tube,plant,vase,orb,pillow}){
   cyl(x,z,y-.12,r*.9,.2,'led')
   cyl(x,z,y+h,r*.76,.5,'brass')
  }
- function nightstand(x,z,s){
-  const front=x+s*20
+ function nightstand(x,z,s,width){
+  const front=x+s*width/2
   for(const y of [10,33]){
    box(front+(s>0?0:-1),z-17,y,1,34,13,'oak',.35)
    box(front+(s>0?1:-2.3),z-5,y+5,1.3,10,1.5,'brass',.4)

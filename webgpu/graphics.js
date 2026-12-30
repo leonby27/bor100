@@ -1,3 +1,4 @@
+import {prime} from './prime.js'
 import {home} from '../garden/layout.js'
 import {lightSelector} from '../daylight.js'
 import * as T from 'three/webgpu'
@@ -10,8 +11,9 @@ import {makeScene,optics} from './scene.js'
 
 // Only the walk loads this module. The project owns navigation, collisions,
 // camera position, map and touch controls for both renderers.
-export async function createGraphics(closed){
+export async function createGraphics(closed,onPrime){
   const renderer=new T.WebGPURenderer({antialias:true,powerPreference:'high-performance'})
+  const camera=new T.PerspectiveCamera(70,1,.04,230)
   let world,view
   function dispose(){
     view?.dispose()
@@ -25,18 +27,23 @@ export async function createGraphics(closed){
     renderer.shadowMap.enabled=true
     renderer.shadowMap.type=T.PCFShadowMap
     world=await makeScene(renderer)
+    if(!closed()){
+      onPrime()
+      await prime(renderer,world,camera,closed)
+    }
     if(closed())return dispose()
   }catch(error){
     dispose()
     throw error
   }
   return {
-    renderer,scene:world.scene,dispose,
+    renderer,camera,scene:world.scene,dispose,
     connect(options){view=attach(renderer,world,options)},
     get overview(){return view.overview},
     setOverview(value){view.setOverview(value)},
     get busy(){return view.busy},
     cancelPhoto(){view.cancelPhoto()},
+    pause(){view.pause()},
     draw(...args){view.draw(...args)}
   }
 }
@@ -97,8 +104,11 @@ function attach(renderer,world,{container,camera,waiting,on,stop,fit,fallback,pa
   const save=preview.querySelector('button'),progress=preview.querySelector('span')
   if(matchMedia('(prefers-reduced-motion: reduce)').matches)wind.value=world.wind.value=0
 
-  let pending=0,dirty=true,moving=false,inside=false,room=-1,light=1,download=false
+  canvas.style.visibility='hidden'
+  let primed=false
+  let idleTimer=0,pending=0,dirty=true,moving=false,inside=false,room=-1,light=1,download=false
   function schedule(){
+    clearTimeout(idleTimer)
     if(!pending&&!document.hidden)pending=requestAnimationFrame(frame)
   }
   orbit.addEventListener('change',()=>{moving=true;schedule()})
@@ -124,12 +134,12 @@ function attach(renderer,world,{container,camera,waiting,on,stop,fit,fallback,pa
     invalidate()
   })
   on(panel,'pointerup',e=>{if(e.target.type==='range')e.target.blur()})
-  function resolution(scale=1,mode=quality.value){
+  function resolution(scale=1,mode=quality.value,active=false){
     const w=container.clientWidth,h=container.clientHeight
     const ratio=pixelRatio(mode,w,h,devicePixelRatio)*scale
     if(renderer.getPixelRatio()!==ratio||canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))
       renderer.setDrawingBufferSize(w,h,ratio)
-    world.detail(overview||mode==='fine')
+    world.detail(overview||mode==='fine',active&&mode!=='fine')
   }
   function prepare(){
     world.update(inside,room,camera)
@@ -180,7 +190,7 @@ function attach(renderer,world,{container,camera,waiting,on,stop,fit,fallback,pa
     if(amount<1)schedule()
   }
   function shortcut(e){
-    if(e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog').open)return
+    if(!container.isConnected||e.ctrlKey||e.altKey||e.metaKey||document.querySelector('dialog').open)return
     if(e.key==='Escape'){
       if(photo.active)back()
       else if(!panel.hidden)showPanel(false)
@@ -193,11 +203,16 @@ function attach(renderer,world,{container,camera,waiting,on,stop,fit,fallback,pa
     }
   }
   window.addEventListener('keydown',shortcut,true)
-  on(document,'visibilitychange',()=>{
+  function pause(){
     cancelAnimationFrame(pending)
+    clearTimeout(idleTimer)
     pending=0
     budget.reset()
-    if(!document.hidden)invalidate()
+    moving=false
+  }
+  on(document,'visibilitychange',()=>{
+    pause()
+    if(!document.hidden&&container.isConnected)invalidate()
   })
   function frame(now){
     pending=0
@@ -207,25 +222,39 @@ function attach(renderer,world,{container,camera,waiting,on,stop,fit,fallback,pa
       const plan=budget.plan(now,{dirty,moving,animated:world.wind.value>0,adaptive:quality.value!=='fine'})
       if(!plan)return schedule()
       dirty=moving=false
-      resolution(plan.scale)
+      resolution(plan.scale,quality.value,plan.active)
       prepare()
       if(world.wind.value>0)world.clock.value+=plan.dt
-      world.refresh(plan.reflections)
+      world.refresh(plan.reflections,plan.soft)
       fx.contact.autoUpdate=plan.contact
       if(effects.checked)fx.render()
       else renderer.render(world.scene,camera)
-      waiting.remove()
-      if(plan.keepGoing)schedule()
-      else budget.reset()
+      if(!primed){
+        // Let lighting settle for one animation frame before revealing the
+        // canvas, even when reduced motion disables continuous rendering.
+        primed=true
+        invalidate()
+        return
+      }
+      if(waiting.isConnected){
+        canvas.style.visibility=''
+        waiting.remove()
+      }
+      if(!plan.active&&!world.animated)budget.reset()
+      else if(budget.rate===15){
+        // Sleep between wind frames. Input cancels this delay immediately.
+        idleTimer=setTimeout(schedule,Math.max(0,budget.next-performance.now()-18))
+      }else schedule()
     }catch(error){fallback(error)}
   }
   return {
     get overview(){return overview},
     setOverview,
     get busy(){return photo.active},
-    cancelPhoto,
+    cancelPhoto,pause,
     draw(indoor,here,motion){
       if(photo.active)return
+      if(inside!==indoor||room!==here)dirty=true
       inside=indoor
       room=here
       if(motion){moving=true;schedule()}
@@ -234,6 +263,7 @@ function attach(renderer,world,{container,camera,waiting,on,stop,fit,fallback,pa
     dispose(){
       window.removeEventListener('keydown',shortcut,true)
       cancelAnimationFrame(pending)
+      clearTimeout(idleTimer)
       root.classList.remove('enhanced','uncluttered','overhead')
       map.classList.remove('has-overview','overhead')
       orbit.dispose()

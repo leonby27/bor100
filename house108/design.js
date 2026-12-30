@@ -53,7 +53,8 @@ export function build({walls=originalWalls,furnishing,facade,layer,piece,block,b
    }
    for(let a of [p,p+w-5])part(a,5,s,h,4,11,'metal')
    part(p,w,s+h-5,5,4,11,'metal');part(p,w,s,1.7,4,11,'metal')
-   if(s)part(p-1,w+2,s-3,3,-3,t+6,'oak')
+   // The oak cap sits 2 mm above the plaster and cladding, under the frame.
+   if(s)part(p-1,w+2,s-2.8,3,-3,t+6,'oak')
    if(kind)continue
    const n=w>118?2:1
    for(let i=0;i<n;i++){
@@ -159,8 +160,10 @@ export function build({walls=originalWalls,furnishing,facade,layer,piece,block,b
   for(const Z of garden?[55,259]:[z-28,z+d+28]){
    const X=px(right?20:25),w=garden?40:42
    piece(id+(Z<z?'A':'B'),'Прикроватная тумба',id)
-   block(X-w/2,Z-20,w,40);box(X-w/2,Z-20,5,w,40,44,'walnut',1.5)
-   box(X-w/2,Z-20,31,w,40,.75,'metal');finish.nightstand(X,Z,s)
+   block(X-w/2,Z-20,w,40)
+   // Recess the carcass by 1 mm so the metal reveal has its own surface.
+   box(X-w/2+.1,Z-19.9,5,w-.2,39.8,44,'walnut',1.5)
+   box(X-w/2,Z-20,31,w,40,.75,'metal');finish.nightstand(X,Z,s,w)
   }
   piece()
   if(right){suiteDecor(walls[3][5][0]);return}

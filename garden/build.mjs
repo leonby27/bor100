@@ -1,3 +1,5 @@
+import {interiorsPage} from './interiors.mjs'
+import {lightPack} from '../house108/lighting/pack.mjs'
 // Bundle the same project as one offline HTML file.
 import {build} from 'esbuild'
 import {fileURLToPath} from 'node:url'
@@ -14,7 +16,7 @@ for(const name of ['style','site']){
  page=page.replace('<link rel="stylesheet" href="'+name+'.css">',()=>'<style>'+css+'</style>')
 }
 // file:// cannot fetch module chunks. Inline both renderers in the offline edition.
-const result=await build({entryPoints:[fileURLToPath(new URL('../app.js',import.meta.url))],
+const result=await build({plugins:[lightPack],entryPoints:[fileURLToPath(new URL('../app.js',import.meta.url))],
   format:'iife',bundle:true,target:'es2021',minify:true,write:false})
 let app=result.outputFiles[0].text
 page=page.replace(/<script type="module" id="project-entry">[\s\S]*?<\/script>/,()=>'<script>'+app.replaceAll('</script','<\\/script')+'</script>')
@@ -26,6 +28,7 @@ if(process.argv.includes('--walk')){
 }
 
 if(process.argv.includes('--walk108')){
+ writeFileSync(new URL('../../Bor-108-Interiors.html',import.meta.url),interiorsPage(true))
  const entry=page.replace('<body>',`<body><script>if(!location.hash)history.replaceState(null,'','#walk')</script>`)
  writeFileSync(new URL('../../Bor-108-Walk.html',import.meta.url),entry+'<!--'+credits.replaceAll('--','–')+'-->')
 }

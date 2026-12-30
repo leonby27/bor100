@@ -1,9 +1,9 @@
-import {InstancedMesh,Matrix4,Color,PlaneGeometry,Vector3} from 'three/webgpu'
+import {InstancedMesh,Matrix4,Color,PlaneGeometry,Vector3} from 'three'
 
 // Match the curved, textured sprays in garden/finish.js with eight triangles
 // instead of eighteen. Only use these for the forest beyond the walkable plot.
-function forestCard(){
-  const card=new PlaneGeometry(1,1,2,2)
+function forestCard(columns=2){
+  const card=new PlaneGeometry(1,1,columns,2)
   const {position,normal}=card.attributes
   const n=new Vector3()
   for(let i=0;i<position.count;i++){
@@ -18,7 +18,7 @@ function forestCard(){
 // Frustum culling is per InstancedMesh. Split the largest plot-wide batches
 // once so each camera (including reflections and shadows) culls independently.
 export function partitionGarden(plot){
-  const distant=[],simple=forestCard()
+  const distant=[],simple=forestCard(),moving=forestCard(1)
   const transform=new Matrix4(),tint=new Color()
   for(const source of [...plot.children]){
     if(!source.isInstancedMesh||!['Foliage','Understory','Blooms','Pebbles'].includes(source.name))continue
@@ -34,7 +34,9 @@ export function partitionGarden(plot){
       cells.get(key).ids.push(i)
     }
     for(const {far,ids} of cells.values()){
-      const cell=new InstancedMesh(source.geometry,source.material,ids.length)
+      // A common matrix layout avoids one shader variant per visible cell size.
+      const cell=new InstancedMesh(source.geometry,source.material,Math.max(1001,ids.length))
+      cell.count=ids.length
       cell.name=source.name
       cell.castShadow=source.castShadow
       cell.receiveShadow=source.receiveShadow
@@ -55,10 +57,13 @@ export function partitionGarden(plot){
     plot.remove(source)
     source.dispose()
   }
-  let full=true
-  return detailed=>{
-    if(full===detailed)return
-    full=detailed
-    for(const [cell,original] of distant)cell.geometry=full?original:simple
+  // Keep the original silhouettes nearby. Only the distant perimeter
+  // uses four triangles per spray during interaction.
+  let current=null
+  return (detailed,motion=false)=>{
+    const next=motion?moving:detailed?null:simple
+    if(current===next)return
+    current=next
+    for(const [cell,original] of distant)cell.geometry=next??original
   }
 }

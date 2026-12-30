@@ -19,7 +19,7 @@ export const originalPaths=[
 export const lotWidth=35,lotDepth=50,edge=lotWidth/2
 export const lotSize=(lotWidth*lotDepth/100).toLocaleString('ru-RU')+' сотки'
 export const buildings=[
- {id:'Workshop',name:'Мастерская',rect:[-13.35,-4.2,4.3,5.4]},
+ {id:'Workshop',name:'Хозблок',rect:[-13.35,-4.2,4.3,5.4]},
  {id:'Sauna',name:'Баня',rect:[3.6,-18.7,8,4.6]}
 ]
 export const home=[edge-3.5-9,12.5,span/100,6]
@@ -64,7 +64,7 @@ export const paths=[
  [[-3.94,-8.5],[-3.05,-8.5]]
 ]
 export function clearGround(x,z,margin=0){
- return ![footprint,porch,terrace,drive,greenhouse,...beds].some(r=>inside(x,z,r,margin))
+ return ![footprint,porch,terrace,drive,greenhouse,...beds,...buildings.map(b=>b.rect),...decks].some(r=>inside(x,z,r,margin))
 }
 export const planPoint=(north,east)=>[900+100*(north-home[0]),300+100*(east-home[1])]
 export const sitePoint=(x,z)=>[home[0]+(x-900)/100,home[1]+(z-300)/100]

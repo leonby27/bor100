@@ -1,3 +1,4 @@
+import {annexAt,annexObstacles,annexRoom,stops} from './garden/annexPlan.js'
 import {left,right} from './house108/stage.js'
 import {fire,lotWidth,lotDepth,carport,drive,cars,posts,greenhouse,beds,buildings,decks,fireSeats,inside,jetty,lamps,orchard,planPoint,planRect,pond,sitePoint,porch,terrace} from './garden/layout.js'
 import {rooms,roomAt,solids,fixtures} from './house108/layout.js'
@@ -11,15 +12,19 @@ viewpoints.push(
   [...planPoint(jetty[0]+.96,jetty[1]-.66),96], [...planPoint(fire[0]-3.3,fire[1]+1.1),72],
   [...planPoint(-.8,2.7),150], [...planPoint(-11.1,3.8),344],
   [...planPoint(1,-12.1),22], [1685,353,94,-.04],
-  [694,108,11,-.07]
+  [694,108,11,-.07], [...planPoint(-1.9,17.1),0]
 )
+for(const {id,key,view} of stops){
+  spots[key]=id
+  viewpoints[id]=view
+}
 const [minX,minZ,width,depth]=planRect([0,0,lotWidth-.56,lotDepth-.56])
 // Walls and furniture above also drive the indoor light bake. Keep exterior
 // collisions separate and derive them from the site used by the renderer.
 const outside=[
-  ...buildings.map(b=>b.rect),greenhouse,...beds,...cars,...posts,
+  [-16,-.82,.56,.56],greenhouse,...beds,...cars,...posts,
   [.88,-15.96,1.14,.55], [6.4,-15.58,1.65,.67]
-].map(planRect)
+].map(planRect).concat(annexObstacles)
 const roundObstacles=[
   ...orchard.map(([x,z,h])=>[x,z,h*.019]),
   ...lamps.map(([x,z])=>[x,z,.075]),
@@ -41,13 +46,16 @@ function deckLift(n,e,[x,z,w,d],height){
 export function floorHeight(x,z){
   if(!outdoors(x,z))return 0
   const [n,e]=sitePoint(x,z)
+  if(annexAt(x,z))return -.125
   return -.29+Math.max(deckLift(n,e,porch,.29),deckLift(n,e,terrace,.29),
-    deckLift(n,e,jetty,.38),...decks.map(rect=>deckLift(n,e,rect,.165)))
+    deckLift(n,e,jetty,.38),...decks.map(([x,z,w,d])=>deckLift(n,e,[x,z-.3,w,d+.6],.165)))
 }
 export function outdoors(x,z){return x<left||x>right||z<0||z>600}
 export function locationAt(x,z) {
   if(outdoors(x,z)){
     const [n,e]=sitePoint(x,z)
+    const b=annexAt(x,z)
+    if(b)return annexRoom(b,x,z).name
     if(inside(n,e,porch))return 'Крыльцо'
     if(inside(n,e,terrace))return 'Терраса'
     if(inside(n,e,jetty))return 'Причал'

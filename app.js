@@ -88,6 +88,9 @@ function workspace(){
   (isPlan?compass:'')+'<div class="bottom">'+zoomBar+tools+btn('full',full?'minimize-2':'maximize-2','',full?'Выйти из просмотра':'На весь экран','pill')+'</div></section><aside class="house-info">'+sidebar()+'</aside>'
 }
 function svgstr(s,v){return '<svg xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif" viewBox="'+v+'" preserveAspectRatio="xMidYMid meet" class="sheet">'+s+'</svg>'}
+function walkIndex(spot){
+ return spots[spot]??rooms.find(r=>r.i===Number(spot))?.i
+}
 function redraw(){
  let el=$('#drawing');if(!el)return
  viewer?.dispose();viewer=null
@@ -101,7 +104,7 @@ function redraw(){
        return
      }
      viewer=walk(el,eyeHeight,h=>{eyeHeight=h;save('eyeHeight',h)})
-     const index=spots[spot]??rooms.find(r=>r.i===Number(spot))?.i
+     const index=walkIndex(spot)
      if(index!==undefined)viewer.visit(index)
    }
    catch(e){el.innerHTML='<div class="error">Для прогулки нужен WebGL 2. Откройте проект в браузере с аппаратным ускорением.</div>';console.warn(e)}
@@ -119,6 +122,37 @@ function move(){if(!$('.sheet'))return
  if($('.scale')){let [, ,w,h]=viewBox.split(' ').map(Number),el=$('#drawing'),meters=zoom>2?1:zoom<.75?4:2;let d=Math.min(el.clientWidth/w,el.clientHeight/h)*100*zoom*meters;$('.scale').style.width=d+'px';$('.scale div').innerHTML='0<span>'+fmt(meters/2,meters==1?1:0)+'</span>'+meters+' м'}}
 function reset(){zoom=1;tx=ty=0;viewer?.home?.();move()}
 
+// Keep at most one recent 3D view, only while switching directly between
+// the plot and walk. Never reuse a view after layout edits or renderer changes.
+let parked,parkTimer,activeMode
+function releaseParked(){
+ clearTimeout(parkTimer)
+ parked?.viewer.dispose()
+ parked=null
+}
+function swapView(){
+ const spot=location.hash.split('/')[1]
+ const switching=mode==='garden'&&activeMode==='walk'||mode==='walk'&&activeMode==='garden'&&spot!=='edit'
+ const reuse=switching&&parked?.mode===mode&&
+   (!walking()||parked.viewer.classic===location.hash.endsWith('/classic'))
+ const previous=reuse?parked:null
+ if(reuse)parked=null
+ releaseParked()
+ if(switching&&viewer?.pause?.()){
+   parked={mode:activeMode,viewer,nodes:[...main.childNodes]}
+   parkTimer=setTimeout(releaseParked,45000)
+ }else viewer?.dispose()
+ viewer=null
+ activeMode=mode
+ if(!previous)return false
+ main.replaceChildren(...previous.nodes)
+ viewer=previous.viewer
+ const toggle=$('[data-act="full"]')
+ toggle.title=toggle.ariaLabel='На весь экран'
+ toggle.innerHTML=icon('maximize-2')
+ viewer.resume(walking()?walkIndex(spot):spot)
+ return true
+}
 function render(){
  for(const link of $$('.site-links a[href^="#"]')){
   if(link.hash==='#'+mode)link.setAttribute('aria-current','page')
@@ -126,10 +160,11 @@ function render(){
  }
  document.title='Бор '+area+' · '+views.find(([key])=>key===mode)[1]
  measuring=false;points=[];drag=null;$('#toast').textContent=''
- viewer?.dispose();viewer=null;zoom=1;tx=ty=0
+ zoom=1;tx=ty=0
  $('#export').innerHTML=icon('download')+'<span>Экспорт</span>'
  $('#export').ariaLabel='Экспорт'
  main.className=full?'full':''
+ if(swapView()){paint();return}
  main.innerHTML=workspace()
  $('.top .tabs .active').setAttribute('aria-current','page')
  if(onPlot())viewer=gardenView(main)
@@ -218,7 +253,14 @@ function toggleFull(){
 }
 window.addEventListener('keydown',e=>{if(dialog.open)return;if(e.key=='Escape'){if(measuring){toggleMeasure();return}if($('.popover')&&!$('.popover').hidden){$('.popover').hidden=true;return}if(full)toggleFull();else if(walking())goto('3d');else if(onPlot())goto('plan');else if(sel>=0)select(-1)}if(!walking()&&!onPlot()&&['+','=','-','0'].includes(e.key)&&!e.metaKey&&!e.ctrlKey)e.key=='0'?reset():scale(e.key=='-'?.8:1.25)})
 window.addEventListener('resize',move)
-window.addEventListener('hashchange',()=>goto(route(),true))
+window.addEventListener('hashchange',()=>{
+ const next=route(),spot=location.hash.split('/')[1]
+ if(next==='walk'&&walking()&&spot!=='edit'&&viewer?.classic===location.hash.endsWith('/classic')&&!dialog.open){
+  viewer.visit(walkIndex(spot))
+  return
+ }
+ goto(next,true)
+})
 goto(mode,true)
 function toggleMeasure(){
  measuring=!measuring;points=[]

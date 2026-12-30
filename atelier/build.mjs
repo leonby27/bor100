@@ -1,3 +1,5 @@
+import {interiorsPage} from '../garden/interiors.mjs'
+import {lightPack} from '../house108/lighting/pack.mjs'
 import {build} from 'esbuild'
 import {readFileSync as read, writeFileSync as write,copyFileSync,readdirSync,unlinkSync,existsSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
@@ -11,12 +13,14 @@ function page(template,home,project,subnav=''){
 }
 const shared=source('../site/header.css')
 const style=source('style.css')+'\n'+source('tour/stage.css')+'\n'+shared
+write('../dist/interiors.html',interiorsPage())
 write('../dist/project.html',page('../site/project.html','index.html','',source('../site/subnav.html')))
 write('../dist/site.css',shared+'\n'+source('../site/project.css'))
-const previous=existsSync('../dist/bundle.js')?source('../dist/bundle.js').match(/modules\/(?:graphics|chunk)(?:-[A-Z0-9]+)?\.js/g):[]
-await build({absWorkingDir:process.cwd(),entryPoints:{bundle:'../app.js'},format:'esm',splitting:true,chunkNames:'modules/[name]-[hash]',bundle:true,target:'es2021',minify:true,outdir:'../dist'})
-const bundle=source('../dist/bundle.js')
-for(const name of new Set(previous))if(!bundle.includes(name)&&existsSync('../dist/'+name))unlinkSync('../dist/'+name)
+const modules='../dist/modules/'
+const previous=existsSync(modules)?readdirSync(modules).filter(name=>/^(?:chunk|graphics|materials|surfaces|(?:left-|right-|starter-)?(?:indirect|shell))-[A-Z0-9]{8}\.js$/.test(name)):[]
+const {metafile}=await build({metafile:true,plugins:[lightPack],absWorkingDir:process.cwd(),entryPoints:{bundle:'../app.js'},format:'esm',splitting:true,chunkNames:'modules/[name]-[hash]',bundle:true,target:'es2021',minify:true,outdir:'../dist'})
+// Stage-specific chunks can be referenced by another chunk, not the entry point.
+for(const name of previous)if(!metafile.outputs[modules+name])unlinkSync(modules+name)
 write(web+'style.css',style)
 write(web+'index.html',page('page.html','','../project.html'))
 const home=page('page.html','','project.html')

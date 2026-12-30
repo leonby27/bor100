@@ -298,3 +298,13 @@ dialog.fp{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-he
  .site-head .project-row .stage-switch{flex:1;min-width:0;margin:0}
  .site-head .project-row .stage-switch button{white-space:normal;line-height:1.05;font-size:11px;padding:2px 5px;flex:auto;min-width:0}
 }
+
+.annex-map,.walk-panel[data-building] .site-map,.walk-panel[data-building] .fp-inline{display:none}
+.walk-panel[data-building=Sauna] #map-Sauna,.walk-panel[data-building=Workshop] #map-Workshop{display:block}
+.walk-panel[data-building] .walk-map svg{height:clamp(170px,24vh,240px)}
+.annex-links{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:10px 0;font-size:13px}
+.annex-links b{width:100%;margin-bottom:2px;color:#42524a}
+.annex-links button{background:#f0f3ed;color:#354b35;border-radius:8px;font-size:13px;padding:7px 9px}
+.annex-links button:hover,.annex-links button.chosen{color:white;background:#345143}
+.plot-panel .garden-stops a{border-bottom:1px solid currentColor;font-size:13px;margin-right:8px;color:#29443c}
+.walk .fp-open[hidden]{display:none}

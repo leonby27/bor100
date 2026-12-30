@@ -3,8 +3,7 @@ import {Reflector} from 'three/addons/objects/Reflector.js'
 import {borders} from './borders.js'
 import {foliage} from './finish.js'
 import {planting} from '../planting.js'
-import indoor from '../lighting/materials.js'
-import surfaces from './surfaces.js'
+import {assets} from '../sceneAssets.js'
 import {fire,edge,lotWidth,drive,cars,beds,greenhouse,inside,footprint as home,porch,terrace,buildings,paths,orchard,pond,lamps,fireSeats} from './layout.js'
 
 // Both cameras use the same local materials. A late image load must not
@@ -19,7 +18,7 @@ export function textureSet(ready){
       if(disposed)map.dispose()
       else if(--remaining===0)ready()
     }
-    const map=loader.load(indoor[path]??surfaces[path],complete,undefined,complete)
+    const map=loader.load(assets.textures[path],complete,undefined,complete)
     if(color)map.colorSpace=T.SRGBColorSpace
     if(path!=='sky.jpg'){
       map.wrapS=map.wrapT=T.RepeatWrapping
@@ -66,6 +65,7 @@ function reflections(plot){
   const origin=new T.Vector3(),eye=new T.Vector3()
   for(const {id,rect:[x,z,,d]} of buildings){
     const glass=plot.getObjectByName(id+'_tint')
+    if(!glass)continue
     const depth=z+d/2+(id==='Workshop'?.216:.136)
     const mirror=new Reflector(glass.geometry.clone().translate(-x,-1.2,-depth),{shader,textureWidth:512,textureHeight:320,multisample:0,color:0x263334})
     mirror.position.set(x,1.2,depth+.002)

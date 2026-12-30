@@ -2,3 +2,9 @@ node_modules/
 
 .openai/
 .DS_Store
+
+review/__pycache__/
+review/*.bak
+review/*.log
+review/comments.json
+review/test.json

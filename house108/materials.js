@@ -1,22 +1,8 @@
-import {stage} from './stage.js'
+import {assets} from '../sceneAssets.js'
 import {smoothWall} from './reframe.js'
-import fullShell from './lighting/shell.js'
 import {applied} from './placement.js'
 import {applyPatterns} from './patterns.js'
 import * as T from 'three'
-import fullLight from './lighting/indirect.js'
-
-import firstShell from './lighting/starter-shell.js'
-import firstLight from './lighting/starter-indirect.js'
-import leftShell from './lighting/left-shell.js'
-import leftLight from './lighting/left-indirect.js'
-import rightShell from './lighting/right-shell.js'
-import rightLight from './lighting/right-indirect.js'
-const [shell,indirect]={
-  '36':[firstShell,firstLight],left:[leftShell,leftLight],
-  right:[rightShell,rightLight],'108':[fullShell,fullLight]
-}[stage]
-
 const textures={
   moss:['white_plaster_02',1.18,.16],plasterRose:['white_plaster_02',1.14,.18],
   travertine:['marble_01',1.47,.22],pineFabric:['rough_linen',1.44,.58],
@@ -61,12 +47,12 @@ export function prepareInterior(house,load){
   applyPatterns(house)
   const tint={value:new T.Vector3(1,1,1)}
   house.userData.bounceTint=tint
-  const rgb=atob(indirect)
+  const {light:rgb,shell}=assets
   // After edits, use unoccupied walls and floors so a sofa cannot leave
   // a baked silhouette behind. Direct shadows and contact shading remain live.
   const neutral={},starts={}
   if(Object.keys(applied).length)for(const [name,data] of Object.entries(shell)){
-    neutral[name]=atob(data);starts[name]=0
+    neutral[name]=data;starts[name]=0
   }
   let offset=0
   for(const {geometry:g,material:m} of house.children){
@@ -77,9 +63,9 @@ export function prepareInterior(house,load){
     const map=g.userData.lightMapIndex
     const length=map?g.userData.originalCount*3:values.length
     if(map){
-      for(let j=0;j<map.length;j++)for(let c=0;c<3;c++)values[j*3+c]=data.charCodeAt(base+map[j]*3+c)
+      for(let j=0;j<map.length;j++)for(let c=0;c<3;c++)values[j*3+c]=data[base+map[j]*3+c]
       if(m.name==='paint')smoothWall(g,values)
-    }else for(let i=0;i<values.length;i++)values[i]=data.charCodeAt(base+i)
+    }else values.set(data.subarray(base,base+values.length))
     if(neutral[m.name])starts[m.name]+=length
     offset+=length
     g.setAttribute('bounce',new T.BufferAttribute(values,3,true))

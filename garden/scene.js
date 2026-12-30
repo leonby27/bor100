@@ -12,7 +12,7 @@ const cushion=new RoundedBoxGeometry(.61,.115,.63,3,.047)
 const backrest=new RoundedBoxGeometry(.61,.6,.112,3,.047)
 const plane=new T.PlaneGeometry(1,1).rotateX(-PI/2)
 const metal=0x32383b, board=0xbd8b58, frame=0x272b2c, bark=0x705038
-export function garden(live=false){
+export function garden(live=false,walkable=false){
  let seed=412,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),jitter=()=>rand()*2-1,
  pick=a=>a[Math.floor(rand()*a.length)]
  const clusters=[],plants=[]
@@ -201,7 +201,7 @@ export function garden(live=false){
  function cabin(x,z,w,d){
    let y=2.48
    const front=z+d/2,work=layer==='Workshop',bath=layer==='Sauna'
-   box(board,x,y/2,z,w,y,d)
+   if(!walkable)box(board,x,y/2,z,w,y,d)
    // Window surrounds, flashing and a narrow shadow gap below the eaves.
    for(const side of [-1,1]){
      box(frame,x+side*(w/2-.025),1.25,front+.065,.09,2.5,.11)
@@ -209,12 +209,14 @@ export function garden(live=false){
      box(metal,x,2.41,z+side*(d/2+.24),w+.49,.125,.12)
    }
    box(frame,x,2.29,front+.055,w,.085,.12)
-   for(let i=-w/2+.04;i<w/2;i+=.145)box(wood(),x+i,y/2,z+d/2,.137,y,.04)
+   for(let i=-w/2+.04;i<w/2;i+=.145){const color=wood();if(!walkable)box(color,x+i,y/2,z+d/2,.137,y,.04)}
    for(let i=-d/2;i<d/2;i+=.14){
      let h=y+.42*(d/2-Math.abs(i))
      for(let k of [-1,1])box(wood(),x+k*w/2,h/2,z+i,.045,h,.137)
    }
-   if(work){
+   if(walkable){
+     // Walkable facades and moving leaves are built in annex.js.
+   }else if(work){
      // Wide double doors with a glazed top row, hinges and two pulls.
      box(frame,x,1.21,front+.068,3.56,2.19,.095)
      for(const side of [-1,1]){
@@ -258,10 +260,10 @@ export function garden(live=false){
        box(0xe5cc8c,X,1.88,front+.263,.09,.16,.012,0,0,0,'light')
      }
      if(!bath){
-       const X=x-w/2+.39,Z=front+.68
-       add(new T.CylinderGeometry(.294,.205,.48,26),0x55493d,X,.405,Z,1,1,1)
-       disc(0x30271e,X,.645,Z,.274,.012,.274)
-       plants.push({x:X,z:Z,base:.65,size:.5,kind:3})
+       const X=x-w/2-.5,Z=front+.68
+       add(new T.CylinderGeometry(.294,.205,.48,26),0x55493d,X,.24,Z,1,1,1)
+       disc(0x30271e,X,.48,Z,.274,.012,.274)
+       plants.push({x:X,z:Z,base:.485,size:.5,kind:3})
      }
    }
    if(bath){
@@ -409,14 +411,15 @@ export function garden(live=false){
  // Beyond the actual fence. A meadow, cottages to the south.
  layer='Meadow';flat(0,-62.5,2*boundary,75,0xaf9e58,-.045,'grass')
  layer='Neighbors'
+ // One continuous gable replaces 57 overlapping boxes per distant house.
+ const gable=new T.BufferGeometry()
+ gable.setAttribute('position',new T.Float32BufferAttribute([0,0,-.5,0,1,0,0,0,.5],3))
+ gable.computeVertexNormals()
  for(let z of [-14,10]){
    box(0xe4cfae,-32,1.71,z,10,3.54,8);roof(-32,z,3.46,10,8,.59)
    for(let a of [-2.4,0,2.4])box(0x44443e,-26.96,1.82,z+a,.08,1.6,1.5)
    for(let a of [-3,0,3])box(0x635749,-32+a,1.82,z+4.05,1.5,1.6,.1)
-   for(let j=0;j<57;j++){
-     let zz=-4+j*.14,h=3.48+.59*(4-Math.abs(zz))
-     box(0xdac6a7,-27,1.8+h/2,z+zz,.036,h-3.52+.08,.14)
-   }
+   add(gable,0xdac6a7,-26.982,3.46,z,1,2.38,8)
  }
  fence(-44,-2,44-boundary);fence(-44,25,44-boundary)
  // Sparse branch tips around a dense centre keep tree silhouettes irregular.

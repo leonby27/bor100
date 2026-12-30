@@ -1,3 +1,4 @@
+import {sceneAssets} from '../sceneAssets.js'
 import {home} from '../garden/layout.js'
 import {doorController} from '../house108/doors.js'
 import * as T from 'three/webgpu'
@@ -36,7 +37,7 @@ function fail(e){
 }
 async function start(){
   const renderer=new T.WebGPURenderer({antialias:true,powerPreference:'high-performance'})
-  await renderer.init()
+  await Promise.all([renderer.init(),sceneAssets()])
   const backend=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL 2'
   $('#load span').textContent=backend+' · Загружаем дом и сад…'
   $('#world').append(renderer.domElement)
@@ -256,13 +257,13 @@ async function start(){
     else walk(plan.dt)
     if(animated)world.clock.value+=plan.dt
     renderer.toneMappingExposure=exposure()
-    world.refresh(plan.reflections)
+    world.refresh(plan.reflections,plan.soft)
     // Only the plants can move at rest. Refresh contact shading twice as
     // frequently as the reflection cameras, always at full spatial resolution.
     fx.contact.autoUpdate=plan.contact
     if($('#effects').checked)fx.render()
     else renderer.render(world.scene,camera)
-    if(!plan.keepGoing){
+    if(!plan.active&&!world.animated){
       $('#status').textContent=backend+' · Статичный кадр'
       since=frames=0
       budget.reset()

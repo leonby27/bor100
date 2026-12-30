@@ -89,6 +89,19 @@ export function walkOptics(){
   }
   const shadow=pass(contact,false),composite=pass(finish,true)
   return {
+    prepare(renderer,scene,camera){
+      // Interior passes target linear HDR instead of the sRGB canvas.
+      // Queue both program variants before any doorway can be crossed.
+      renderer.compile(scene,camera)
+      if(!renderer.extensions.has('EXT_color_buffer_float'))return
+      const previous=renderer.getRenderTarget()
+      try{
+        renderer.setRenderTarget(color)
+        renderer.compile(scene,camera)
+        renderer.compile(shadow,screen)
+      }finally{renderer.setRenderTarget(previous)}
+      renderer.compile(composite,screen)
+    },
     render(renderer,camera,renderWalk,still){
       if(!renderer.extensions.has('EXT_color_buffer_float'))return renderWalk(renderer,camera,still)
       renderer.getDrawingBufferSize(size)

@@ -75,9 +75,9 @@ test('eye height follows both decks, the lawn and the jetty without jumps',()=>{
   }
 })
 
-test('pond and detached buildings cannot be walked through',()=>{
+test('pond and solid corners of detached buildings block passage',()=>{
   for(const {rect:[n,e,w,d],name} of buildings){
-    const [x,z]=planPoint(n,e+d/2+3)
+    const [x,z]=planPoint(n-w/2+.15,e+d/2+3)
     const p={x,z}
     moveBy(p,0,-550)
     assert.equal(locationAt(p.x,p.z),name)

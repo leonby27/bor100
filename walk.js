@@ -1,3 +1,7 @@
+import {sceneAssets} from './sceneAssets.js'
+import {operateAnnexes} from './garden/annex.js'
+import {annexButtons,annexMaps} from './garden/annexMap.js'
+import {annexAt,annexRoom} from './garden/annexPlan.js'
 import {left,span,area,activeRoom,deckWidth} from './house108/stage.js'
 import {roomHover} from './house108/roomHover.js'
 import {doorController} from './house108/doors.js'
@@ -22,11 +26,11 @@ export function walkPanel(height, icons, icon) {
     solids.map(r=>R(...r,'#465753')).join('')
   return `<button class="walk-dismiss pill" aria-label="Закрыть настройки">${icon('x')}</button><div class="walk-location"><div class="kicker">Бор ${area} · 01В</div><h2 aria-live="polite">Крыльцо</h2></div>
     <div class="walk-map"><svg viewBox="${floorBox}" aria-label="Положение и направление взгляда на плане">
-      ${gardenMap()}<g class="floor-map">${map}<g class="furniture"></g></g><g id="walker"><path d="M0 0L-100 -157Q0 -214 100 -157Z" fill="#ed5d22" opacity=".29"/>
+      ${gardenMap()}${annexMaps()}<g class="floor-map">${map}<g class="furniture"></g></g><g id="walker"><path d="M0 0L-100 -157Q0 -214 100 -157Z" fill="#ed5d22" opacity=".29"/>
       <circle r="43" fill="#db5625" stroke="white" stroke-width="9"/><path d="M0 -28L21 19 0 10 -21 19Z" fill="white"/></g>
     </svg></div>
     <button class="pill fp-inline" data-act="furniture">Мебель и окна</button><div class="map-key">${buildings.map(({name},i)=>`<button data-visit="${spots.buildings+i}"><b>${i+1}</b>${name}</button>`).join('')}</div>
-    <div class="garden-stops">
+    ${annexButtons()}<div class="garden-stops">
       <button class="overview-stop" data-visit="${spots.site}">${icon('move-3d')}Весь участок</button>
       <button data-visit="${spots.garden}">${icon('door-open')}Выход в сад</button>
       <button data-visit="${spots.terrace}">${icon('trees')}Терраса</button>
@@ -63,6 +67,7 @@ export function walk(container,height,saveHeight) {
   const classic=location.hash.endsWith('/classic')
   const waiting=document.createElement('span')
   waiting.className='walk-help'
+  waiting.setAttribute('role','status')
   waiting.textContent='Загружаем дом и сад…'
   container.replaceChildren(waiting)
   function fallback(error){
@@ -79,19 +84,31 @@ export function walk(container,height,saveHeight) {
     }
   }
   async function start(){
-    const {createGraphics}=await import('./webgpu/graphics.js')
+    const graphics=!classic&&navigator.gpu?import('./webgpu/graphics.js').catch(()=>null):null
+    try{await sceneAssets()}catch(error){
+      if(!closed)waiting.textContent='Не удалось загрузить материалы. Обновите страницу.'
+      console.warn(error)
+      return
+    }
     if(closed)return
-    const gpu=await createGraphics(()=>closed)
+    waiting.textContent='Собираем 3D-модель…'
+    const module=await graphics
+    if(!module)return fallback()
+    const {createGraphics}=module
+    if(closed)return
+    const gpu=await createGraphics(()=>closed,()=>{waiting.textContent='Готовим освещение и отражения…'})
     if(closed)return
     if(!gpu)return fallback()
     current=mount(container,height,saveHeight,waiting,gpu,fallback)
     current.visit(spot,look)
   }
-  if(!classic&&navigator.gpu)start().catch(fallback)
-  else fallback()
+  start().catch(fallback)
   return {
+    classic,
     visit(index,target){spot=index;look=target;current?.visit(index,target)},
     stop(){current?.stop()},
+    pause(){return !waiting.isConnected&&current?.pause()},
+    resume(index){current.resume(index)},
     dispose(){closed=true;current?.dispose()}
   }
 }
@@ -100,13 +117,16 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
   const $ = q=>document.querySelector(q)
   let textureFrame=0,loaded=false
   const scene=gpu?.scene??walkScene(()=>{
-    loaded=true
-    textureFrame=requestAnimationFrame(()=>draw())
+    textureFrame=requestAnimationFrame(()=>{
+      scene.userData.prepare(renderer,scene,camera)
+      loaded=true
+      draw()
+    })
   })
-  const updateDoors=doorController(scene)
+  const updateDoors=doorController(scene),updateAnnexes=operateAnnexes(scene)
   let doorFrame=0
   const renderer=gpu?.renderer??new THREE.WebGLRenderer({antialias:true,powerPreference:"high-performance",preserveDrawingBuffer:true})
-  const canvas=renderer.domElement, camera=new THREE.PerspectiveCamera(70,1,gpu ? .04 : .025,gpu?230:190)
+  const canvas=renderer.domElement, camera=gpu?.camera??new THREE.PerspectiveCamera(70,1,.025,190)
   if(!gpu){
     camera.layers.enable(1)
     renderer.toneMapping=THREE.ACESFilmicToneMapping
@@ -114,7 +134,7 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
   }
   const gl=!gpu&&renderer.getContext(),debug=gl&&gl.getExtension('WEBGL_debug_renderer_info')
   const software=debug&&/SwiftShader|llvmpipe|Software Renderer/i.test(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
-  let density=1,movingDensity=software?.52:1.55,settleTimer=0
+  let density=1,movingDensity=software?.52:1.55,settleTimer=0,slowTime=0
   function resolution(motion){
     const scale=motion?Math.min(movingDensity,density):density
     if(Math.abs(renderer.getPixelRatio()-scale)>.02)renderer.setPixelRatio(scale)
@@ -140,7 +160,7 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
   const stick=$('.walk-stick'), knob=stick.firstElementChild
   const keys=new Set()
   const clearRoom=roomHover($('.walk-map svg'),null,controller.signal)
-  let previous,exterior, frame=0, lastTime=0, drag, stickId, side=0, ahead=0
+  let previous,exterior,building,selectedView, frame=0, lastTime=0, drag, stickId, side=0, ahead=0
   let waterFrame=0,lastRipple=0
   function ripple(now){
     if(document.hidden||$('dialog').open)return
@@ -150,7 +170,7 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
     }
     waterFrame=requestAnimationFrame(ripple)
   }
-  on(document,'visibilitychange',()=>{if(!document.hidden)draw()})
+  on(document,'visibilitychange',()=>{if(!document.hidden&&container.isConnected)draw()})
   function draw(motion=false){
     cancelAnimationFrame(waterFrame)
     clearTimeout(settleTimer)
@@ -159,19 +179,26 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
       if(motion)settleTimer=setTimeout(()=>draw(),220)
     }
     if(gpu?.overview){
-      updateDoors(Infinity,Infinity)
+      updateDoors(Infinity,Infinity);updateAnnexes(Infinity,Infinity)
       gpu.draw(false,-1,motion)
       return
     }
     const {x,z,yaw,pitch}=person
     cancelAnimationFrame(doorFrame)
-    if(updateDoors(x,z))doorFrame=requestAnimationFrame(()=>draw(true))
+    const openingAnnex=updateAnnexes(x,z)
+    if(updateDoors(x,z)||openingAnnex)doorFrame=requestAnimationFrame(()=>draw(true))
     const outside=outdoors(x,z)
-    if(exterior!==outside){
+    const b=annexAt(x,z)
+    if(exterior!==outside||b!==building){
+      const changeLight=exterior!==outside
+      building=b
+      $('.fp-open').hidden=!!b
+      if(b)panel.dataset.building=b.id
+      else delete panel.dataset.building
       exterior=outside
       panel.classList.toggle('outside',outside)
-      $('.walk-map svg').setAttribute('viewBox',outside?siteBox:floorBox)
-      if(!gpu){
+      $('.walk-map svg').setAttribute('viewBox',b?[b.x-38,b.z-32,b.w+76,b.d+88].join(' '):outside?siteBox:floorBox)
+      if(!gpu&&changeLight){
         scene.userData.shadows(!outside)
         renderer.shadowMap.needsUpdate=true
       }
@@ -187,12 +214,15 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
       waiting.remove()
     }
     const point=[x,z]
-    marker.setAttribute('transform',`translate(${point.join(' ')}) rotate(${yaw/rad}) scale(${outside?2.45:1})`)
-    if(previous!==here && here!==-1){
-      previous=here
-      title.textContent=rooms[here]?.[0]??here
+    marker.setAttribute('transform',`translate(${point.join(' ')}) rotate(${yaw/rad}) scale(${b?.48:outside?2.45:1})`)
+    const selected=b?.rooms.find(r=>r.id===selectedView&&Math.hypot(x-r.view[0],z-r.view[1])<10)
+    if(!selected)selectedView=undefined
+    const caption=selected?.name??here
+    if(previous!==caption && here!==-1){
+      previous=caption
+      title.textContent=rooms[here]?.[0]??caption
       document.querySelectorAll('[data-visit],[data-space]').forEach(el=>{
-        el.classList.toggle('chosen',Number(el.dataset.visit??el.dataset.space)===here)
+        el.classList.toggle('chosen',Number(el.dataset.visit??el.dataset.space)===(selected?.id??(b?annexRoom(b,x,z).id:here)))
       })
     }
   }
@@ -233,6 +263,8 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
       previous=exterior=undefined
       if(index===spots.site){
         title.textContent='Весь участок'
+        $('.fp-open').hidden=false
+        delete panel.dataset.building
         panel.classList.add('outside')
         $('.walk-map svg').setAttribute('viewBox',siteBox)
         panel.querySelectorAll('.chosen').forEach(el=>el.classList.remove('chosen'))
@@ -250,10 +282,12 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
     const distance=target&&Math.hypot(target[0]-x,target[1]-z)
     Object.assign(person,{x,z,yaw:target?Math.atan2(target[0]-x,z-target[1]):heading*rad,
       pitch:target?-Math.min(1.05,Math.atan2(height-(target[2]??64),distance)):pitch})
+    selectedView=index
+    previous=undefined
     if(wasOverview)fit()
     else draw()
     if(index>=spots.buildings&&index<spots.buildings+buildings.length){
-      title.textContent='Вид на '+['мастерскую','баню'][index-spots.buildings]
+      title.textContent='Вид на '+['хозблок','баню'][index-spots.buildings]
       previous=undefined
     }
   }
@@ -265,7 +299,7 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
     const s=down('KeyD')-down('KeyA')+side
     const turn=down('ArrowRight')-down('ArrowLeft')
     const fast=keys.has('ShiftLeft')||keys.has('ShiftRight')
-    const pace=dt*(fast?372:exterior?210:162)/Math.max(1,Math.hypot(f,s))
+    const pace=dt*(fast?372:exterior&&!building?210:162)/Math.max(1,Math.hypot(f,s))
     person.yaw+=turn*dt*1.65
     const sin=Math.sin(person.yaw),cos=Math.cos(person.yaw)
     moveBy(person,pace*(f*sin+s*cos),pace*(s*sin-f*cos))
@@ -274,8 +308,13 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
     frame=0
     if($('dialog').open)return stop()
     if(!gpu&&!software){
-      if(now-lastTime>40)movingDensity=Math.max(.8,movingDensity*.9)
-      else if(now-lastTime<19)movingDensity=Math.min(1.6,movingDensity+.01)
+      // A ratio change recreates the MSAA, depth and AO attachments.
+      // Avoid reallocating them every few frames during a continuous walk.
+      slowTime=Math.max(0,slowTime+Math.min(now-lastTime,50)-22)
+      if(slowTime>180){
+        movingDensity=Math.max(.72,Math.min(movingDensity,density)*.83)
+        slowTime=0
+      }
     }
     update(now)
     draw(true)
@@ -284,6 +323,7 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
   function start(){
     if(!frame){
       lastTime=performance.now()
+      slowTime=0
       frame=requestAnimationFrame(tick)
     }
   }
@@ -302,14 +342,14 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
   })
   on(fov,'pointerup',()=>fov.blur())
   window.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&panel.classList.contains('open')&&!$('dialog').open){
+    if(container.isConnected&&e.key==='Escape'&&panel.classList.contains('open')&&!$('dialog').open){
       e.preventDefault()
       e.stopImmediatePropagation()
       setOpen(false)
     }
   },{capture:true,signal:controller.signal})
   on(window,'keydown',e=>{
-    if(gpu?.busy||gpu?.overview||e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||$('dialog').open||e.target.matches('input,textarea,select'))return
+    if(!container.isConnected||gpu?.busy||gpu?.overview||e.defaultPrevented||e.ctrlKey||e.altKey||e.metaKey||$('dialog').open||e.target.matches('input,textarea,select'))return
     if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','KeyA','KeyD','ShiftLeft','ShiftRight'].includes(e.code))return
     if(!e.code.startsWith('Shift'))e.preventDefault()
     keys.add(e.code)
@@ -331,7 +371,7 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
   })
   on(slider,'pointerup',()=>slider.blur())
   on(canvas,'pointerdown',e=>{
-    if(gpu?.busy||gpu?.overview||drag||e.button!==0)return
+    if(!container.isConnected||gpu?.busy||gpu?.overview||drag||e.button!==0)return
     canvas.setPointerCapture(e.pointerId)
     drag={id:e.pointerId,x:e.clientX,y:e.clientY}
   })
@@ -385,14 +425,26 @@ function mount(container,height,saveHeight,waiting,gpu,fallback){
   observer.observe(container)
   Object.assign(person,{x:entrance[0],z:entrance[1],yaw:entrance[2]*rad,pitch:0})
   fit()
-  return {visit,stop,dispose(){
+  function pause(){
+    if(gpu?.busy)return false
+    gpu?.pause()
     stop()
     clearTimeout(settleTimer)
     cancelAnimationFrame(waterFrame)
     cancelAnimationFrame(doorFrame)
     cancelAnimationFrame(textureFrame)
     cancelAnimationFrame(lookFrame)
+    frame=waterFrame=doorFrame=textureFrame=lookFrame=0
     observer.disconnect()
+    return true
+  }
+  return {visit,stop,pause,resume(index){
+    observer.observe(container)
+    if(index!==undefined)visit(index)
+    fit()
+  },dispose(){
+    if(gpu?.busy)gpu.cancelPhoto()
+    pause()
     controller.abort()
     if(gpu)return gpu.dispose()
     scene.userData.cleanup()

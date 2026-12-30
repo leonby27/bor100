@@ -1,9 +1,13 @@
+import {exteriorVisibility} from './outside.js'
+import {partitionRooms,roomVisibility} from '../house108/visibility.js'
+import {createReflections} from './reflections.js'
+import {groupFixtures} from './fixtures.js'
 import {presets} from '../daylight.js'
-import {partitionGarden} from './vegetation.js'
+import {partitionGarden} from '../garden/vegetation.js'
 import {contactLight} from './contact.js'
 import * as T from 'three/webgpu'
 import {attribute, uniform, float, vec2, vec3, vec4, color, positionLocal, positionWorld, cameraPosition,
-  normalWorld, materialColor, diffuseColor, screenUV, mix, reflector, texture, equirectUV,
+  normalWorld, materialColor, diffuseColor, screenUV, mix, texture, equirectUV,
   sin, cos, smoothstep, pass, uv} from 'three/tsl'
 import {bloom} from 'three/addons/tsl/display/BloomNode.js'
 import {walkScene} from '../walkScene.js'
@@ -28,7 +32,7 @@ function makeSky(scene,sunDir,skyTint,glow){
 }
 
 function water(o,clock,wind,sunDir,glow,skyTint,reflectionMap){
-  const mirror=reflectionMap({resolutionScale:.6,generateMipmaps:true,bounces:false})
+  const mirror=reflectionMap({resolutionScale:.6,generateMipmaps:true})
   mirror.levelNode=float(.72)
   o.add(mirror.target)
   const p=positionWorld.xz,t=clock.mul(.82)
@@ -47,14 +51,14 @@ function water(o,clock,wind,sunDir,glow,skyTint,reflectionMap){
   o.material=mat
 }
 
-function breeze(o,m,clock,wind){
+function breeze(name,clock,wind){
   const p=positionLocal
   const gust=sin(p.x.mul(.97).add(p.z.mul(.46)).add(clock.mul(1.37)))
     .add(sin(p.z.mul(2.76).sub(clock.mul(2.05))).mul(.36))
     .add(sin(p.x.mul(9).sub(p.z.mul(5)).add(clock.mul(3.8))).mul(.18))
-  const strength=o.name==='Grass'?p.y.mul(.26):o.name==='Flowers'?p.y.max(0).mul(.085):float(.048)
+  const strength=name==='Grass'?p.y.mul(.26):name==='Flowers'?p.y.max(0).mul(.085):float(.048)
   const shift=gust.mul(strength).mul(wind)
-  m.positionNode=p.add(vec3(shift,shift.mul(-.085),shift.mul(.41)))
+  return p.add(vec3(shift,shift.mul(-.085),shift.mul(.41)))
 }
 
 export async function makeScene(renderer){
@@ -70,23 +74,10 @@ export async function makeScene(renderer){
   const clock=uniform(0),wind=uniform(1),bounceTint=uniform(V(1,1,1)),sunDir=uniform(V(0,1,0))
   const skyTint=uniform(new T.Color()),glow=uniform(new T.Color()),lamp=uniform(1)
   const {shadows,cleanup}=scene.userData
-  const reflections=[]
+  const reflections=createReflections()
+  const reflectionMap=reflections.create
   const blades=plot.children.filter(o=>o.name==='Grass')
   for(const o of blades)o.computeBoundingSphere()
-  // Each TSL reflector owns its original render target. Gate its render
-  // callback, not its material, so waves still distort the cached image.
-  let refreshReflections=true
-  function reflectionMap(options){
-    const map=reflector(options)
-    reflections.push(map)
-    const base=map.reflector
-    const render=base.updateBefore.bind(base)
-    base.updateBefore=frame=>{
-      if(!refreshReflections&&!base.forceUpdate)return false
-      return render(frame)
-    }
-    return map
-  }
   const mirrors=[]
   const indoorMirrors=[]
   scene.traverse(o=>{if(o.isReflector)mirrors.push(o)})
@@ -96,6 +87,7 @@ export async function makeScene(renderer){
     o.dispose()
     if(o.name==='Pond'){
       const pool=new T.Mesh(o.geometry)
+      pool.name='Pond'
       pool.position.copy(o.position);pool.rotation.copy(o.rotation);pool.scale.copy(o.scale)
       parent.add(pool)
       water(pool,clock,wind,sunDir,glow,skyTint,reflectionMap)
@@ -104,7 +96,7 @@ export async function makeScene(renderer){
       if(pane)pane.visible=true
     }else if(o.userData.amount){
       const tv=o.userData.amount<.2
-      const reflection=reflectionMap({resolutionScale:tv?.28:.65,generateMipmaps:tv,bounces:false})
+      const reflection=reflectionMap({resolutionScale:tv?.28:.65,generateMipmaps:tv},tv)
       if(tv)reflection.levelNode=float(1.15)
       const material=new T.MeshBasicNodeMaterial()
       material.colorNode=reflection.rgb.mul(o.userData.amount).add(tv?vec3(.004,.006,.008):vec3(0))
@@ -118,6 +110,14 @@ export async function makeScene(renderer){
   scene.userData={}
   await ready
   makeSky(scene,sunDir,skyTint,glow)
+  // Build equivalent node expressions once per scene. Material textures,
+  // colours and the two cameras still have their own bindings.
+  const bounce=attribute('bounce','vec3').mul(bounceTint)
+  const indirect=diffuseColor.rgb.mul(bounce)
+  const fabric=indirect.add(edge.pow(3).mul(.25).mul(materialColor.rgb.sqrt()).mul(bounceTint))
+  const leaf=indirect.add(materialColor.rgb.mul(.16).mul(bounceTint))
+  const stone=mix(vec3(materialColor.rgb.dot(vec3(.26,.58,.16))),materialColor.rgb,.3)
+  const occlusion=float(.105)
   for(const o of house.children){
     const m=o.material=renderer.library.fromMaterial(o.material)
     delete m.customProgramCacheKey
@@ -134,18 +134,14 @@ export async function makeScene(renderer){
     const light=new Float32Array(a.count*3)
     for(let i=0;i<light.length;i++)light[i]=(a.array[i]/153)**2
     g.setAttribute('bounce',new T.BufferAttribute(light,3))
-    const bounce=attribute('bounce','vec3').mul(bounceTint)
-    m.aoNode=float(.105)
-    let extra=diffuseColor.rgb.mul(bounce)
+    m.aoNode=occlusion
+    let extra=indirect
     if(k==='ember')extra=extra.add(vec3(5,.42,.015))
     if(k==='led')extra=extra.add(vec3(1,.69,.36).mul(lamp.mul(7).add(.65)))
     if(k==='parchment')extra=extra.add(vec3(1,.61,.26).mul(lamp.mul(.48).add(.17)))
     if(['sage','rug','linen','clay','upholstery','loom','weave','pineFabric','honey'].includes(k))
-      extra=extra.add(edge.pow(3).mul(.25).mul(materialColor.rgb.sqrt()).mul(bounceTint))
-    if(k==='stone'||k==='tile'){
-      const v=materialColor.rgb
-      m.colorNode=mix(vec3(v.dot(vec3(.26,.58,.16))),v,.3)
-    }
+      extra=fabric
+    if(k==='stone'||k==='tile')m.colorNode=stone
     if(k==='exterior')m.color.multiply(new T.Color(.77,.84,.91))
     if(['linen','rug','sage','clay','upholstery'].includes(k))m.normalScale.multiplyScalar(.72)
     if(k==='paint'){
@@ -153,21 +149,25 @@ export async function makeScene(renderer){
       m.normalScale.setScalar(.11)
     }
     if(k==='floor'){
-      const ref=reflectionMap({resolutionScale:.38,generateMipmaps:true,bounces:false})
+      const ref=reflectionMap({resolutionScale:.38,generateMipmaps:true},true)
       ref.target.rotation.x=-Math.PI/2
       scene.add(ref.target)
       ref.levelNode=float(2.65)
       extra=extra.add(ref.rgb.mul(edge.pow(3).mul(.16).add(.021)))
       m.roughness=.38
     }
-    if(k==='foliage'||k==='olive') extra=extra.add(materialColor.rgb.mul(.16).mul(bounceTint))
+    if(k==='foliage'||k==='olive') extra=leaf
     m.emissiveNode=extra
   }
+  partitionRooms(house)
+  // Compile every room before activating view-dependent occlusion.
+  const gusts=new Map(['Grass','Foliage','Flowers'].map(name=>[name,breeze(name,clock,wind)]))
+  const lampGlow=vec3(1,.55,.18).mul(lamp.mul(9))
   for(const o of plot.children){
     if(!o.isMesh||o.material.isNodeMaterial)continue
     const m=o.material=renderer.library.fromMaterial(o.material)
     delete m.onBeforeCompile
-    if(['Grass','Foliage','Flowers'].includes(o.name))breeze(o,m,clock,wind)
+    if(gusts.has(o.name))m.positionNode=gusts.get(o.name)
     if(o.name==='Foliage'&&m.map){
       // A filtered cutoff avoids the stipple of alpha-to-coverage on distant cards.
       m.alphaTest=.36
@@ -188,9 +188,11 @@ export async function makeScene(renderer){
       const variation=sin(p.x.mul(.8)).mul(cos(p.z.mul(1.1))).add(sin(p.z.mul(3.6)).mul(.38))
       m.colorNode=materialColor.rgb.mul(variation.mul(.18).add(1.07))
     }
-    if(m.name==='light')m.emissiveNode=vec3(1,.55,.18).mul(lamp.mul(9))
+    if(m.name==='light')m.emissiveNode=lampGlow
   }
   const detail=partitionGarden(plot)
+  const outside=exteriorVisibility(plot,sun)
+  const setViewer=roomVisibility(scene,house,undefined,outside)
   const fixtures=[]
   function bulb(x,y,z,power,range){
     const light=new T.PointLight(0xffbf79,power,range,2)
@@ -213,6 +215,7 @@ export async function makeScene(renderer){
   for(const [i,[x,z]] of lamps.entries())pools.setMatrixAt(i,new T.Matrix4().makeRotationX(-Math.PI/2).setPosition(x,.033,z))
   plot.add(pools)
 
+  const updateFixtures=groupFixtures(scene,renderer)
   sun.shadow.autoUpdate=false
   sun.shadow.mapSize.set(4096,4096)
   sun.shadow.radius=2
@@ -239,12 +242,13 @@ export async function makeScene(renderer){
     bounceTint.value.fromArray(p.bounce)
     lamp.value=p.lamp
     for(const [light,power] of fixtures)light.intensity=p.lamp*power
+    updateFixtures()
   }
   illuminate()
   const viewer=V()
   function dispose(){
     cleanup()
-    for(const map of reflections)map.dispose()
+    reflections.dispose()
     scene.traverse(o=>{
       o.geometry?.dispose()
       o.material?.dispose()
@@ -252,13 +256,21 @@ export async function makeScene(renderer){
       o.shadow?.dispose()
     })
   }
-  return {scene,clock,wind,illuminate,detail,dispose,refresh(value){refreshReflections=value},update(indoor,room,camera){
-    viewer.copy(camera.position)
-    plot.worldToLocal(viewer)
-    for(const o of blades)o.visible=o.boundingSphere.center.distanceTo(viewer)<19+o.boundingSphere.radius
-    if(inside!==indoor)illuminate(preset,indoor)
-    for(const [glass,id] of indoorMirrors)glass.visible=room===id
-  }}
+  return {scene,clock,wind,illuminate,detail,dispose,reflections,
+    get animated(){return wind.value>0&&outside.animated},
+    refresh(value,soft=true){
+      outside.begin(value&&soft)
+      reflections.refresh(value,soft)
+    },
+    update(indoor,room,camera){
+      setViewer(camera)
+      viewer.copy(camera.position)
+      plot.worldToLocal(viewer)
+      for(const o of blades)o.visible=o.boundingSphere.center.distanceTo(viewer)<19+o.boundingSphere.radius
+      if(inside!==indoor)illuminate(preset,indoor)
+      for(const [glass,id] of indoorMirrors)glass.visible=room===id
+    }
+  }
 }
 
 export function optics(renderer,scene,camera){

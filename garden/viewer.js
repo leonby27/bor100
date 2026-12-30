@@ -1,3 +1,7 @@
+import {partitionRooms,roomVisibility} from '../house108/visibility.js'
+import {partitionGarden} from './vegetation.js'
+import {sceneAssets} from '../sceneAssets.js'
+import {addAnnexes} from './annex.js'
 import {hasRight,area} from '../house108/stage.js'
 import {doors} from '../house108/doors.js'
 import {lotWidth,lotDepth,lotSize,home,footprint} from './layout.js'
@@ -11,7 +15,7 @@ const [north,east]=home
 const frontGap=lotDepth/2-east-3
 const shots=[
  ['Общий вид','Дом и сад','Справа за сеткой смешанный лес, за дальней границей поле. Слева от дома теплица и три грядки.',[0,59,61],[0,.7,3],42],
- ['С террасы','Вид в сад','Выход из кухни-гостиной обращён на запад. Слева мастерская, за костровой площадкой баня. Справа виден пруд с причалом.',[north-1.6,1.96,east-5.22],[north+2,1.2,1.25],76],
+ ['С террасы','Вид в сад','Выход из кухни-гостиной обращён на запад. Слева хозблок, за костровой площадкой баня. Справа виден пруд с причалом.',[north-1.6,1.96,east-5.22],[north+2,1.2,1.25],76],
  ['Из сада','Западный фасад',!hasRight?'На террасу можно выйти из кухни-гостиной.':'На террасу можно выйти из кухни-гостиной и мастер-спальни.',[north-5.8,2.4,2.7],[footprint[0],2,east-1.5],81],
  ['К дороге','Сад перед домом','Вид с запада на восток. Навес на две машины стоит перед домом напротив ворот. С террасы можно пройти к пруду, не пересекая въезд.',[1.1,15,-11],[0,1.3,11],54],
  ['План сверху','Границы участка','Север вверху, дорога справа. От заднего фасада до поля 34,5 м. Уберите крышу, чтобы увидеть комнаты.',[0,76,.01],[0,0,0],42],
@@ -41,6 +45,7 @@ export function gardenWorkspace(bar,btn,icon){
      <button id="reset">${icon('rotate-ccw')}Сбросить ракурс</button>
    </div>
    ${btn('terrace','footprints','Прогулка с террасы'+icon('chevron-right'),'','garden-link')}
+   <div class="garden-stops"><a href="#walk/lounge">Войти в баню</a><a href="#walk/storage">Войти в хозблок</a></div>
    <div class="sum"><span>Размер участка</span><strong>${lotWidth} × ${lotDepth} м</strong></div>
    <div class="sum"><span>До восточного забора</span><strong>${frontGap.toFixed(1).replace('.',',')} м</strong></div>
    <div class="sum"><span>Терраса</span><strong>${!hasRight?'5,65':'11,2'} × 3 м</strong></div>
@@ -53,30 +58,69 @@ const $=q=>main.querySelector(q), world=$('#world')
 let current=gardenShots.get(location.hash.split('/')[1])??0,scene,camera,renderer,controls,site,house,environment
 const observer=new ResizeObserver(()=>{if(renderer&&world.clientWidth)resize()})
 const position=([x,y,z])=>new T.Vector3(z,y,-x)
+const eye=new T.Vector3()
+let detail,grass,ready=false,pending=0,settle=0,motion=false,step=0
+// OrbitControls can emit several changes between two screen refreshes.
+// Only present the latest pose. A short pause restores the full still image.
+function queue(){
+ if(ready&&!pending&&!closed)pending=requestAnimationFrame(draw)
+}
+function still(){
+ clearTimeout(settle)
+ motion=false
+ step=0
+ queue()
+}
+function orbit(){
+ motion=true
+ clearTimeout(settle)
+ settle=setTimeout(still,155)
+ queue()
+}
 function draw(){
- if(!renderer||!world.clientWidth)return
+ pending=0
+ const w=world.clientWidth,h=world.clientHeight
+ if(!renderer||!w||!h||document.hidden)return
+ const ratio=Math.min(devicePixelRatio,motion?1.15:1.65,Math.sqrt((motion?1550000:4800000)/(w*h)))
+ const canvas=renderer.domElement
+ if(canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))
+   renderer.setDrawingBufferSize(w,h,ratio)
  $('#compass svg').style.transform='rotate('+controls.getAzimuthalAngle()+'rad)'
+ eye.copy(camera.position)
+ site.worldToLocal(eye)
+ detail(!motion,motion)
+ for(const o of grass)o.visible=!motion||eye.distanceTo(o.boundingSphere.center)<18+o.boundingSphere.radius
+ // Only the distant overview can reuse the pond while orbiting.
+ site.userData.still=motion&&eye.y>16&&step++%3!==0
  renderer.render(scene,camera)
 }
+function wake(){if(world.isConnected&&!document.hidden)still()}
 function init(){
  scene=new T.Scene()
- site=garden(true)
- environment=landscape(scene,site,draw)
+ site=garden(true,true)
+ environment=landscape(scene,site,()=>{ready=true;still()})
+ detail=partitionGarden(site)
+ grass=site.children.filter(o=>o.name==='Grass')
+ for(const o of grass)o.computeBoundingSphere()
+ addAnnexes(site,environment.load)
  house=furnish(environment.load,true)
  const group=new T.Group()
  group.position.set(home[0],.29,home[1])
  group.add(house,flame(),doors())
  site.add(group)
  camera=new T.PerspectiveCamera(42,1,.045,360)
- renderer=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})
- renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.65))
+ partitionRooms(house)
+ const setViewer=roomVisibility(scene,house,()=>$('#roof').checked)
+ setViewer(camera)
+ renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false
  renderer.toneMapping=T.ACESFilmicToneMapping
  renderer.toneMappingExposure=1.03
  world.replaceChildren(renderer.domElement)
  controls=new OrbitControls(camera,renderer.domElement)
  controls.maxDistance=158;controls.minDistance=.5;controls.maxPolarAngle=Math.PI*.499
- controls.screenSpacePanning=false;controls.addEventListener('change',draw)
+ controls.screenSpacePanning=false;controls.addEventListener('change',orbit)
+ document.addEventListener('visibilitychange',wake)
  observer.observe(world)
  layers()
 }
@@ -88,14 +132,14 @@ function layers(){
    if(o.name==='Deck')o.visible=$('#deck').checked
  }
  renderer.shadowMap.needsUpdate=true
- draw()
+ still()
 }
 function resize(){
  let w=world.clientWidth,h=world.clientHeight
  camera.aspect=w/h
  let factor=current===4?1.12:current===0?.97:1.28
  camera.fov=Math.min(105,Math.atan(Math.tan(shots[current][5]*Math.PI/360)*Math.max(1,factor/camera.aspect))*360/Math.PI)
- camera.updateProjectionMatrix();renderer.setSize(w,h);draw()
+ camera.updateProjectionMatrix();still()
 }
 function reset(){
  if(!renderer)return
@@ -119,6 +163,9 @@ function render(){
 }
 function disposeScene(){
  observer.disconnect()
+ document.removeEventListener('visibilitychange',wake)
+ cancelAnimationFrame(pending)
+ clearTimeout(settle)
  controls?.dispose()
  environment?.dispose()
  scene?.traverse(o=>{
@@ -134,25 +181,48 @@ function disposeScene(){
 $('#deck').onchange=$('#roof').onchange=layers;$('#reset').onclick=reset
 $('#compass').onclick=()=>{current=4;render()}
 function keydown(e){
- if(document.querySelector('dialog').open||e.target.matches('input')||e.metaKey||e.altKey||e.ctrlKey)return
+ if(!world.isConnected||document.querySelector('dialog').open||e.target.matches('input')||e.metaKey||e.altKey||e.ctrlKey)return
  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){
    e.preventDefault()
    const n=shots.length;current=(current+n+(e.key==='ArrowRight'?1:-1))%n;render()
  }
 }
-try{
+let closed=false
+world.textContent='Загружаем участок…'
+sceneAssets().then(()=>{
+ if(closed)return
  init()
  render()
  window.addEventListener('keydown',keydown)
-}catch(e){
+}).catch(e=>{
+ if(closed)return
  console.warn(e)
  disposeScene()
  $('#settings').hidden=$('#shots').hidden=$('#compass').hidden=true
  $('h2').textContent='Дом и сад'
  $('#caption').textContent='Не удалось открыть 3D-модель. Проверьте поддержку WebGL 2 и аппаратное ускорение браузера.'
  world.replaceChildren()
-}
-return {dispose(){
+})
+return {
+ pause(){
+   if(!ready||!renderer||renderer.getContext().isContextLost())return false
+   observer.disconnect()
+   cancelAnimationFrame(pending)
+   pending=0
+   clearTimeout(settle)
+   controls.enabled=false
+   return true
+ },
+ resume(spot){
+   controls.enabled=true
+   observer.observe(world)
+   if(gardenShots.has(spot)){
+     current=gardenShots.get(spot)
+     render()
+   }else resize()
+ },
+ dispose(){
+ closed=true
  window.removeEventListener('keydown',keydown)
  disposeScene()
 }}
