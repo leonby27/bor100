@@ -1,0 +1,59 @@
+.section-heading,.sizes,.job-info,.review-links,.review-author,.photo-nav{display:flex;align-items:center}
+.section-heading,.job-info,.photo-nav{justify-content:space-between}
+.section-heading{gap:20px;flex-wrap:wrap;margin-bottom:clamp(22px,2.1vw,32px)}
+.sizes{gap:4px;padding:4px;border:1px solid var(--line);border-radius:40px}
+.sizes button,.review-links a,#show-reviews{border-radius:32px;font-size:15px;font-weight:510;line-height:1.2}
+.sizes button{min-height:38px;padding:0 18px;white-space:nowrap}
+.sizes button[aria-pressed=true]{color:var(--ash);background:var(--ink)}
+.jobs,.reviews-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.jobs{row-gap:32px}
+.job{display:block;text-align:left;width:100%;border-radius:14px}
+.job-photo{position:relative;display:block;aspect-ratio:3/2;overflow:hidden;border-radius:14px;background:var(--paper)}
+.job-photo img{width:100%;height:100%;object-fit:cover}
+.job-photo svg{position:absolute;bottom:14px;right:14px;background:#101913a6;color:#fff;width:38px;height:38px;padding:10px;border-radius:50%;opacity:0;transition:opacity .2s}
+.job:is(:hover,:focus-visible) svg{opacity:1}
+.job-info{margin:14px 0 3px;font-size:clamp(18px,1.44vw,22px);letter-spacing:-.04em}
+.job-info b,.review-author b{font-weight:560}
+.job-info span{font-size:.87em;font-variant-numeric:tabular-nums}
+.job small,.review small{display:block;color:var(--sub);font-size:15px;letter-spacing:-.02em}
+#photo-view{width:min(94vw,1150px,calc((90svh - 75px)*1.5));background:#141a16;color:white;border-radius:16px}
+#photo-view::backdrop{background:#0b100de0}
+.photo-frame img{width:100%;max-height:calc(90svh - 90px);object-fit:contain}
+#photo-view button{border-radius:50%;width:44px;height:44px;flex-shrink:0;background:#ffffff1a}
+#photo-view button svg{width:22px;height:22px}
+#photo-view .dismiss{position:absolute;top:12px;right:12px;background:#101913ba}
+.photo-nav{gap:12px;padding:12px 16px}
+#photo-title{font-size:16px;text-align:center;text-wrap:balance}
+
+#reviews{background:var(--paper)}
+.review-links{gap:10px}
+.review-links a,#show-reviews{border:1px solid var(--line);padding:0 20px;min-height:44px}
+.review-links a[aria-disabled]{cursor:default;color:var(--ink)}
+.review-links svg{width:17px;height:17px}
+.reviews-grid{align-items:start}
+.reviews-grid.masonry{grid-auto-rows:4px;grid-auto-flow:row dense;row-gap:0}
+.review{padding:clamp(20px,1.9vw,30px);background:var(--ash);border-radius:16px}
+.review-author{gap:13px;font-size:18px;line-height:1.35}
+.review-author small{margin-top:3px;font-size:14px}
+.initial{display:grid;place-items:center;width:46px;height:46px;flex-shrink:0;border-radius:50%;font-weight:540;color:#383a2d;background:#dee2ca}
+.review:nth-child(4n+2) .initial{background:#f7d8c6;color:#703b27}
+.review:nth-child(4n+3) .initial{background:#d3e2e0;color:#26514b}
+.review:nth-child(4n) .initial{background:#eee0c0;color:#68512e}
+.review p{font-size:clamp(16px,1.18vw,18px);line-height:1.55;letter-spacing:-.018em;margin-top:18px;text-wrap:pretty}
+#show-reviews{display:flex;margin:14px auto 0;min-height:48px;gap:14px;padding:0 24px}
+#show-reviews:hover,.review-links a[href]:hover{border-color:currentColor}
+@media(max-width:980px){
+ .jobs,.reviews-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:680px){
+ .jobs,.reviews-grid{grid-template-columns:1fr}
+ .jobs{row-gap:24px}
+ .job-info{margin-top:10px}
+ .section-heading{align-items:start;flex-direction:column;gap:16px}
+ .sizes{width:100%;gap:0}
+ .sizes button{padding:0 3px;flex:1 0 auto;font-size:14px}
+ .review-links a{font-size:14px;min-height:40px;padding-inline:16px}
+ #photo-view{width:96vw}
+ .photo-nav{gap:6px;padding:10px}
+ #photo-title{font-size:14px}
+}

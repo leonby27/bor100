@@ -1,9 +1,15 @@
-import {calendar,open,save} from '../atelier/sections.js'
+import {calendar} from '../atelier/sections.js'
 import {stage,loadModel} from './main.js'
+import {sales,restoreSettings} from './sales.js'
 import {estimate} from './estimate.js'
+import './portfolio.js'
 
 const q=s=>document.querySelector(s)
-const showSchedule=calendar(['Закрытый контур','С инженерией','С отделкой'])
+const updateSchedule=calendar(['Тёплый контур','С инженерией','С отделкой'])
+function showSchedule(index){
+ updateSchedule(index)
+ q('#calendar-note').textContent=['Калькулятор показывает стоимость тёплого контура.','Инженерные сети оплачиваются сверх стоимости контура.','Инженерные сети и отделка оплачиваются сверх стоимости контура.'][index]
+}
 document.querySelectorAll('.switches button').forEach((el,i)=>el.onclick=()=>showSchedule(i))
 showSchedule(0)
 
@@ -22,7 +28,6 @@ near(q('#build'),()=>window.borTour(),()=>{
 const walls=BOR_WALLS
 const crew=q('#crew'),part=q('#partitions'),reserve=q('#reserve')
 const cut=q('#cutaway'),roof=q('#roof')
-const money=n=>n.toLocaleString('ru-RU',{minimumFractionDigits:2,maximumFractionDigits:2})
 const names={'36':'36 м²','left':'72 м² · левое крыло','right':'72 м² · правое крыло','108':'108 м²'}
 let render,closed=false
 function preview(){
@@ -34,34 +39,33 @@ function calculate(){
  const quote=estimate(stage,part.value==='yes',crew.value,+reserve.value)
  const total=Math.round(quote.total).toLocaleString('ru-RU')+' BYN'
  q('#amount').textContent=total
- q('.starting>span').textContent='Контур · '+names[stage].split(' · ')[0]
+ q('.starting>span').textContent='Тёплый контур · '+names[stage].split(' · ')[0]
  q('.starting strong span').textContent='≈ '+total
  q('.spec strong').textContent=names[stage]
  q('.spec span').textContent=quote.parts?quote.parts.toLocaleString('ru-RU')+' м перегородок':'Без перегородок'
  q('#laborNote').textContent={
-  all:'Работы на участке входят в расчёт.',
+  all:'Сборка контура бригадой входит в расчёт.',
   some:'Вы берёте на себя утепление и подшивку потолка, защиту дерева и отделку фасада.',
   none:'В смете остаются материалы, раскрой, чертежи, упаковка, доставка и прокат.'
  }[crew.value]
- q('#estimate').onclick=()=>{
-  const title='Бор '+names[stage]
-  const description=[q('.spec span').textContent,crew.selectedOptions[0].textContent].join(' · ')
-  const scope=q('#scope').textContent+' Межмодульные стены остаются в обоих вариантах. Изыскания и рабочий проект здания оплачиваются отдельно.'
-  const rows=[...quote.rows,['Итого, BYN',quote.total]]
-  open('Смета в BYN','<p>'+title+'<br>'+description+'</p>'+rows.map(([t,v])=>'<div class="entry">'+t+'<b>'+money(v)+'</b></div>').join('')+'<small>'+scope+'</small><button class="pill" id="save">Скачать смету ↓</button>')
-  q('#save').onclick=()=>save([title,'Минск · Тёплый контур · Пример в BYN',description,q('#laborNote').textContent,...rows.map(([t,v])=>t+' — '+money(v)),scope].join('\n'),title+' — пример сметы.txt')
- }
+ sales(stage,quote)
  preview()
 }
+restoreSettings()
 for(const el of [part,crew,reserve]){
- try{const v=sessionStorage.getItem('bor-'+el.id);if([...el.options].some(o=>o.value===v))el.value=v}catch{}
  el.onchange=()=>{
-  try{sessionStorage.setItem('bor-'+el.id,el.value)}catch{}
+  const url=new URL(location.href)
+  for(const control of [part,crew,reserve]){
+   url.searchParams.set(control.id,control.value)
+   try{sessionStorage.setItem('bor-'+control.id,control.value)}catch{}
+  }
+  try{history.replaceState(null,'',url)}catch{}
   if(el===part)closed=false
   calculate()
  }
 }
 document.addEventListener('bor-stage',calculate)
+addEventListener('popstate',()=>{restoreSettings();calculate()})
 calculate()
 roof.onclick=()=>{closed=!closed;preview()}
 near(cut,()=>{

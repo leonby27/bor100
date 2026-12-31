@@ -16,31 +16,33 @@
 <main>
  <div class="title wrap">
   <h1>Бор 36<span>–</span>108</h1>
-  <div class="lead"><span class="tag"><b></b>Растущий дом &nbsp; / &nbsp; Беларусь</span>
-   <p>Начните с одного модуля. Добавьте второй и третий, когда семье понадобится больше места.</p>
+  <div class="lead"><span class="tag"><b></b>СИП-дом на вашем участке · Беларусь</span>
+   <p>Начните с 36 м² и добавляйте комнаты, когда они понадобятся. Или постройте весь дом сразу.</p>
   </div>
-  <a class="starting" href="#price"><span>Контур · 36 м²</span><strong><span></span> <i data-lucide="arrow-down-right"></i></strong></a>
+  <a class="starting" href="#price"><span>Тёплый контур · 36 м²</span><strong><span></span> <i data-lucide="arrow-down-right"></i></strong><small>Пример за один этап</small></a>
  </div>
  <div class="showcase">{{hero}}
-  <a class="pill" href="#grow">Собрать дом <i data-lucide="arrow-down-right"></i></a>
+  <span class="hero-label">Бор 108 м² &nbsp; / &nbsp; Визуализация</span>
+  <a class="pill" href="#compare">Сравнить планировки <i data-lucide="arrow-down-right"></i></a>
  </div>
- <div class="wrap stages" aria-label="Выберите размер дома">
-  <a href="#grow" data-pick="36"><span>36 м²<small>Один модуль</small></span></a>
-  <a href="#grow" data-pick="left"><span>72 м²<small>Два модуля</small></span></a>
-  <a href="#grow" data-pick="108"><span>108 м²<small>Три модуля</small></span></a>
- </div>
+ <section class="wrap block" id="compare">
+  <div class="ruler"><span class="eyebrow"><i></i>Выбор дома</span><a class="textlink" href="#grow">Собрать из модулей <i data-lucide="arrow-down-right"></i></a></div>
+  <h2>Сколько комнат вам нужно?</h2>
+  <div class="variants">
+   <a href="#plans" data-pick="36"><b>36 м²</b><span>Студия с террасой</span><small>Центральный модуль</small></a>
+   <a href="#plans" data-pick="left"><b>72 м²</b><span>Две комнаты и кладовая</span><small>Левое крыло</small></a>
+   <a href="#plans" data-pick="right"><b>72 м²</b><span>Спальня и кабинет</span><small>Правое крыло</small></a>
+   <a href="#plans" data-pick="108"><b>108 м²</b><span>Три комнаты и кабинет</span><small>Оба крыла</small></a>
+  </div>
+  <p class="basis"></p>
+ </section>
  {{grow}}
  <div id="project">{{plans}}</div>
- {{site}}
- {{tour}}
- {{bureau}}
- {{work}}
- {{calendar}}
- {{route}}
  <section id="price">
   <div class="wrap block">
-   <div class="tag"><b></b>Тёплый контур &nbsp; / &nbsp; Минск</div>
-   <h2>Пример расчёта</h2>
+   <div class="tag"><b></b>Пример сметы &nbsp; / &nbsp; Минск · 29.12.2026</div>
+   <h2>Стоимость тёплого контура</h2>
+   <p class="one-build">Расчёт для строительства за один этап. Инженерные сети и отделка в сумму не входят.</p>
    <div class="calculator">
     <div class="settings">
      <fieldset><legend>Планировка</legend>
@@ -55,7 +57,7 @@
      <label>Работы<select id="crew"><option value="all">Всё делает бригада</option><option value="some">Часть делаю сам</option><option value="none">Всё делаю сам</option></select></label>
      <p id="laborNote"></p>
      <label>Резерв<select id="reserve"><option value="0">Без резерва</option><option value="5">5 %</option><option value="10" selected>10 %</option><option value="15">15 %</option></select></label>
-     <div class="result"><div><span>Итого за тёплый контур</span><output id="amount" aria-live="polite"></output></div>
+     <div class="result"><div><span>Итого за контур</span><output id="amount" aria-live="polite"></output></div>
       <button id="estimate" class="textlink">Смета <i data-lucide="arrow-up-right"></i></button>
      </div>
     </div>
@@ -65,9 +67,50 @@
      <div class="perspective"><button id="roof" aria-pressed="false">Показать крышу</button><button id="recenter" aria-label="Сбросить ракурс"><svg><use href="#rotate"/></svg></button></div>
     </div>
    </div>
-   <small id="scope">Пример для строительства за один этап. Включены основание, пол, стены, кровля, окна, наружные двери, фасад и доставка. Инженерные сети, отделка, терраса и крыльцо считаются отдельно.</small>
+   <div class="scope-grid">
+    <div><h3>В расчёте</h3><p id="scope">Основание, пол, стены, кровля, окна, наружные двери, фасад и доставка. Состав работ зависит от вашего выбора выше.</p></div>
+    <div><h3>Отдельные расходы</h3><p id="exclusions">Изыскания и рабочий проект, инженерные сети, отделка, обе террасы и подготовка участка.</p></div>
+   </div>
+   <div class="quote-actions">
+    <a class="cta" href="#brief">Подготовить запрос <i data-lucide="arrow-down-right"></i></a>
+    <button class="textlink" id="share">Скопировать ссылку на смету <i data-lucide="arrow-up-right"></i></button>
+    <span id="copy-result" role="status"></span>
+   </div>
+   <details class="extras">
+    <summary>Сколько заложить до переезда?</summary>
+    <p>Укажите свои оценки в BYN. Резерв относится только к контуру. Дополнительные суммы попадут в скачанный файл и запрос. По ссылке доступна только смета контура.</p>
+    <div class="extra-fields">
+     <label>Участок и проект<input type="number" min="0" max="9999999" step="1" inputmode="numeric" placeholder="Нет оценки"></label>
+     <label>Сети и оборудование<input type="number" min="0" max="9999999" step="1" inputmode="numeric" placeholder="Нет оценки"></label>
+     <label>Внутренняя отделка<input type="number" min="0" max="9999999" step="1" inputmode="numeric" placeholder="Нет оценки"></label>
+     <label>Террасы и прочее<input type="number" min="0" max="9999999" step="1" inputmode="numeric" placeholder="Нет оценки"></label>
+    </div>
+    <p class="budget" role="status"></p>
+   </details>
   </div>
  </section>
+ <section id="expansion" class="wrap block">
+  <div class="ruler"><span class="eyebrow"><i></i>Этапы строительства</span><a href="#site">Что учесть на участке <i data-lucide="arrow-down-right"></i></a></div>
+  <h2>Сразу или по частям?</h2>
+  <div class="options" role="group" aria-label="Сценарий расширения">
+   <button data-goal="left">36 → 72 м² <small>Левое крыло</small></button>
+   <button data-goal="right">36 → 72 м² <small>Правое крыло</small></button>
+   <button data-goal="108">36 → 108 м² <small>Оба крыла</small></button>
+  </div>
+  <div class="paths" aria-live="polite">
+   <div><span class="tag" id="whole-label"></span><strong id="whole"></strong><p id="whole-info"></p><a id="choose-whole" href="#price" class="textlink">К смете дома <i data-lucide="arrow-up-right"></i></a></div>
+   <div><span class="tag">Сначала 36 м²</span><strong id="first"></strong><p id="later"></p><a href="#price" data-pick="36" class="textlink">К смете первого этапа <i data-lucide="arrow-up-right"></i></a></div>
+  </div>
+  <p class="basis">Суммы относятся к тёплому контуру с выбранными настройками. Пристройку считают отдельно с учётом повторного выезда, стыковки и восстановления отделки. Вычитать одну смету из другой для этого нельзя.</p>
+ </section>
+ {{site}}
+ {{calendar}}
+ {{works}}
+ {{bureau}}
+ {{work}}
+ {{route}}
+ {{tour}}
+ {{reviews}}
  {{faq}}
  <section class="end">
   <img loading="lazy" src="grow/starter.webp" width="1774" height="887" alt="В окнах первого модуля горит свет. С террасы открывается вид на сосны.">
@@ -81,8 +124,36 @@
    </div>
   </div>
  </section>
+ <section id="brief" class="wrap block">
+  <div class="ruler"><span class="eyebrow"><i></i>Запрос для подрядчика</span><a href="#price">Изменить смету <i data-lucide="arrow-up-right"></i></a></div>
+  <div class="brief-grid">
+   <div><h2>Запрос на расчёт</h2>
+    <p>Подготовьте вопросы для строителя. В запрос попадут планировка, смета и ваши пожелания. Скопируйте текст или скачайте его для отправки подрядчику.</p>
+    <small>Демонстрационный проект. Данные остаются у вас, сайт ничего не отправляет.</small>
+   </div>
+   <form id="request">
+    <strong id="summary"></strong>
+    <label>Где планируете строить?<input id="district" maxlength="120" placeholder="Например, Минский район"></label>
+    <label>Как планируете строить?<select id="approach"><option>За один этап</option><option>Начать с 36 м²</option><option>Сравнить оба варианта</option></select></label>
+    <label id="future" hidden>До какого размера расширить дом?<select id="target"><option value="left">72 м² · левое крыло</option><option value="right">72 м² · правое крыло</option><option value="108">108 м² · оба крыла</option></select></label>
+    <label>Что нужно уточнить?<textarea id="question" rows="3" maxlength="1200" placeholder="Подъезд к участку, сети, сроки или изменения в плане"></textarea></label>
+    <button class="cta" type="submit">Посмотреть запрос <i data-lucide="arrow-up-right"></i></button>
+   </form>
+  </div>
+ </section>
 </main>
 {{footer}}
+<dialog id="photo-view" aria-labelledby="photo-title">
+ <div class="photo-frame">
+  <img alt="">
+  <button class="dismiss" aria-label="Закрыть фото" autofocus></button>
+  <div class="photo-nav">
+   <button class="prev-photo" aria-label="Предыдущее фото"></button>
+   <span id="photo-title" aria-live="polite"></span>
+   <button class="next-photo" aria-label="Следующее фото"></button>
+  </div>
+ </div>
+</dialog>
 {{floors}}
 <script src="grow/{{homeJS}}"></script>
 </body></html>

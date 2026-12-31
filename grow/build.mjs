@@ -1,13 +1,15 @@
 import {execFileSync} from 'node:child_process'
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+import {cpSync,readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {fileURLToPath} from 'node:url'
 import {createHash} from 'node:crypto'
 import {build} from 'esbuild'
+import {works,reviews} from './portfolio.mjs'
 import {themeCSS,themed} from '../site/theme.mjs'
 
 const dir=fileURLToPath(new URL('.',import.meta.url))
 const dest=dir+'../dist/grow/'
 mkdirSync(dest,{recursive:true})
+cpSync(dir+'works',dest+'works',{recursive:true})
 const data=['36','left','right','108'].map(id=>JSON.parse(execFileSync(process.execPath,['data.mjs','--stage='+id],{cwd:dir})))
 const plans=data.map(({stage,span,left,svg})=>
  '<template id="floor-'+stage+'"><svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[left-32,-370,span+64,1185].join(' ')+'" aria-label="План помещений">'+svg+'</svg></template>').join('')
@@ -47,26 +49,33 @@ function section(template,id){
 }
 const homeModel=save('home-model.js',(await compile('home-model')).replace(/[ \t]+$/gm,''))
 const homeJS=save('home.js',await compile('home'))
-const homeCSS=save('home.css',source('home.css').replace('{{blocks}}',source('blocks.css')))
+const homeCSS=save('home.css',source('home.css').replace('{{blocks}}',source('blocks.css'))+'\n'+source('portfolio.css'))
 const header=source('../site/header.html').replace('{{subnav}}','').replaceAll('{{home}}','')
- .replace('href="#bureau">Мастерская','href="#grow">Модули')
+ .replace('href="#bureau">Мастерская','href="#compare">Варианты')
  .replace('href="#plan">План','href="#plans">Планировки')
  .replace('href="{{project}}#3d"','data-link="3d" href="project.html?stage=36#3d"')
+ .replace('href="#work">Производство','href="#works">Работы')
+ .replace('href="#calendar">Сроки','href="#reviews">Отзывы')
  .replace('href="#price">Цена','href="#faq">Вопросы')
 const parts={
- header,homeJS,homeCSS,legacy:source('../site/legacy.js'),floors:plans,
+ works,reviews,header,homeJS,homeCSS,legacy:source('../site/legacy.js'),floors:plans,
  atelierCSS:createHash('sha256').update(source('../dist/atelier/style.css')).digest('hex').slice(0,10),
  icons:growth.slice(growth.indexOf('<svg width="0"'),growth.indexOf('<header')),
  hero:workshop.match(/<figure class="hero">[\s\S]*?<\/figure>/)[0],
  grow:section(growth,'grow').replace('{{model}}','grow/'+homeModel),
- plans:section(growth,'plans').replaceAll('../project.html','project.html'),
+ plans:section(growth,'plans').replaceAll('../project.html','project.html')
+  .replace('Что внутри?', 'План дома')
+  .replace('<div class="layout">','<div class="plan-cost"><span></span><a href="#price">Открыть смету <i data-lucide="arrow-down-right"></i></a></div><div class="layout">')
+  .replace('Войти в дом ', 'Пройти по комнатам '),
  site:section(growth,'site'),faq:section(growth,'faq'),
  tour:source('../atelier/tour/stage.html'),
  bureau:section(workshop,'bureau')
   .replace(/<p>.*?<\/p>/,'<p>Где хочется завтракать на солнце? Из какого окна будет видно сад? Сначала мы размещаем на участке весь дом, даже если в этом году вы строите только центральный модуль. Так мы оставляем место для будущих комнат и подъезда машины с панелями.</p>')
   .replace('href="#meeting">Что обсудим до договора','href="#work">Как готовят панели'),
  work:section(workshop,'work'),route:section(workshop,'route').replace('детали наружных стен','детали наружных стен «Бор 108»'),
- calendar:section(workshop,'calendar').replace('К расчёту','Цена контура'),
+ calendar:section(workshop,'calendar').replace('К расчёту','Цена контура')
+  .replace('Когда можно<br>забрать ключи?', 'Сроки по этапам')
+  .replace('<div class="timeline">','<p id="calendar-note" role="status"></p><div class="timeline">'),
  footer:workshop.slice(workshop.indexOf('<footer'),workshop.indexOf('<script src="main.js"'))
 }
 const home=source('home.html').replace(/{{(\w+)}}/g,(_,name)=>{

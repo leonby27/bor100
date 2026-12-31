@@ -16,7 +16,19 @@
 </div>
 <script type="module" id="project-entry">
 if(location.protocol==='file:') location.replace('../../Bor-100.html'+location.search+location.hash)
-else import('./bundle.js?v=108-site20')
+else {
+ const query=new URLSearchParams(location.search)
+ const stage=['36','left','right'].includes(query.get('stage'))?query.get('stage'):'108'
+ for(const link of document.querySelectorAll('.site-head a[href^="index.html"]')){
+  const target=new URL(link.href)
+  target.searchParams.set('stage',stage)
+  for(const key of ['partitions','crew','reserve']){
+   if(query.has(key))target.searchParams.set(key,query.get(key))
+  }
+  link.href=target.href
+ }
+ import('./bundle.js?v=108-site20')
+}
 </script>
 </body>
 </html>
