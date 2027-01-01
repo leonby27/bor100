@@ -225,7 +225,7 @@ dialog.fp{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-he
 .room-hint[hidden],.outside .room-hint,.outside .room-outline,.measuring .room-hint{display:none}
 @media print{.room-hint,.room-outline{display:none}}
 .fp-art [data-piece]{cursor:move;filter:drop-shadow(1px 3px 1.8px #2c403320)}
-.fp-art [data-piece]:hover,.fp-art .linked{filter:drop-shadow(0 0 4px #b15518)}
+.fp-art .furn .picked,.fp-art [data-piece]:hover,.fp-art .linked{filter:drop-shadow(0 0 4px #b15518)}
 .fp-art .picked>rect:first-of-type,.fp-art .linked>rect:first-of-type,.fp-art [data-piece=sofa].picked>rect:nth-of-type(2){stroke:#e45d25;stroke-width:3.5;fill:#e45d2525}
 .fp-art.invalid .picked,.fp-art.invalid .linked{opacity:.68;filter:drop-shadow(0 0 6px #f41d0a)}
 .fp-zoom{position:absolute;left:2.4vw;bottom:15px;gap:0;border-radius:26px;background:#fffefa;box-shadow:0 1px 7px #12281b20}
@@ -500,8 +500,6 @@ dialog.fp{position:fixed;inset:0;width:100vw;max-width:none;height:100dvh;max-he
 /* Width and readiness share the header's disclosure control. */
 .site-head .width-picker summary{min-width:94px}
 .site-head .width-picker>div{left:0;right:auto;width:min(264px,90vw)}
-body.wide-house main{position:fixed;inset:var(--head) 0 0;width:auto;height:auto;display:block;margin:0;padding:0;overflow:hidden}
-body.wide-house main:fullscreen{inset:0;background:#141815}
 @media(min-width:761px) and (max-width:1510px){.site-head .project-row{gap:1.1vw;width:96%}.site-head .stage-switch button{padding-inline:8px}}
 @media(min-width:761px) and (max-width:1290px){.site-head .project-row .project-nav{display:none}.site-head .project-row .width-picker{margin-left:auto}.site-head .project-row .stage-switch{margin:0}}
 @media(max-width:760px){
@@ -523,3 +521,6 @@ body.wide-house main:fullscreen{inset:0;background:#141815}
  .site-head .finish-picker:not(.width-picker) summary strong{max-width:37vw;overflow:hidden;text-overflow:ellipsis}
 }
 @media(max-width:520px){.site-head .finish-picker:not(.width-picker) summary span{display:none}}
+
+
+.walk-map .furniture{pointer-events:none}
