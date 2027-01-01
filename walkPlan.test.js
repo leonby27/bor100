@@ -23,7 +23,7 @@ test('the overview and walk share the same ordered baked vertices',()=>{
   assert.equal(walk.byteLength/4,Buffer.from(indirect,'base64').length)
   assert.ok(walk.equals(overview))
   assert.ok(fixtures.length>20)
-  for(const [rect,expected] of [[home,[0,0,1800,600]],[porch,[600,600,170,140]],[terrace,[635,-300,1120,300]]]){
+  for(const [rect,expected] of [[home,[0,0,1800,600]],[porch,[600,600,360,180]],[terrace,[635,-300,1120,300]]]){
     assert.ok(planRect(rect).every((v,i)=>Math.abs(v-expected[i])<1e-6))
   }
 })
@@ -49,7 +49,7 @@ test('walk through the entry, around the sofa and out to the jetty and back',()=
   const hall=[[685,370],[695,370],[695,110]]
   const garden=[[742,-115],[742,-292],...[[3.39,6.17],[2.65,4.72],[1.1,2.2],[.52,.05],[1.1,-.9],[1.73,-1.56],[jetty[0]+.96,jetty[1]-.66]].map(p=>planPoint(...p))]
   assert.equal(follow(entrance,...hall,...garden),'Причал')
-  assert.equal(follow(garden.at(-1),...garden.slice().reverse(),...hall.slice().reverse(),entrance),'Крыльцо')
+  assert.equal(follow(garden.at(-1),...garden.slice().reverse(),...hall.slice().reverse(),entrance),'Входная терраса')
   assert.equal(follow(entrance,[685,925]),'У въезда')
   assert.equal(follow([1545,105],[1545,-110]),'Терраса')
 })
@@ -70,9 +70,17 @@ test('eye height follows both decks, the lawn and the jetty without jumps',()=>{
   assert.equal(floorHeight(988,-160),0)
   assert.equal(floorHeight(884,900),-.29)
   assert.ok(Math.abs(floorHeight(...planPoint(jetty[0],jetty[1]-.4))-.09)<.001)
-  for(const [x,z] of [[740,-300],[685,740]]){
+  for(const [x,z] of [[740,-300],[685,780]]){
     for(let i=z-90;i<z+90;i++)assert.ok(Math.abs(floorHeight(x,i)-floorHeight(x,i+1))<.01)
   }
+})
+
+test('the front terrace connects to the path and the bench blocks movement',()=>{
+  assert.equal(follow(viewpoints[spots.porch],entrance,[865,720]),'Входная терраса')
+  assert.equal(floorHeight(865,720),0)
+  const p={x:865,z:720}
+  moveBy(p,0,-100)
+  assert.equal(p.z,674)
 })
 
 test('pond and solid corners of detached buildings block passage',()=>{

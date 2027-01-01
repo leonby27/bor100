@@ -7,8 +7,13 @@ import {planArt,guides,windowArt} from './planArt.js'
 import {roomHover} from './roomHover.js'
 import {roomAt} from './layout.js'
 
-export function editor(dialog,paint,done){
- ensureCatalogue()
+export function editor(dialog,paint,done,wide){
+ if(!wide)ensureCatalogue()
+ const model=wide?.editing()??{hasLeft,hasRight,area,stage,mid,span,defaults,sameLayout,restored,windows,opening,windowPoint,applied,save,items,conflict,moved,serialize,parse,routes,planArt,guides,windowArt,roomAt}
+ return openLayout(dialog,paint,done,model)
+}
+function openLayout(dialog,paint,done,model){
+ const {hasLeft,hasRight,area,stage,mid,span,defaults,sameLayout,restored,windows,opening,windowPoint,applied,save,items,conflict,moved,serialize,parse,routes,planArt,guides,windowArt,roomAt}=model
  const $=q=>dialog.querySelector(q)
  const button=(act,icon,label,cls='')=>`<button data-edit="${act}" class="${cls}" title="${label}" aria-label="${label}"><i data-lucide="${icon}"></i><span>${label}</span></button>`
  dialog.className='fp'
@@ -40,11 +45,12 @@ export function editor(dialog,paint,done){
  </div>`
  paint();dialog.showModal();dialog.focus({preventScroll:true})
  const art=$('.fp-art'),note=$('.fp-note'),link=$('.fp-link input'),file=$('input[type=file]')
- const clearRoom=roomHover(art)
+ const clearRoom=roomHover(art,model.spaces)
  const el=id=>$('[data-edit="'+id+'"]')
- const zones=[[900,246,1980,1130],[300,300,740,740],[900,300,745,740],[1500,300,745,740],[1195,-111,1210,410]]
+ const zones=[[900,240,1980,1200],[300,300,740,740],[900,300,745,740],[1500,300,745,740],[1195,-111,1210,410]]
  zones[0]=[mid,216,span+160,1200]
  zones[4]=hasRight?[1195,-145,1210,440]:[910,-145,680,440]
+ if(model.zones)zones.splice(0,zones.length,...model.zones)
  let state=applied,selected='sofa',zone=0,cx,cz,scale,drag,pinch,timer
  const undo=[],redo=[],pointers=new Map()
  const picker=$('.fp-window-list'),inputs=[...dialog.querySelectorAll('[data-field]')]
@@ -60,6 +66,7 @@ export function editor(dialog,paint,done){
   if(zoomToRoom){
    const o=selectedWindow()
    zone=([0,1,2,3].includes(o.room)?1:[8,9,10,11].includes(o.room)?3:2)
+   if(model.zones)zone=o.zone
    scale=0;view()
   }
   draw()
@@ -97,7 +104,7 @@ export function editor(dialog,paint,done){
    scale=Math.min(w/u,h/v)/factor
   }
   const a=w/(factor*scale),b=h/(factor*scale)
-  cx=Math.max(0,Math.min(1800,cx));cz=Math.max(-300,Math.min(600,cz))
+  cx=Math.max(0,Math.min(1800,cx));cz=Math.max(-300,Math.min(model.depth??600,cz))
   art.setAttribute('viewBox',[cx-a/2,cz-b/2,a,b].join(' '))
   measure()
   el('fit').textContent=Math.round(scale*100)+'%'
@@ -112,7 +119,7 @@ export function editor(dialog,paint,done){
  }
  function focus(i){
   zone=i;scale=0
-  if(i)selected=selectedWindow()&&i<4?['','win.garden','win.lounge','win.suite'][i]:['','guest','sofa','master','patio960'][i]
+  if(i)selected=model.zones?model.focus(i,!!selectedWindow()):selectedWindow()&&i<4?['','win.garden','win.lounge','win.suite'][i]:['','guest','sofa','master','patio960'][i]
   view();draw()
  }
  function measure(poses=state){
@@ -189,7 +196,7 @@ export function editor(dialog,paint,done){
   return changedWindow(state,o,slide(o,opening(state,selected),o.vertical?z:x,edge))
  }
  const actions={
-  windows:()=>{if(selectedWindow()){selected='sofa';draw()}else selectWindow(['win.lounge','win.garden','win.lounge','win.suite','win.lounge'][zone]||'win.lounge',zone===4||zone<0)},
+  windows:()=>{if(selectedWindow()){selected='sofa';draw()}else selectWindow(model.zones?model.focus(zone,true):['win.lounge','win.garden','win.lounge','win.suite','win.lounge'][zone]||'win.lounge',zone===4||zone<0)},
   apply,close:()=>dialog.close(),
   turn:()=>{if(!selectedWindow())commit(shift(0,0,1))},
   restore:()=>commit(restored(state,selection())),

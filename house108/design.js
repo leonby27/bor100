@@ -4,7 +4,7 @@ import {decor} from './decor.js'
 import {hasLeft,hasRight,left,right,mid,span,deckWidth} from './stage.js'
 import {bathtub} from './bath.js'
 import * as T from 'three'
-import {walls as originalWalls,lamps,tiledRooms,hob,deckPosts} from './layout.js'
+import {walls as originalWalls,lamps,tiledRooms,hob,deckPosts,entryDeck,entryStep} from './layout.js'
 const {cos,sin,PI}=Math
 export function build({level,walls=originalWalls,furnishing,facade,layer,piece,block,box,cyl,add,plant,vase,piping,curtain,books,solid,pillow,blanket,rand}){
 
@@ -86,12 +86,13 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
    for(let j=0;j<50;j++)box(xx,s<0?294-j*6:300+j*6,277,2,6,147-j*2.94,osb?'osb':'exterior')
   }
  }
- for(const [x,z,w,d] of [[635,-300,deckWidth,300],[600,600,170,140]]){
+ for(const [x,z,w,d] of [[635,-300,deckWidth,300],entryDeck]){
   layer(z<0?'Deck':'')
   box(x,z,-28,w,d,23,'shade')
   for(let j=0;j<d;j+=15)box(x,z+j,-5,w,Math.min(14.55,d-j),4,'deck',.5)
  }
- box(600,740,-28,170,37,13,'deck')
+ const [sx,sz,sw,sd]=entryStep
+ box(sx,sz,-28,sw,sd,13,'deck',.5)
  layer('Deck')
  box(644,-338,-28,190,38,13,'deck')
  // The deck runs 3 m out into the garden. Keep the stair bay unobstructed.
@@ -114,16 +115,32 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
  for(let x=631;x<627+width;x+=46)box(x,-314,262,2,316,2,'metal',0,pitch)
  box(627,-315,237,width,4,13,'metal')
  layer('')
- box(598,601,243,174,134,9,'roof')
- if(finished)for(let x=602;x<770;x+=9)box(x,604,240,7,128,3,'exterior')
+ const [ex,ez,ew]=entryDeck
+ layer('Roof')
+ box(ex-2,ez+1,243,ew+4,142,9,'roof')
+ if(finished)for(let x=ex+2;x<ex+ew-6;x+=9)box(x,604,240,7,136,3,'exterior')
+ if(finished)for(const x of [615,755,895])cyl(x,671,239,6,1.5,'led')
+ layer('')
  if(finished)for(const x of [615,755]){
-  cyl(x,669,239,6,1.5,'led')
   box(x-4,604,128,8,7,39,'metal',1)
   box(x-3,611,132,6,1,31,'led')
  }
  if(rough)roughIn({box,rod,tube,cyl})
  if(!finished)return
  if(!level||level.furnished)furnishing?.()
+ // Fixed bench and planter to the right of the outward-opening door.
+ if(!level||level.furnished){
+  block(778,611,122,46)
+  for(const x of [789,885]){
+   for(const z of [613,650])box(x,z,-1,4,4,41,'metal',.4)
+   box(x,611,39,4,46,3,'metal',.4)
+   box(x,611,42,4,3,40,'metal',.3)
+  }
+  for(let i=0;i<5;i++)box(778,611+i*9.3,42,122,8.5,3,'oak',.6)
+  for(let i=0;i<3;i++)box(778,614,52+i*11,122,3,10,'oak',.6)
+  block(910,617,38,38)
+  plant(929,636,-1,19,116)
+ }
  // Architectural accents
  for(const [x,z] of lamps){cyl(x,z,268,6.8,2,'cream');cyl(x,z,267.6,5.6,.4,'led')}
  if(level&&!level.furnished){
@@ -202,22 +219,22 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
    box(1498,113,84.5,2.7,124,71,'black',.8)
    box(1500.7,114,85.5,.3,122,69,'screen')
   }
-  function cabinet(x,z,w,d,h=238,side=false,reverse=false){
+  function cabinet(x,z,w,d,h=238,side=false,reverse=false,front='cream'){
    block(x,z,w,d);box(x,z,1,w,d,h,'oak')
    const n=Math.max(1,Math.round((side?d:w)/49))
    for(let i=0;i<n;i++){
     if(side){
      const fx=reverse?x+w:x-2
-     box(fx,z+i*d/n,4,2,d/n-.65,h-5,home?'pine':'cream',.3);box(fx+(reverse?2:-2),z+(i+.85)*d/n,79,2,2,53,'brass')
+     box(fx,z+i*d/n,4,2,d/n-.65,h-5,front,.3);box(fx+(reverse?2:-2),z+(i+.85)*d/n,79,2,2,53,'brass')
     }else{
      const fz=reverse?z-2:z+d
-     box(x+i*w/n,fz,4,w/n-.6,2,h-5,'cream',.3);box(x+(i+.86)*w/n,fz+(reverse?-2:2),79,2,2,53,'brass')
+     box(x+i*w/n,fz,4,w/n-.6,2,h-5,front,.3);box(x+(i+.86)*w/n,fz+(reverse?-2:2),79,2,2,53,'brass')
     }
    }
   }
   if(hasLeft){
    piece('closet','Шкаф у сада');cabinet(475,220,125,60,224,false,true)
-   piece('wardrobe','Шкаф в спальне');cabinet(300,396,60,180,238,true);piece()
+   piece('wardrobe','Шкаф в спальне');cabinet(300,396,60,180,238,true,false,home?'pine':'cream');piece()
   }
   if(hasRight){piece('entryCloset','Шкаф в прихожей');cabinet(880,432,60,146,250,true);piece()}
   function rack(x,z,w){
@@ -418,12 +435,12 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
  }
  block(950,520,230,60);block(1120,388,60,60);block(1120,448,60,72)
  box(950,521,6,170,58,79,'oak');box(1120,448,6,60,132,79,'oak')
- for(let i of [1011,1065])box(i,520,6,53,2,79,home?'pine':'cream')
- box(1119,449,7,2,70,78,'cream')
+ for(let i of [1011,1065])box(i,520,6,53,2,79,'putty',.3)
+ box(1119,449,7,2,70,78,'putty',.3)
  for(const y of [7,33,59]){
-  box(951,520,y,58,2,25.4,home?'pine':'cream');box(963,518,y+21,34,2,1.2,home?'brass':'metal')
+  box(951,520,y,58,2,25.4,'putty',.3);box(963,518,y+21,34,2,1.2,home?'brass':'metal')
  }
- box(950,520,85,170,60,4,'stone',.5);box(1120,448,85,60,132,4,'stone',.5)
+ box(950,520,85,170,60,4,'limestone',.5);box(1120,448,85,60,132,4,'limestone',.5)
  basin(1053,550,'steel')
  box(hob.x,hob.z,89,hob.depth,hob.width,1,'device',.45)
  for(const [x,z,r] of hob.zones){
@@ -435,8 +452,8 @@ export function build({level,walls=originalWalls,furnishing,facade,layer,piece,b
  box(1127.3,478,90.01,.4,12,.06,'steel')
  box(1120,388,0,59,60,219,'steel',1.5)
  for(let y of [76,169])box(1119,389,y,1,58,1,'metal')
- box(1143,448,148,37,129,101,'oak')
- for(let i=0;i<3;i++)box(1141,448+i*43,149,2,42.5,99,'cream')
+ box(1143,448,148,37,129,101,'cream')
+ for(let i=0;i<3;i++)box(1141,448+i*43,149,2,42.5,99,'ivory',.3)
  box(1143,451,147,2,123,1,'led');box(1135,454,144,45,60,4,'steel')
  plant(1100,557,89,9,37)
  function vanity(x,w){

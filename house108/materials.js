@@ -1,3 +1,5 @@
+import {sunFilter} from './sunFilter.js'
+import {left,right} from './stage.js'
 import {level,visibleWalls} from './readiness.js'
 import {wallBlocks} from './layout.js'
 import {assets} from '../sceneAssets.js'
@@ -20,32 +22,6 @@ const textures={
   upholstery:['poly_wool_herringbone',2.6,.59]
 }
 
-// The sun subtends a finite angle. Estimate blocker distance in the orthographic
-// shadow map before filtering so a chair leg stays sharp where it meets the floor.
-const sunFilter=T.ShaderChunk.shadowmap_pars_fragment.replace(
-  /#elif defined\( SHADOWMAP_TYPE_PCF_SOFT \)[\s\S]*?(?=#elif defined\( SHADOWMAP_TYPE_VSM \))/,
-  `#elif defined( SHADOWMAP_TYPE_PCF_SOFT )
-    vec2 stepUV=1./shadowMapSize;
-    float phase=6.283*fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
-    vec2 dir=vec2(cos(phase),sin(phase));
-    mat2 rot=mat2(-.73737,.67549,-.67549,-.73737);
-    float gap=0.;
-    float blockers=0.;
-    for(int i=0;i<7;i++){
-      vec2 uv=shadowCoord.xy+dir*stepUV*(float(i)+.25);
-      float delta=shadowCoord.z-unpackRGBAToDepth(texture2D(shadowMap,uv));
-      if(delta>.0015){gap+=delta;blockers++;}
-      dir=rot*dir;
-    }
-    float radius=clamp(.98+gap/max(1.,blockers)*108.,1.,7.);
-    shadow=0.;
-    for(int i=0;i<20;i++){
-      float r=radius*sqrt((float(i)+.5)/20.);
-      shadow+=texture2DCompare(shadowMap,shadowCoord.xy+stepUV*dir*r,shadowCoord.z-r*.000095);
-      dir=rot*dir;
-    }
-    shadow*=.05;
-  `)
 // The full bake includes furniture shadows. For unfinished rooms compute
 // a soft contact term against only the walls present at this level.
 function emptyRoomLight(g,values,walls){
@@ -75,6 +51,7 @@ export function prepareInterior(house,load){
   applyPatterns(house)
   const tint={value:new T.Vector3(1,1,1)}
   house.userData.bounceTint=tint
+  const outsideTint=house.userData.outsideTint={value:new T.Vector3(1,1,1)}
   const {light:rgb,shell}=assets
   // After edits, use unoccupied walls and floors so a sofa cannot leave
   // a baked silhouette behind. Direct shadows and contact shading remain live.
@@ -114,14 +91,18 @@ export function prepareInterior(house,load){
     const tile=m.name==='tile'||m.name==='stone'
     const leaf=m.name==='foliage'||m.name==='olive'
     const fabric=['weave','loom','pineFabric','honey','linen','upholstery','sage','clay','rug'].includes(m.name)
-    const polished=['pool','seaGlass','floor','oak','walnut','metal','steel','brass','ceramic','sageGlaze','stone','tile','ivory','coffee','device'].includes(m.name)
+    const polished=['floor','oak','walnut','metal','steel','brass','ceramic','sageGlaze','stone','tile','ivory','coffee','device'].includes(m.name)
     m.customProgramCacheKey=()=>[leaf,plaster,tile,fabric,polished,m.name==='rug'].join(',')
     if(leaf)m.defines={USE_UV:1}
     m.onBeforeCompile=shader=>{
       shader.uniforms.bounceTint=tint
-      shader.vertexShader='uniform vec3 bounceTint; attribute vec3 bounce; varying vec3 vBounce;\n'+shader.vertexShader.replace(
-        '#include <begin_vertex>','#include <begin_vertex>\nvBounce = bounce*bounce*2.777778*bounceTint;')
-      shader.fragmentShader='varying vec3 vBounce;\n'+shader.fragmentShader
+      shader.uniforms.outsideTint=outsideTint
+      shader.vertexShader='uniform vec3 bounceTint, outsideTint; attribute vec3 bounce; varying vec3 vBounce;\n'+shader.vertexShader.replace(
+        '#include <begin_vertex>',`#include <begin_vertex>
+        bool outsideHouse = abs(position.z)>299. || position.x<${left-899}. || position.x>${right-901}. || position.y>270.;
+        vBounce = bounce*bounce*2.777778*(outsideHouse ? outsideTint : bounceTint);`)
+      // Fade the simulated daylight reflections and fabric sheen with the sky.
+      shader.fragmentShader='uniform vec3 outsideTint; varying vec3 vBounce;\n'+shader.fragmentShader
         .replace('#include <shadowmap_pars_fragment>',sunFilter)
         .replace('#include <lights_fragment_maps>',`
           irradiance = PI*vBounce;
@@ -138,12 +119,12 @@ export function prepareInterior(house,load){
         float u=abs(vUv.x-.5);
         float vein=sin((vUv.y-u*.41)*71.);
         outgoingLight*=.95+.13*vein+.48*(1.-smoothstep(.004,.038,u));
-        outgoingLight+=diffuseColor.rgb*(.18+.15*vUv.y);
+        outgoingLight+=diffuseColor.rgb*(.18+.15*vUv.y)*min(1.,outsideTint.b*4.);
         #include <opaque_fragment>
       `)
       if(fabric)shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
         float fuzz=pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.);
-        outgoingLight+=fuzz*(.19+vBounce*.24)*sqrt(diffuseColor.rgb);
+        outgoingLight+=fuzz*(.19*min(1.,outsideTint.b*4.)+vBounce*.24)*sqrt(diffuseColor.rgb);
         ${m.name==='rug'?`
           float thread=vMapUv.x*61.+.11*sin(vMapUv.y*165.);
           outgoingLight*=1.+.17*cos(thread*6.283)*(1.-smoothstep(.2,.8,fwidth(thread)));
@@ -164,7 +145,7 @@ export function prepareInterior(house,load){
           windowLight=opening(orig,ray,2.9,vec2(center,1.54),vec2(.72,.62),roughnessFactor);
         }
         float grazing=pow(1.-saturate(dot(normal,normalize(vViewPosition))),4.);
-        outgoingLight+=windowLight*gloss*gloss*vec3(.87,.94,1.)*(.105+.56*grazing+.29*metalnessFactor);
+        outgoingLight+=min(1.,outsideTint.b*4.)*windowLight*gloss*gloss*vec3(.87,.94,1.)*(.105+.56*grazing+.29*metalnessFactor);
         #include <opaque_fragment>
       `).replace('void main() {',`
         float opening(vec3 p,vec3 r,float plane,vec2 center,vec2 extent,float rough){

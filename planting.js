@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // Bend individual leaves and flower spikes around the planting locations
 // supplied by the landscape plan. Use a single draw call per bed group.
-export function planting(plot){
+export function planting(plot,compact=false){
   const {sin,cos,PI}=Math
   let seed=887
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -14,10 +14,10 @@ export function planting(plot){
     if(!sections.has(key))sections.set(key,{positions:[],colors:[],indices:[]})
     const {positions:p,colors:c,indices:t}=sections.get(key)
     const near=Math.hypot(x+6.5,z-14)<12
-    const count=soil?19:near?108:92
+    const count=compact?12:soil?19:near?108:92
     function blade(X,Z,h,r,a,w,color,flower){
       const dx=sin(a),dz=cos(a)
-      const steps=flower?4:Math.hypot(X-8,Z+1)<9?7:near?5:3
+      const steps=compact?2:flower?4:Math.hypot(X-8,Z+1)<9?7:near?5:3
       for(let j=0;j<=steps;j++){
         const f=j/steps,l=r*f*f,half=w*(flower?1-f*.52:Math.sin(f*2.99+.15))
         const x=X+dx*l,z=Z+dz*l,y=soil+h*f*(flower?1:1.84-.98*f)
@@ -28,7 +28,7 @@ export function planting(plot){
       }
       if(!flower)return
       const base=petals[kind]
-      const n=kind===2?18:kind===1?17:11
+      const n=compact?4:kind===2?18:kind===1?17:11
       for(let j=0;j<n;j++){
         const b=j*2.399,f=j/n,radius=(kind===0?.046:.014)*size*(1-.46*f)
         const height=kind===0?0:f*size*(kind===1?.176:.209)

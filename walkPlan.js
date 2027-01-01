@@ -1,7 +1,7 @@
 import {level,walkBounds} from './house108/readiness.js'
 import {annexAt,annexObstacles,annexRoom,stops} from './garden/annexPlan.js'
 import {left,right} from './house108/stage.js'
-import {fire,lotWidth,lotDepth,carport,drive,cars,posts,greenhouse,beds,buildings,decks,fireSeats,inside,jetty,lamps,orchard,planPoint,planRect,pond,sitePoint,porch,terrace} from './garden/layout.js'
+import {footprint,fire,lotWidth,lotDepth,carport,drive,cars,posts,greenhouse,beds,buildings,decks,fireSeats,inside,jetty,lamps,orchard,planPoint,planRect,pond,sitePoint,porch,terrace} from './garden/layout.js'
 import {rooms,roomAt} from './house108/layout.js'
 
 // Centimetres from the garden-side corner of the house. Yaw 0 looks west.
@@ -26,6 +26,8 @@ for(const [key,x,z,tx,tz,tilt] of [
   spots[key]=viewpoints.length
   viewpoints.push([...planPoint(x,z),Math.atan2(tx-x,z-tz)*180/Math.PI,tilt])
 }
+spots.porch=viewpoints.length
+viewpoints.push([667,1032,14,-.095])
 const [minX,minZ,width,depth]=planRect([0,0,lotWidth-.56,lotDepth-.56])
 // Walls and furniture above also drive the indoor light bake. Keep exterior
 // collisions separate and derive them from the site used by the renderer.
@@ -58,13 +60,14 @@ export function floorHeight(x,z){
   return -.29+Math.max(deckLift(n,e,porch,.29),deckLift(n,e,terrace,.29),
     deckLift(n,e,jetty,.38),...decks.map(([x,z,w,d])=>deckLift(n,e,[x,z-.3,w,d+.6],.165)))
 }
-export function outdoors(x,z){return x<left||x>right||z<0||z>600}
+const [x0,z0,w0,d0]=planRect(footprint).map(Math.round)
+export function outdoors(x,z){return x<x0||x>x0+w0||z<z0||z>z0+d0}
 export function locationAt(x,z) {
   if(outdoors(x,z)){
     const [n,e]=sitePoint(x,z)
     const b=annexAt(x,z)
     if(b)return annexRoom(b,x,z).name
-    if(inside(n,e,porch))return 'Крыльцо'
+    if(inside(n,e,porch))return 'Входная терраса'
     if(inside(n,e,terrace))return 'Терраса'
     if(inside(n,e,jetty))return 'Причал'
     for(const b of buildings)if(inside(n,e,b.rect,2.1))return b.name

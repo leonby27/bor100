@@ -2,7 +2,7 @@ import {visibleDoors} from './readiness.js'
 import * as T from 'three'
 import {terraceDoor} from './terraceDoor.js'
 
-function woodLeaf(width,height,entry,materials){
+export function woodLeaf(width,height,entry,materials){
  const g=new T.Group(),depth=entry ? .057 : .038
  const {oak,panel,metal,brass}=materials
  const bar=(x,y,z,w,h,d,m)=>{
@@ -32,8 +32,7 @@ function woodLeaf(width,height,entry,materials){
 export function doors(){
  const group=new T.Group()
  group.name='AutomaticDoors'
- const finish=(color,metalness=0)=>new T.MeshStandardMaterial({color,roughness:.58,metalness})
- const materials={oak:finish(0xb78a60),panel:finish(0xe4d6bc),metal:finish(0x342e28,.35),brass:finish(0xc69b60,.45)}
+ const materials=doorMaterials()
  for(const portal of visibleDoors()){
   const {width,h,vertical,kind,center,hinge,reverse}=portal
   const root=new T.Group()
@@ -47,6 +46,9 @@ export function doors(){
    const leaf=terraceDoor(portal)
    root.add(leaf)
   }
+  // The door leaves move independently of the baked shell. Sample the
+  // roof and wall shadows at their current position, including while open.
+  root.traverse(o=>{if(o.isMesh)o.receiveShadow=true})
   group.add(root)
  }
  return group
@@ -82,4 +84,9 @@ export function doorController(scene){
   }
   return moving
  }
+}
+
+export function doorMaterials(){
+ const finish=(color,metalness=0)=>new T.MeshStandardMaterial({color,roughness:.58,metalness})
+ return {oak:finish(0xb78a60),panel:finish(0xe4d6bc),metal:finish(0x342e28,.35),brass:finish(0xc69b60,.45)}
 }

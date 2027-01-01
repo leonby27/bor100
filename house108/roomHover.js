@@ -38,6 +38,16 @@ export function doorAt(x,z){
 
 export function roomHover(svg,legacyRooms,signal){
  const doors=svg.querySelectorAll('[data-door]')
+ const wideDoors=[...svg.querySelectorAll('[data-wide-door]')]
+ function swingAt(e){
+  const pt=new DOMPoint(e.clientX,e.clientY)
+  return wideDoors.find(g=>{
+   const {x,y}=pt.matrixTransform(g.getScreenCTM().inverse())
+   const width=parseFloat(g.dataset.wideDoor)
+   return x>=-6&&y>=-22&&x<=width+6&&y<=width+6&&
+    (x<=6||y<=6||Math.abs(Math.hypot(x,y)-width)<6)
+  })
+ }
  const host=svg.parentElement
  const tip=document.createElement('div')
  tip.className='room-hint'
@@ -60,15 +70,18 @@ export function roomHover(svg,legacyRooms,signal){
  function show(e){
   if(e.buttons||svg.closest('.measuring,.walk-panel.outside')||e.target.closest('[data-win]'))return hide()
   const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
-  const door=doors.length?doors[doorAt(p.x,p.y)]:null
-  const room=legacyRooms?legacyRooms.find(r=>r.i===Number(e.target.closest('[data-room]')?.dataset.room)):planRoom(p.x,p.y)
+  const door=doors.length?doors[doorAt(p.x,p.y)]:swingAt(e)
+  const room=legacyRooms?legacyRooms.find(r=>r.i===Number(e.target.closest('[data-room]')?.dataset.room)||r.boxes?.some(([x,z,w,d])=>p.x>=x&&p.x<x+w&&p.y>=z&&p.y<z+d)):planRoom(p.x,p.y)
   if(!room&&!door)return hide()
   const label=door?.dataset.planLabel??e.target.closest('[data-plan-label]')?.dataset.planLabel
   if(current!==(door||room)||label!==item){
    current=door||room;item=label
    if(door){
     outline?.removeAttribute('d')
-    tip.textContent=label
+    if(door.dataset.wideDoor){
+     const [leaf,frame,opening,trim]=door.dataset.wideDoor.split(' ').map(v=>Math.round(Number(v)*10))
+     tip.innerHTML='<strong>'+label+'</strong><b>мм</b><span>Полотно '+leaf+' · Коробка '+frame+'</span><span>Проём '+opening+' · С наличниками '+trim+'</span>'
+    }else tip.textContent=label
    }else{
     outline?.setAttribute('d',room.path)
     tip.innerHTML='<strong>'+room.name+'</strong><b>'+fmt(room.area,2)+' м²</b><span>'+room.size+'</span>'+

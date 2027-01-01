@@ -1,6 +1,6 @@
 import {prime} from './prime.js'
 import {home} from '../garden/layout.js'
-import {lightSelector} from '../daylight.js'
+import {lightSelector,presets,initialLight} from '../daylight.js'
 import * as T from 'three/webgpu'
 import {Camera,SlidersHorizontal,createElement} from 'lucide'
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js'
@@ -106,7 +106,7 @@ function attach(renderer,world,{container,camera,waiting,on,stop,fit,fallback,pa
 
   canvas.style.visibility='hidden'
   let primed=false
-  let idleTimer=0,pending=0,dirty=true,moving=false,inside=false,room=-1,light=1,download=false
+  let idleTimer=0,pending=0,dirty=true,moving=false,inside=false,room=-1,light=initialLight('sunset'),download=false
   function schedule(){
     clearTimeout(idleTimer)
     if(!pending&&!document.hidden)pending=requestAnimationFrame(frame)
@@ -143,7 +143,7 @@ function attach(renderer,world,{container,camera,waiting,on,stop,fit,fallback,pa
   }
   function prepare(){
     world.update(inside,room,camera)
-    renderer.toneMappingExposure=2**Number(exposure.value)*(light===2?1.27:1.04)
+    renderer.toneMappingExposure=2**Number(exposure.value)*presets[light].exposure
   }
   function cancelPhoto(){
     photo.stop()
@@ -183,7 +183,7 @@ function attach(renderer,world,{container,camera,waiting,on,stop,fit,fallback,pa
     if(download){
       download=false
       const a=document.createElement('a')
-      a.download='Bor-108-'+['day','sunset','dusk'][light]+'.png'
+      a.download='Bor-108-'+presets[light].id+'.png'
       a.href=canvas.toDataURL('image/png')
       a.click()
     }

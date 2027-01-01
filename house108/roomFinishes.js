@@ -37,8 +37,8 @@ export function printTexture(warm){
 }
 
 // Do not render a second scene from behind a wall or from another mirror.
-export function roomReflections(scene){
-  function mirror(x,z,y,w,h,angle,amount,room){
+export function roomReflections(scene,custom){
+  function mirror(x,z,y,w,h,angle,amount,room,shape){
     const shader={...Reflector.ReflectorShader}
     const pane=amount===0
     if(pane){
@@ -52,7 +52,7 @@ export function roomReflections(scene){
     }else{
       shader.fragmentShader=shader.fragmentShader.replace('blendOverlay( base.rgb, color )',`mix(color,base.rgb,${amount})`)
     }
-    const geo=new T.PlaneGeometry(w/100,h/100)
+    const geo=shape??new T.PlaneGeometry(w/100,h/100)
     const surface=new Reflector(geo,{
       textureWidth:pane?448:768,textureHeight:pane?288:480,multisample:0,color:0x101419,shader,clipBias:.001
     })
@@ -77,7 +77,7 @@ export function roomReflections(scene){
     const [p,w,s,h]=opening(applied,'win.suite')
     return mirror(1788,p+w/2,s+h/2,w-10,h-10,-Math.PI/2,0,8)
   }
-  const mirrors=[
+  const mirrors=custom?custom.map(args=>mirror(...args)):[
     mirror(623.1,503,145,86,106,Math.PI/2,.87,6),
     !hasRight?mirror(936.9,450,166,56,91,-Math.PI/2,.91,10):mirror(1395,576.85,166,57,91,Math.PI,.91,10),
     mirror(630.15,141+(applied.tv?.[1]||0),110,142,80,Math.PI/2,.095,5),

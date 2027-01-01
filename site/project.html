@@ -6,7 +6,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cpath d='M1 38V12L20 1L39 12V38' fill='%23df431b'/%3E%3C/svg%3E">
 <title>Бор 108 · План</title>
 <link rel="stylesheet" href="style.css?v=site4">
-<link rel="stylesheet" href="site.css?v=108-site20">
+<link rel="stylesheet" href="site.css?v=bor8-13">
 </head>
 <body>
 {{header}}
@@ -18,7 +18,7 @@
 if(location.protocol==='file:') location.replace('../../Bor-100.html'+location.search+location.hash)
 else {
  const query=new URLSearchParams(location.search)
- const stage=['36','left','right'].includes(query.get('stage'))?query.get('stage'):'108'
+ const stage=({48:'36',96:'left',120:'left'})[query.get('stage')]||(['36','left','right'].includes(query.get('stage'))?query.get('stage'):'108')
  for(const link of document.querySelectorAll('.site-head a[href^="index.html"]')){
   const target=new URL(link.href)
   target.searchParams.set('stage',stage)
@@ -27,7 +27,7 @@ else {
   }
   link.href=target.href
  }
- import('./bundle.js?v=108-site20')
+ import('./bundle.js?v=bor8-13')
 }
 </script>
 </body>

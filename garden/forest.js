@@ -1,7 +1,7 @@
 import {Vector3} from 'three'
 
 // Tree centres use site metres. Keep the nearest trunks outside the north fence.
-export function forestEdge({add,rod,trunk,clusters,rand,rock,edge}){
+export function forestEdge({add,rod,trunk,clusters,rand,rock,edge,compact=false}){
  const {sin,cos,PI}=Math
  const between=(a,b)=>a+(b-a)*rand()
  function stand(x,z,h,birch,close){
@@ -15,7 +15,7 @@ export function forestEdge({add,rod,trunk,clusters,rand,rock,edge}){
    const c=birch?(i===0?0xb7b4a1:bark):(t<.3?0x603e2b:bark)
    rod(c,at(t-.005),at((i+1)/sections+.005),r*(1-.83*t),trunk)
   }
-  if(birch&&close){
+  if(birch&&close&&!compact){
    // Short, broken horizontal lenticels wrap around the silver trunk.
    for(let j=0;j<68;j++){
     const t=between(.01,.71),a=j*2.4,p=at(t)
@@ -32,7 +32,7 @@ export function forestEdge({add,rod,trunk,clusters,rand,rock,edge}){
    const tip=at(t+.075).add(new Vector3(cos(a)*reach,0,sin(a)*reach))
    const fork=start.clone().lerp(tip,.57)
    fork.y+=h*(birch?.039:-.015)
-   if(close){
+   if(close&&!compact){
     rod(birch?0xb7ae97:0x76402b,start,fork,r*.31,trunk)
     rod(birch?0x584937:0x613a24,fork,tip,r*.16,trunk)
    }
@@ -42,7 +42,7 @@ export function forestEdge({add,rod,trunk,clusters,rand,rock,edge}){
    if(close&&birch){
     for(const side of [-1,1]){
      const end=tip.clone().add(new Vector3(-sin(a)*side*size*.48,-size*between(.7,1.35),cos(a)*side*size*.48))
-     rod(0x514735,tip,end,.012,trunk)
+     if(!compact)rod(0x514735,tip,end,.012,trunk)
      tuft(end,size*.44,true)
     }
    }else if(close)tuft(fork,size*.83,false)

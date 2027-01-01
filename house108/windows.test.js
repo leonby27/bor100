@@ -69,6 +69,15 @@ test('bedroom window stops above the windowless wardrobe',()=>{
  assert.ok(glass(495,.86,'paint').length)
  assert.ok(hits(base,'paint',[7.6,1.4,.87],[0,0,1],.22).length)
 })
+test('moving doors receive shadows from walls and the roof',()=>{
+ const group=doors()
+ for(const door of group.children){
+  door.traverse(o=>{
+   if(o.isMesh)assert.equal(o.receiveShadow,true,door.name)
+  })
+ }
+})
+
 test('all doors clear their thresholds in both directions and close after departure',()=>{
  assert.equal(suiteDoor[1],205/2)
  const group=doors(),update=doorController(group)
@@ -109,8 +118,8 @@ test('fridge and hob follow the end of the right passage',()=>{
  assert.deepEqual(walls[5][5][0].slice(0,2),[294,94])
  assert.deepEqual(fixed.filter(([x])=>x===1120),[[1120,388,60,60],[1120,448,60,72]])
  assert.ok(hits(base,'steel',[2,1.3,1.2],[1,0,0],.4).length)
- assert.ok(hits(base,'cream',[2,.7,1.7],[1,0,0],.4).length)
- assert.ok(hits(base,'cream',[2,1.8,1.7],[1,0,0],.55).length)
+ assert.ok(hits(base,'putty',[2,.7,1.7],[1,0,0],.4).length)
+ assert.ok(hits(base,'ivory',[2,1.8,1.7],[1,0,0],.55).length)
 })
 test('road facade, enlarged entrance and approved layout of wet services',()=>{
  assert.deepEqual(walls[1][5].map(o=>o.slice(0,2)),[[78,175],[635,100],[1023,60]])

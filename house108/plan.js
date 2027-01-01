@@ -14,7 +14,7 @@ export const total=indoor.reduce((sum,r)=>sum+r.area,0)
 export const shownRooms=()=>level.divided?indoor:[openRoom]
 export const corners=rooms.filter((_,i)=>activeRoom(i)&&![1,13,14].includes(i)).flatMap(([,x,y,w,h])=>[[x,y],[x+w,y],[x,y+h],[x+w,y+h]])
   .concat([[left,0],[right,0],[left,600],[right,600]])
-export const planBox=dims=>dims?`${left-114} -435 ${span+195} 1275`:`${left-38} -355 ${span+76} 1150`
+export const planBox=dims=>dims?`${left-114} -435 ${span+195} 1295`:`${left-38} -355 ${span+76} 1190`
 const shortNames=['У сада','','У дороги','Кладовая','Холл','Кухня-гостиная','Прихожая','Холл','Мастер-спальня','Кабинет','Ванная','Гардероб',null,null,null,'WC']
 const centers=[[350,149],null,[166,544],[484,472],[511,345],[891,340],[808,472],[1331,343],[1644,336],[1330,159],[1363,461],[1662,465],null,null,null,[1242.5,464]]
 if(!hasRight){
@@ -42,7 +42,7 @@ function dimensions(){
 export function plan({names=true,dims=true,furn=true,sel=-1}={}){
  ensureCatalogue()
  const base=planArt({furn,poses:applied,editor:false})+(level.glazed?windowArt(applied,null,1):'')
- const outside=names?(!hasLeft?'':T(255,-108,'САД  /  ЗАПАД',23,'#657970'))+T(hasRight?1210:976,-51,'Терраса',26)+T(685,731,'↑  Вход',24):''
+ const outside=names?(!hasLeft?'':T(255,-108,'САД  /  ЗАПАД',23,'#657970'))+T(hasRight?1210:976,-51,'Терраса',26)+T(685,733,'↑  Вход',24)+T(859,732,'Терраса',22):''
  const annotations='<g class="annotations">'+outside+(dims?dimensions():'')+'</g>'
  return base+annotations+shownRooms().map(r=>
   '<g class="room'+(r.i===sel?' chosen':'')+'" data-room="'+r.i+'">'+

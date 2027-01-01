@@ -1,7 +1,8 @@
+import {stereoVisibility} from './house108/visibility.js'
 import {level} from './house108/readiness.js'
 import {addAnnexes} from './garden/annex.js'
 import {doors} from './house108/doors.js'
-import {presets} from './daylight.js'
+import {presets,initialLight} from './daylight.js'
 import * as T from 'three'
 import {garden} from './garden/scene.js'
 import {landscape} from './garden/landscape.js'
@@ -12,8 +13,12 @@ import {roomReflections} from './house108/roomFinishes.js'
 import {flame} from './house108/flame.js'
 import {walkOptics} from './walkOptics.js'
 
-export function furnish(load,layered=false){
-  const house=interior(layered)
+// Local pools under the entry canopy, including the edge of the step.
+// WebGPU batches these with the interior fixtures. WebGL uses the same positions.
+export const entryLights=[[-2.15,2.1,3.8,4.2,3.75],[-.44,2.09,3.77,3.4,3.5]]
+
+export function furnish(load,layered=false,compact=false){
+  const house=interior(layered,false,null,compact)
   prepareInterior(house,load)
   return house
 }
@@ -38,28 +43,47 @@ function groundLights(plot){
   return material
 }
 
-export function walkScene(ready,gpu=false){
+export function walkScene(ready,gpu=false,immersive=false,wide=null){
   const scene=new T.Scene()
-  const plot=garden(true,true)
+  const plot=garden(true,true,immersive)
   plot.rotation.y=0
   plot.position.set(-home[0],-.29,-home[1])
-  const environment=landscape(scene,plot,ready,true)
-  const house=furnish(environment.load)
+  const environment=landscape(scene,plot,ready,true,immersive)
+  const custom=wide?.model(environment.load)
+  if(custom)scene.userData.series=custom
+  const house=custom?.group??furnish(environment.load,false,immersive)
   scene.add(house)
-  if(level.furnished)scene.add(flame())
-  scene.add(doors())
-  addAnnexes(plot,environment.load)
-  const mirrors=level.furnished?roomReflections(scene):null
-  const optics=walkOptics()
-  scene.userData.cleanup=()=>{optics.dispose();mirrors?.dispose();environment.dispose()}
+  const hearth=!wide&&level.furnished?flame():null
+  if(hearth)scene.add(hearth)
+  if(!wide)scene.add(doors())
+  const switchAnnexes=addAnnexes(plot,environment.load)
+  function applyTime(p){
+    if(hearth)hearth.visible=p.id!=='night'
+    switchAnnexes(p.lamp>0)
+  }
+  if(immersive){
+    if(!wide)stereoVisibility(scene,house)
+    plot.traverse(o=>{
+      if(o.isPointLight)o.visible=false
+    })
+  }
+  const mirrors=level.furnished&&!immersive?(wide?wide.mirrors(scene):roomReflections(scene)):null
+  const optics=immersive?null:walkOptics()
+  scene.userData.cleanup=()=>{optics?.dispose();mirrors?.dispose();environment.dispose()}
   scene.userData.shadows=environment.shadows
-  if(gpu)return scene
-  scene.userData.prepare=optics.prepare
+  if(gpu){scene.userData.applyTime=applyTime;return scene}
+  scene.userData.prepare=optics?.prepare??((renderer,scene,camera)=>renderer.compile(scene,camera))
   const glow=groundLights(plot)
-  let indoors=true,light=0
+  const porch=level.finished?(wide?.porchLights??entryLights).map(([x,y,z,power,range])=>{
+    const light=new T.PointLight(0xffbf79,power,range)
+    light.position.set(x,y,z)
+    scene.add(light)
+    return {light,power}
+  }):[]
+  let indoors=true,light=initialLight(wide?'sunset':'day')
   const sun=scene.children.find(o=>o.isDirectionalLight)
   const hemi=scene.children.find(o=>o.isHemisphereLight)
-  const led=house.children.find(o=>o.material.name==='led')?.material
+  const lampshades=new Set(house.children.map(o=>o.material).filter(m=>m&&['led','parchment','ember'].includes(m.name)))
   const pathLights=plot.children.filter(o=>o.material?.name==='light')
   function illuminate(index){
     light=index
@@ -69,19 +93,27 @@ export function walkScene(ready,gpu=false){
     sun.color.setHex(p.tone)
     sun.intensity=p.power
     hemi.color.setHex(0xc9dcff)
+    hemi.groundColor.setHex(p.ground??0xffeee0)
     hemi.intensity=p.ambient
     glow.opacity=p.lamp**2*.46
-    scene.backgroundIntensity=[1.5,.84,.15][index]
+    for(const {light,power} of porch)light.intensity=p.lamp*power
+    scene.backgroundIntensity=p.background
     scene.environmentIntensity=p.env
     scene.fog.color.setHex(p.haze)
-    house.userData.bounceTint.value.fromArray(index===2?[.48,.37,.29]:p.bounce)
-    if(led)led.emissiveIntensity=p.lamp*2.3+.21
+    const tint=p.classic??p.bounce
+    if(custom)custom.light(p)
+    else{
+      house.userData.bounceTint.value.fromArray(tint)
+      house.userData.outsideTint.value.fromArray(p.outside??tint)
+    }
+    applyTime(p)
+    for(const m of lampshades)m.emissiveIntensity=p.lamp===0?0:m.name==='led'?p.lamp*2.3+.21:1
     for(const o of pathLights)o.material.emissiveIntensity=p.lamp*6
   }
   scene.userData.illuminate=illuminate
   scene.userData.showRoom=mirrors?.show??(()=>{})
   scene.userData.shadows=value=>{indoors=value;illuminate(light)}
-  scene.userData.renderWalk=(renderer,camera,still)=>indoors
+  scene.userData.renderWalk=(renderer,camera,still)=>indoors&&optics
     ?optics.render(renderer,camera,environment.renderWalk,still)
     :environment.renderWalk(renderer,camera,still)
   return scene

@@ -107,12 +107,9 @@ export function decor({box,add,cyl,rod,tube,plant,vase,orb,pillow}){
   }
  }
  function kitchen(surfacesOnly=false){
-  // Backsplash sits below the sill and on the fixed return, away from moving windows.
-  for(let i=0;i<13;i++)for(let j=0;j<3;j++){
-   box(1178.7,448+10*i,89+j*19,1.2,9.78,18.75,(i+2*j)%5?'pool':'seaGlass',.11)
-  }
-  box(1177.5,448,145,1.2,130,1,'brass')
-  for(let i=0;i<2;i++)box(950.5,520+i*29,89,1,28.7,55,'stone')
+  // Seamless slab on the fixed returns. Keep the window wall clear.
+  box(1178.7,448,89,1.2,130,57,'limestone',.14)
+  box(950.5,520,89,1,58,55,'limestone',.14)
   if(surfacesOnly)return
   for(const y of [145,188]){
    box(950,520,y,22,57,3,'oak',.45)
@@ -308,5 +305,5 @@ export function decor({box,add,cyl,rod,tube,plant,vase,orb,pillow}){
   orb(x+13,-131,54,1.1,1.1,2.2,'led')
   cyl(x+13,-131,59,7.3,2,'metal')
  }
- return {nightstand,bed,tvWall,dining,kitchen,desk,pantryShelf,entry,bench,walls,washrooms,terraceSeat,coffee,runner}
+ return {cup,bowl,journal,shade,nightstand,bed,tvWall,dining,kitchen,desk,pantryShelf,entry,bench,walls,washrooms,terraceSeat,coffee,runner}
 }

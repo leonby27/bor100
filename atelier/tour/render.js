@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {walls} from '../../house108/layout.js'
+import {walls,entryDeck,entryStep} from '../../house108/layout.js'
 
 function ramp(t,start,end){
  const v=Math.max(0,Math.min(1,(t-start)/(end-start)))
@@ -18,6 +18,10 @@ export function kit(){
  }
  outline(-9,-3,18,6)
  outline(-2.65,-6,11.2,3)
+ const metres=([x,z,w,d])=>[x/100-9,z/100-3,w/100,d/100]
+ const front=metres(entryDeck),step=metres(entryStep)
+ outline(...front)
+ outline(...step)
  for(let i=0;i<8;i++){
   const x=-8.8+i*17.6/7
   for(const z of [-2.85,0,2.85]){
@@ -101,8 +105,17 @@ export function kit(){
  box(.9,.066,ink,2.95,2.48,-4.56,11.36,.1,3.16,-.098)
  for(let i=0;i<25;i++)box(.9,.066,steel,-2.62+.46*i,2.54,-4.56,.022,.035,3.16,-.098)
  box(.865,.06,wood,-1.61,-.32,-6.19,1.9,.16,.38)
- box(.86,.06,wood,-2.15,-.21,3.7,1.7,.3,1.4)
- box(.89,.06,ink,-2.15,2.43,3.67,1.74,.09,1.34)
+ for(const [rect,height] of [[front,.58],[step,.44]]){
+  const [x,z,w,d]=rect
+  box(.86,.06,wood,x+w/2,-.59+height/2,z+d/2,w,height,d)
+ }
+ const cx=front[0]+front[2]/2
+ box(.89,.06,ink,cx,2.47,3.72,front[2]+.04,.09,1.42)
+ for(const x of [-1.09,-.13])box(.91,.06,ink,x,.2,3.34,.04,.42,.4)
+ box(.91,.06,timber,-.61,.425,3.34,1.22,.04,.46)
+ box(.91,.06,timber,-.61,.65,3.15,1.22,.32,.04)
+ piles.push([.91,.06,0xe8dece,.29,.15,3.36,.38,.32,.38])
+ trees.push([.91,.06,0x557043,.29,.61,3.36,.55,.72,.55])
  box(.8,.14,0x91a378,0,-.89,-1,24,.6,15,0,-2.1)
  for(const [x,z,r] of [[-10.5,4,1],[-10.6,1,.75],[-10.4,-3,.88],[10.5,-3,.78],[10.4,1,1.15],[9,4.6,.89],[-6,5,.95],[4,5,1.05]]){
   const at=.89+.01*Math.sin(x)

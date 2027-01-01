@@ -50,3 +50,24 @@ test('meshes are finite and all leaves swing clear, including the two wide gates
  })
  assert.equal(count,7)
 })
+
+test('night switches off annex lamps and diffusers, dusk restores their original brightness',()=>{
+ const scene=new T.Group()
+ const switchAnnexes=addAnnexes(scene,()=>null)
+ const lamps=[],materials=[]
+ scene.traverse(o=>{
+  if(o.isPointLight)lamps.push(o)
+  if(['annex-lit','annex-frost'].includes(o.material?.name))materials.push(o.material)
+ })
+ assert.equal(lamps.length,5)
+ assert.ok(materials.length>0)
+ const values=()=>[...lamps.map(o=>o.intensity),...materials.map(m=>m.emissiveIntensity)]
+ const on=values()
+ assert.ok(on.every(v=>v>0))
+ // WebGPU removes these from the scene tree after collecting the fixtures.
+ for(const lamp of lamps)lamp.removeFromParent()
+ switchAnnexes(false)
+ assert.ok(values().every(v=>v===0))
+ switchAnnexes(true)
+ assert.deepEqual(values(),on)
+})

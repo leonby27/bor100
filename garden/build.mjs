@@ -16,12 +16,18 @@ for(const name of ['style','site']){
  page=page.replace('<link rel="stylesheet" href="'+name+'.css">',()=>'<style>'+css+'</style>')
 }
 // file:// cannot fetch module chunks. Inline both renderers in the offline edition.
-const result=await build({plugins:[lightPack],entryPoints:[fileURLToPath(new URL('../app.js',import.meta.url))],
+const result=await build({plugins:[lightPack],entryPoints:[fileURLToPath(new URL('../site/series.js',import.meta.url))],
   format:'iife',bundle:true,target:'es2021',minify:true,write:false})
 let app=result.outputFiles[0].text
 page=page.replace(/<script type="module" id="project-entry">[\s\S]*?<\/script>/,()=>'<script>'+app.replaceAll('</script','<\\/script')+'</script>')
 const credits=['Inter','Three','Lucide'].map(k=>read(k+'-LICENSE.txt')).join('\n')
 writeFileSync(new URL('../../Bor-100.html',import.meta.url),page+'<!--'+credits.replaceAll('--','–')+'-->')
+if(process.argv.includes('--doors96')){
+ // Use the ordinary offline bundle with a first-launch view of the hall.
+ const begin='<script>if(!location.search&&!location.hash)location.replace("?stage=96#walk/hall")</script>'
+ const preview=page.replace('<body>',()=>'<body>'+begin)
+ writeFileSync(new URL('../../Bor-96-Doors.html',import.meta.url),preview+'<!--'+credits.replaceAll('--','–')+'-->')
+}
 if(process.argv.includes('--walk')){
  const entry=page.replace('<body>',`<body><script>if(!location.hash)history.replaceState(null,'','#walk/living')</script>`)
  writeFileSync(new URL('../../Bor-100-Walk.html',import.meta.url),entry+'<!--'+credits.replaceAll('--','–')+'-->')

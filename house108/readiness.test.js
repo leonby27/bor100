@@ -71,7 +71,7 @@ for(const stage of ['36','left','right','108'])test('six readiness levels agree 
     const mesh=interior(true)
     const keys=new Set(mesh.children.map(o=>o.material.name))
     for(const [key,yes] of [['osb',i<3],['drywall',i===3],['hotPipe',i===3],['cable',i===3],
-     ['glass',i>=1],['tile',i>=4],['floor',i>=4],['pool',i>=4],['upholstery',i===5],['ember',i===5&&hasRight]])
+     ['glass',i>=1],['tile',i>=4],['floor',i>=4],['limestone',i>=4],['upholstery',i===5],['ember',i===5&&hasRight]])
      assert.equal(keys.has(key),yes,key+' '+id)
     for(const key of ['plaid','grove','ochreThrow','groveArt','forestArt','lake'])
      assert.equal(keys.has(key),stage==='108'&&id==='full',key+' '+id)

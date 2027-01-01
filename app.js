@@ -1,6 +1,6 @@
 import {levels,level,setLevel,openRoom} from './house108/readiness.js'
 import {lotSize} from './garden/layout.js'
-import {area,span,stage} from './house108/stage.js'
+import * as standard from './house108/stage.js'
 import {roomHover} from './house108/roomHover.js'
 import {editor} from './house108/editor.js'
 import {spots} from './walkPlan.js'
@@ -8,18 +8,21 @@ import {initHeader} from './site/header.js'
 import {gardenView, gardenWorkspace} from './garden/viewer.js'
 import {walk,walkPanel,walkControls} from './walk.js'
 import {cad} from './cad.js'
-import {createIcons,Undo2,Redo2,RotateCw,Trees,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Droplets,RotateCcw,Move3d,SquareDashed,Printer,Info,Ruler,Eye,Shirt,Bath,Toilet,Package} from 'lucide'
+import {createIcons,RectangleGoggles,Undo2,Redo2,RotateCw,Trees,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Droplets,RotateCcw,Move3d,SquareDashed,Printer,Info,Ruler,Eye,Shirt,Bath,Toilet,Package} from 'lucide'
 import {fmt} from './geometry.js'
 import {T,P,R} from './drawing.js'
-import {shownRooms,total,plan,planBox,corners} from './house108/plan.js'
+import * as standardPlan from './house108/plan.js'
 import {display,glb} from './house108/overview.js'
+export function mount(wide){
+const {area,span,stage}=wide||standard
+const {shownRooms,plan,planBox}=wide||standardPlan
 const $=q=>document.querySelector(q), $$=q=>[...document.querySelectorAll(q)], main=$('main'), dialog=$('dialog')
-const icons={Undo2,Redo2,RotateCw,Trees,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Droplets,RotateCcw,Move3d,SquareDashed,Printer,Info,Ruler,Eye,Shirt,Bath,Toilet,Package}
+const icons={RectangleGoggles,Undo2,Redo2,RotateCw,Trees,Box,House,PanelsTopLeft,Layers,Maximize2,Minimize2,Plus,Minus,Scan,ChevronDown,ChevronRight,ChevronLeft,Download,X,Armchair,BedDouble,Baby,Monitor,ShowerHead,DoorOpen,WashingMachine,Footprints,FileText,Droplets,RotateCcw,Move3d,SquareDashed,Printer,Info,Ruler,Eye,Shirt,Bath,Toilet,Package}
 function icon(name){return '<i data-lucide="'+name+'"></i>'}
 function paint(){createIcons({icons,attrs:{width:19,height:19,'stroke-width':1.75}})}
 initHeader()
 let rooms=shownRooms()
-const picker=$('.finish-picker')
+const picker=$('.finish-picker:not(.width-picker)')
 const summary=picker.querySelector('summary')
 function updatePicker(){
  summary.querySelector('strong').textContent=level.title
@@ -100,10 +103,10 @@ function save(k,d){try{localStorage.setItem('bor-'+k,JSON.stringify(d))}catch{}}
 const info=t=>'<div class="info">'+icon('info')+'<span>'+t+'</span></div>'
 const head=(k,t)=>'<div class="kicker">'+k+'</div><h2>'+t+'</h2>'
 
-const roomIcons=['bed-double','monitor','bed-double','package','footprints','armchair','door-open','footprints','bed-double','monitor','bath','shirt',null,null,null,'toilet']
+const roomIcons=[wide?'baby':'bed-double',area===144?'baby':'monitor',wide?'toilet':'bed-double','package','footprints','armchair','door-open','footprints','bed-double','monitor','bath','shirt',null,null,null,'toilet']
 const gardenLink='<a class="garden-link" href="#garden">'+icon('trees')+'Участок в 3D · '+lotSize+icon('chevron-right')+'</a>'
 function sidebar(){
- if(walking())return walkPanel(eyeHeight,roomI,icon)+gardenLink
+ if(walking())return walkPanel(eyeHeight,roomI,icon,wide)+gardenLink
  if(sel>=0){
   const r=rooms.find(r=>r.i===sel)
   return btn('back','chevron-left','Все помещения','','back')+head('Бор '+area+' · 01В',r.name)+
@@ -112,9 +115,9 @@ function sidebar(){
  }
  const list=rooms.map(({i,area,name})=>`<button class="row" data-room="${i}">${icon(roomIcons[i])}<span>${name}</span><b>${fmt(area,2)} м²</b>${icon('chevron-right')}</button>`).join('')
  return `<div class="titleline"><h2>Бор ${area}</h2><span class="country">Планировка 01В</span></div>
-  <div class="facts"><div><strong>${area} м²</strong>По контуру</div><div><strong>${span/100} × 6 м</strong>Габариты</div><div><strong>1</strong>Этаж</div></div>
+  <div class="facts"><div><strong>${area} м²</strong>По контуру</div><div><strong>${span/100} × ${wide?8:6} м</strong>Габариты</div><div><strong>1</strong>Этаж</div></div>
   <div class="break"></div><div class="titleline"><h3>Помещения</h3><b class="muted">${rooms.length}</b></div>
-  <div class="roomlist">${list}</div><div class="sum"><span>Внутри стен</span><strong>${fmt(level.divided?total:openRoom.area,2)} м²</strong></div>`+
+  <div class="roomlist">${list}</div><div class="sum"><span>Внутри стен</span><strong>${fmt(rooms.reduce((sum,r)=>sum+r.area,0),2)} м²</strong></div>`+
   gardenLink+info(mode==='3d'?'Перетащите дом, чтобы повернуть его. В слоях можно показать кровлю и изменить высоту стен.':'Размеры указаны в миллиметрах. Выберите комнату на плане или в списке.')
 }
 function layers(){
@@ -125,19 +128,20 @@ return btn('layers','layers','<span>Слои</span>'+icon('chevron-down'),'На�
 function workspace(){
  const buttons=views.map(([key,title,ic])=>btn(key,ic,title,'',key===mode?'active':'')).join('')
  const bar='<div class="top"><div class="tabs">'+buttons+'</div>'
- if(onPlot())return gardenWorkspace(bar+'</div>',btn,icon)
- if(walking())return '<section class="canvas walk">'+bar+'</div><div id="drawing"></div>'+walkControls(btn,full)+'</section><aside class="walk-panel">'+sidebar()+'</aside>'
+ if(onPlot())return gardenWorkspace(bar+'</div>',btn,icon,wide)
+ if(walking())return '<section class="canvas walk">'+bar+'</div><div id="drawing"></div>'+walkControls(btn,full,wide)+'</section><aside class="walk-panel">'+sidebar()+'</aside>'
 
  const isPlan=mode==='plan'
  const compass='<div class="compass">С<svg style="transform:rotate(90deg)" width="30" height="34" viewBox="0 0 32 36"><path d="M16 3L5 31 16 24 27 31Z" fill="#fff" stroke="#353c3c" stroke-width="1.6"/><path d="M16 3L5 31 16 24Z" fill="#353c3c"/></svg></div>'
  const zoomBar='<div class="zoom">'+btn('minus','minus','','Уменьшить')+'<button data-act="reset" title="Исходный масштаб" id="percent">100%</button>'+btn('plus','plus','','Увеличить')+'<i></i>'+btn('reset','scan','','Вписать')+'</div>'
  const tools=isPlan?btn('measure','ruler','','Измерить расстояние','pill measure')+'<div class="scale"><div>0<span>1</span>2 м</div><em></em></div>':'<span class="hint">Перетащите для вращения</span>'
  return '<section class="canvas">'+bar+'<div class="layers">'+layers()+'</div></div><div id="drawing"></div>'+
-  (isPlan?compass:'')+'<div class="bottom">'+zoomBar+tools+btn('full',full?'minimize-2':'maximize-2','',full?'Выйти из просмотра':'На весь экран','pill')+'</div></section><aside class="house-info">'+sidebar()+'</aside>'
+  (isPlan?(wide?compass.replace('90deg','-90deg'):compass):'')+'<div class="bottom">'+zoomBar+tools+btn('full',full?'minimize-2':'maximize-2','',full?'Выйти из просмотра':'На весь экран','pill')+'</div></section><aside class="house-info">'+sidebar()+'</aside>'
 }
 function svgstr(s,v){return '<svg xmlns="http://www.w3.org/2000/svg" font-family="Inter, Arial, sans-serif" viewBox="'+v+'" preserveAspectRatio="xMidYMid meet" class="sheet">'+s+'</svg>'}
 function walkIndex(spot){
- return spots[spot]??rooms.find(r=>r.i===Number(spot))?.i
+ if(spot==='vr')return spots.living
+ return wide?.aliases[spot]??spots[spot]??rooms.find(r=>r.i===Number(spot))?.i
 }
 function redraw(previous){
  let el=$('#drawing');if(!el)return
@@ -151,14 +155,14 @@ function redraw(previous){
        openEditor()
        return
      }
-     viewer=walk(el,eyeHeight,h=>{eyeHeight=h;save('eyeHeight',h)},previous)
+     viewer=walk(el,eyeHeight,h=>{eyeHeight=h;save('eyeHeight',h)},previous,wide)
      const index=walkIndex(spot)
      if(index!==undefined)viewer.visit(index)
    }
    catch(e){el.innerHTML='<div class="error">Для прогулки нужен WebGL 2. Откройте проект в браузере с аппаратным ускорением.</div>';console.warn(e)}
    return
  }
- if(mode==='3d'){try{viewer=display(el,options,z=>$('#percent').textContent=Math.round(z*100)+'%');return}catch(e){el.innerHTML='<div class="error">Для 3D нужен WebGL 2. Скачайте GLB через меню экспорта или откройте план.</div>';console.warn(e);return}}
+ if(mode==='3d'){try{viewer=display(el,options,z=>$('#percent').textContent=Math.round(z*100)+'%',wide);return}catch(e){el.innerHTML='<div class="error">Для 3D нужен WebGL 2. Скачайте GLB через меню экспорта или откройте план.</div>';console.warn(e);return}}
 
  viewBox=planBox(options.dims)
  el.innerHTML=svgstr(plan({...options,sel}),viewBox)
@@ -215,7 +219,7 @@ function render(previous){
  if(swapView()){paint();return}
  main.innerHTML=workspace()
  $('.top .tabs .active').setAttribute('aria-current','page')
- if(onPlot())viewer=gardenView(main,previous)
+ if(onPlot())viewer=gardenView(main,previous,wide)
  else redraw(previous)
  paint()
 }
@@ -228,9 +232,9 @@ function openEditor(){
  viewer?.stop()
  editor(dialog,paint,(room,target,saved)=>{
    render()
-   viewer.visit(room,target)
+   viewer.visit(room,wide?[1200-target[0],...target.slice(1)]:target)
    if(!saved)$('#toast').textContent='Браузер запретил сохранение. Скачайте JSON в редакторе.'
- })
+ },wide)
 }
 
 function goto(key,fromHistory=false){
@@ -253,7 +257,7 @@ document.addEventListener('click',async e=>{
  if(a==='visit')location.hash='walk/'+sel
  if(a==='terrace'){location.hash='walk/terrace'}
  if(a==='furniture')openEditor()
- if(a==='toGarden')viewer?.visit?.(spots.garden)
+ if(a==='toGarden')viewer?.visit?.(wide?spots.terrace:spots.garden)
  if(a==='entrance')viewer?.visit?.()
  if(a=='back')select(-1)
  if(a=='measure')toggleMeasure();if(a=='plus'||a=='minus')scale(a=='plus'?1.25:.8)
@@ -267,12 +271,12 @@ document.addEventListener('click',async e=>{
   btn('dxf','square-dashed','План в миллиметрах · DXF','','link')+
   btn('glb','box','Модель дома · GLB','','link')+
   btn('print','printer','Печать / PDF','','link')+'<p>Предварительный проект. Размеры нужно проверить до строительства.</p>')
- if(a==='dxf')download('план.dxf',cad(),'application/dxf')
+ if(a==='dxf')download('план.dxf',cad(wide),'application/dxf')
  if(a==='svg'){
   const layers=mode==='plan'?options:{dims:true}
   download('план.svg',svgstr(plan(layers),planBox(layers.dims)),'image/svg+xml')
  }
- if(a=='glb'){try{download('дом.glb',await glb(),'model/gltf-binary')}catch(err){modal('<p>Не удалось создать файл модели. Попробуйте открыть проект в Chrome.</p>');console.error(err)}}
+ if(a=='glb'){try{download('дом.glb',await glb(wide),'model/gltf-binary')}catch(err){modal('<p>Не удалось создать файл модели. Попробуйте открыть проект в Chrome.</p>');console.error(err)}}
 
  if(a==='print'){dialog.close();reset();window.print()}
 })
@@ -323,7 +327,7 @@ function toggleMeasure(){
 function measure(e){
  let svg=$('.sheet'),matrix=svg.getScreenCTM(),{x,y}=new DOMPoint(e.clientX,e.clientY).matrixTransform(matrix.inverse()),unit=1/matrix.a
  if(points.length===2)points=[]
- const snap=level.divided?corners:corners.filter(([x,y])=>
+ const snap=wide?wide.corners():level.divided?standardPlan.corners:standardPlan.corners.filter(([x,y])=>
   [openRoom.x-20,openRoom.x,openRoom.x+openRoom.w,openRoom.x+openRoom.w+20].includes(x)&&[0,20,580,600].includes(y))
  let d=Math.min(14,11*unit),raw=[x,y]
  for(let p of snap){let len=Math.hypot(p[0]-x,p[1]-y);if(len<d){d=len;raw=[...p]}}
@@ -343,3 +347,5 @@ function gap(ev){let[a,b]=ev.touches;return Math.hypot(a.clientX-b.clientX,a.cli
 main.addEventListener('touchstart',ev=>{if(viewer||ev.touches.length!==2||!ev.target.closest('#drawing'))return;pinch=gap(ev);drag=null;ignore=true},{passive:true})
 main.addEventListener('touchmove',ev=>{if(!pinch||ev.touches.length!==2)return;let a=gap(ev),r=$('#drawing').getBoundingClientRect(),[p,q]=ev.touches;scale(a/pinch,(p.clientX+q.clientX-r.left-r.right)/2,(p.clientY+q.clientY-r.top-r.bottom)/2);pinch=a},{passive:true})
 main.addEventListener('touchend',()=>{pinch=0})
+
+}

@@ -20,20 +20,22 @@ function dispose(root){
  root.traverse(o=>{o.geometry?.dispose();o.material?.map?.dispose();o.material?.dispose();o.shadow?.dispose()})
 }
 
-export async function glb(){
- const house=overview({roof:true,furn:true,cut:false})
+export async function glb(wide){
+ const build=wide?.overview??overview
+ const house=build({roof:true,furn:true,cut:false})
  try{return await new GLTFExporter().parseAsync(house,{binary:true})}
  finally{dispose(house)}
 }
 
-export function display(container,state,report){
+export function display(container,state,report,wide){
+ const build=wide?.overview??overview
  const renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})
  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2))
  container.replaceChildren(renderer.domElement)
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
  const scene=new T.Scene(),camera=new T.OrthographicCamera(-12,12,8,-8,.1,150)
- let house=overview(state)
+ let house=build(state)
  scene.add(house,new T.HemisphereLight(0xfffaff,0xffeee0,1.86))
  const sun=new T.DirectionalLight(0xfff1df,2.1)
  sun.position.set(-5,14,7)
@@ -53,7 +55,7 @@ export function display(container,state,report){
  ctl.maxZoom=5
  function draw(){renderer.render(scene,camera);report(camera.zoom)}
  function home(){
-  const offset=(mid-900)/100
+  const offset=((wide?.mid??mid)-900)/100
   camera.position.set(offset+6,state.roof?10:25,17)
   ctl.target.set(offset,state.roof?1.7:.6,-.42)
   camera.zoom=1
@@ -64,7 +66,7 @@ export function display(container,state,report){
  function fit(){
   const w=container.clientWidth,h=container.clientHeight
   if(!w||!h)return
-  const r=w/h,d=(starter?Math.max(10.3/r,12.4):Math.max((span/100+4.4)/r,15))/2
+  const r=w/h,d=wide?Math.max((wide.span/100+5)/r,16)/2:(starter?Math.max(10.3/r,12.4):Math.max((span/100+4.4)/r,15))/2
   Object.assign(camera,{top:d,bottom:-d,left:-d*r,right:d*r})
   camera.updateProjectionMatrix()
   renderer.setSize(w,h)
@@ -80,7 +82,7 @@ export function display(container,state,report){
   update(){
    scene.remove(house)
    dispose(house)
-   house=overview(state)
+   house=build(state)
    scene.add(house)
    draw()
   },

@@ -13,7 +13,7 @@ const cushion=new RoundedBoxGeometry(.61,.115,.63,3,.047)
 const backrest=new RoundedBoxGeometry(.61,.6,.112,3,.047)
 const plane=new T.PlaneGeometry(1,1).rotateX(-PI/2)
 const metal=0x32383b, board=0xbd8b58, frame=0x272b2c, bark=0x705038
-export function garden(live=false,walkable=false){
+export function garden(live=false,walkable=false,compact=false){
  let seed=412,rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),jitter=()=>rand()*2-1,
  pick=a=>a[Math.floor(rand()*a.length)]
  const clusters=[],plants=[]
@@ -371,7 +371,7 @@ export function garden(live=false,walkable=false){
  }
  for(let i=0;i<9;i++)blob(0x682f13,fx+.27*jitter(),.598,fz+.27*jitter(),.078,.04+rand()*.07,.07,0,0,jitter()*.44,'ember')
  layer='Water'
- const boulder=live?granite():round
+ const boulder=live&&!compact?granite():round
  const [px0,pz0]=live?pond:[9.9,2.7]
  const [jx,jz,jw,jd]=live?jetty:[5,2.7,3.28,2.45]
  const shore=(t,r=1)=>[px0+6.05*cos(t)*r,pz0+5.25*sin(t)*r]
@@ -455,7 +455,7 @@ export function garden(live=false,walkable=false){
  layer='Pines'
  if(live){
    layer='MixedForest'
-   forestEdge({add,rod,trunk,clusters,rand,rock,edge})
+   forestEdge({add,rod,trunk,clusters,rand,rock,edge,compact})
    layer='Pines'
  }
  else for(let j=0;j<3;j++)for(let i=0;i<20;i++)tree(23.4+j*4.8+jitter()*1.23,26-i*4.3+jitter()*1.7,11+rand()*8,true,j>0)

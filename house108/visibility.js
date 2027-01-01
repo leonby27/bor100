@@ -135,3 +135,30 @@ export function roomVisibility(scene,house,roof=()=>true,garden){
   }
   return camera=>{main=camera}
 }
+
+// WebXR reserves layers 1 and 2 for the eyes. Keep the shared meshes on
+// layer 0 and only hide a room if a wall occludes it from BOTH eyes.
+export function stereoVisibility(scene,house){
+  partitionRooms(house)
+  const groups=cells.map(()=>[]),wall=barriers()
+  for(const mesh of house.children){
+    if(mesh.layers.mask===1)continue
+    groups[Math.log2(mesh.layers.mask)-2].push(mesh)
+    mesh.layers.set(0)
+  }
+  const eyes=[new Vector3(),new Vector3()]
+  scene.onBeforeRender=(renderer,scene,camera)=>{
+    const views=camera.isArrayCamera?camera.cameras:[camera]
+    const full=renderer.shadowMap.needsUpdate||!views.length||views.length>2
+    if(!full)for(let i=0;i<views.length;i++){
+      const eye=eyes[i].setFromMatrixPosition(views[i].matrixWorld)
+      house.worldToLocal(eye)
+      eye.x+=900;eye.z+=300
+    }
+    for(let i=0;i<groups.length;i++){
+      const visible=full||!hidden(eyes[0],cells[i],wall,true)||
+        views.length===2&&!hidden(eyes[1],cells[i],wall,true)
+      for(const mesh of groups[i])mesh.visible=visible
+    }
+  }
+}

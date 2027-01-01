@@ -55,14 +55,22 @@ test('Shared navigation connects the landing, floor plan and calculator in one t
 test('the project loads the walk renderer separately and shares the baked scene',()=>{
  const home=file('../index.html').toString()
  const project=file('../project.html').toString()
- const app=file('../bundle.js').toString()
- const graphicsFile=app.match(/import\(['"]\.\/(modules\/graphics-[A-Z0-9]+\.js)['"]\)/)[1]
- const shared=app.match(/modules\/chunk-[A-Z0-9]+\.js/)[0]
- const graphics=file('../'+graphicsFile).toString()
+ const entry=file('../bundle.js').toString()
+ const lazy=(source,name,prefix='')=>{
+  const imports=[...source.matchAll(/import\(['"]\.\/([^'"]+\.js)['"]\)/g)].map(m=>m[1])
+  const path=imports.find(p=>p.startsWith(prefix+name+'-'))
+  assert.ok(path,'Missing dynamic import for '+name)
+  return file('../modules/'+path.slice(prefix.length)).toString()
+ }
+ const app=lazy(entry,'app','modules/')
+ const wide=lazy(entry,'view','modules/')
+ for(const area of [48,96,144])assert.ok(lazy(wide,'light'+area).length>0)
+ const graphics=lazy(app,'graphics')
+ const shared=[...app.matchAll(/chunk-[A-Z0-9]+\.js/g)].map(m=>m[0]).filter(name=>graphics.includes(name))
  assert.doesNotMatch(home,/modules\/graphics-|bundle\.js/)
  assert.match(project,/import\(['"]\.\/bundle\.js/)
  assert.match(project,/Bor-100\.html/)
- assert.ok(file('../'+shared).length>0)
- assert.ok(graphics.includes(shared.slice('modules/'.length)))
+ assert.ok(shared.length>0)
+ for(const name of shared)assert.ok(file('../modules/'+name).length>0)
  assert.doesNotMatch(graphics,/data:image\/jpeg;base64,/)
 })

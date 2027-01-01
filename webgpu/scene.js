@@ -1,10 +1,10 @@
 import {level} from '../house108/readiness.js'
-import {stage} from '../house108/stage.js'
+import {stage,left,right} from '../house108/stage.js'
 import {exteriorVisibility} from './outside.js'
 import {partitionRooms,roomVisibility} from '../house108/visibility.js'
 import {createReflections} from './reflections.js'
 import {groupFixtures} from './fixtures.js'
-import {presets} from '../daylight.js'
+import {presets,initialLight} from '../daylight.js'
 import {partitionGarden} from '../garden/vegetation.js'
 import {contactLight} from './contact.js'
 import * as T from 'three/webgpu'
@@ -12,7 +12,7 @@ import {positionGeometry,attribute, uniform, float, vec2, vec3, vec4, color, pos
   normalWorld, materialColor, diffuseColor, screenUV, mix, texture, equirectUV,
   sin, cos, smoothstep, pass, uv} from 'three/tsl'
 import {bloom} from 'three/addons/tsl/display/BloomNode.js'
-import {walkScene} from '../walkScene.js'
+import {walkScene,entryLights} from '../walkScene.js'
 import {lamps as ceiling} from '../house108/layout.js'
 import {lamps} from '../garden/layout.js'
 
@@ -99,7 +99,7 @@ export async function makeScene(renderer){
   const hemi=scene.children.find(o=>o.isHemisphereLight)
   const clock=uniform(0),wind=uniform(1),bounceTint=uniform(V(1,1,1)),sunDir=uniform(V(0,1,0))
   const skyTint=uniform(new T.Color()),glow=uniform(new T.Color()),lamp=uniform(1)
-  const {shadows,cleanup}=scene.userData
+  const {shadows,cleanup,applyTime}=scene.userData
   const reflections=createReflections()
   const reflectionMap=reflections.create
   const blades=plot.children.filter(o=>o.name==='Grass')
@@ -138,7 +138,10 @@ export async function makeScene(renderer){
   makeSky(scene,sunDir,skyTint,glow)
   // Build equivalent node expressions once per scene. Material textures,
   // colours and the two cameras still have their own bindings.
-  const bounce=attribute('bounce','vec3').mul(bounceTint)
+  const switchedOn=lamp.sign()
+  const outsideTint=uniform(V(1,1,1))
+  const exterior=positionLocal.z.abs().greaterThan(299).or(positionLocal.x.lessThan(left-899)).or(positionLocal.x.greaterThan(right-901)).or(positionLocal.y.greaterThan(270))
+  const bounce=attribute('bounce','vec3').mul(exterior.select(outsideTint,bounceTint))
   const indirect=diffuseColor.rgb.mul(bounce)
   const fabric=indirect.add(edge.pow(3).mul(.25).mul(materialColor.rgb.sqrt()).mul(bounceTint))
   const leaf=indirect.add(materialColor.rgb.mul(.16).mul(bounceTint))
@@ -162,10 +165,10 @@ export async function makeScene(renderer){
     g.setAttribute('bounce',new T.BufferAttribute(light,3))
     m.aoNode=occlusion
     let extra=indirect
-    if(k==='ember')extra=extra.add(vec3(5,.42,.015))
-    if(k==='led')extra=extra.add(vec3(1,.69,.36).mul(lamp.mul(7).add(.65)))
-    if(k==='parchment')extra=extra.add(vec3(1,.61,.26).mul(stage==='108'?lamp.mul(1.02).add(.34):lamp.mul(.48).add(.17)))
-    if(k==='forestArt')extra=extra.add(diffuseColor.rgb.mul(positionLocal.y.lessThan(126).select(.6,.015)))
+    if(k==='ember')extra=extra.add(vec3(5,.42,.015).mul(switchedOn))
+    if(k==='led')extra=extra.add(vec3(1,.69,.36).mul(lamp.mul(7).add(switchedOn.mul(.65))))
+    if(k==='parchment')extra=extra.add(vec3(1,.61,.26).mul(stage==='108'?lamp.mul(1.02).add(switchedOn.mul(.34)):lamp.mul(.48).add(switchedOn.mul(.17))))
+    if(k==='forestArt')extra=extra.add(diffuseColor.rgb.mul(positionLocal.y.lessThan(126).select(.6,.015).mul(switchedOn)))
     if(['plaid','grove','ochreThrow','sage','rug','linen','clay','upholstery','loom','weave','pineFabric','honey'].includes(k))
       extra=fabric
     if(k==='stone'||k==='tile')m.colorNode=stone
@@ -238,12 +241,11 @@ export async function makeScene(renderer){
     bulb(x/100-9,2.49,z/100-3,5.6,3.05)
   }
   if(level.furnished)bulb(-.76,.46,-2.14,.86,1.32)
-  if(level.finished)bulb(-2.15,2.25,3.74,4.6,2.9)
+  if(level.finished)for(const light of entryLights)bulb(...light)
   // Local fill at the diffusers. Short ranges keep the light on the
   // adjacent plaster, bedside textiles and worktop. Reuse the fixture loop.
   if(level.furnished&&stage==='108'){
     for(const z of [.57,2.93])bulb(8.46,1.27,z-3,.93,1.24)
-    for(const x of [7.56,9.20])bulb(x-9,1.62,.82,.22,.78)
     bulb(-1.16,1.91,-1.46,2.1,2.16)
     bulb(1.82,1.65,-1.7,1.45,1.62)
     bulb(2.33,1.34,2.19,.47,1.02)
@@ -264,7 +266,7 @@ export async function makeScene(renderer){
   sun.shadow.radius=2
   sun.shadow.normalBias=.016
   sun.shadow.bias=-.00017
-  let preset=1,inside=true
+  let preset=initialLight('sunset'),inside=true
   function illuminate(index=preset,indoor=inside){
     preset=index;inside=indoor
     const p=presets[index]
@@ -277,13 +279,15 @@ export async function makeScene(renderer){
     skyTint.value.setHex(p.sky)
     glow.value.copy(sun.color).multiplyScalar(p.power*.42)
     hemi.color.setHex(0xc9dcff)
-    hemi.groundColor.setHex(0xffdfbf)
+    hemi.groundColor.setHex(p.ground??0xffdfbf)
     hemi.intensity=p.ambient
     scene.environmentIntensity=p.env
     scene.fog.color.setHex(p.haze)
-    scene.fog.density=index===2?.007:.0053
+    scene.fog.density=p.fog??.0053
     bounceTint.value.fromArray(p.bounce)
+    outsideTint.value.fromArray(p.outside??p.bounce)
     lamp.value=p.lamp
+    applyTime(p)
     for(const [light,power] of fixtures)light.intensity=p.lamp*power
     updateFixtures()
   }

@@ -3,7 +3,7 @@ import {pond,edge,lotWidth,drive,inside,fire,jetty} from './layout.js'
 const {sin,cos,hypot}=Math
 const W=lotWidth*10
 const index=(x,z)=>Math.floor((x+edge)*10)+W*Math.floor((z+25)*10)
-export function meadow(plot,mask,shade){
+export function meadow(plot,mask,shade,compact=false){
   let seed=814
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   // Distance to the nearest hard edge in decimetres. Retain the survey
@@ -16,7 +16,7 @@ export function meadow(plot,mask,shade){
   }
   for(let i=W;i<dist.length;i++)dist[i]=Math.min(dist[i],1+Math.min(dist[i-1],dist[i-W]))
   for(let i=dist.length-W-1;i>=0;i--)dist[i]=Math.min(dist[i],1+Math.min(dist[i+1],dist[i+W]))
-  const ground=plot.getObjectByName('Field_grass'),g=new T.PlaneGeometry(lotWidth,50,175,250).rotateX(-Math.PI/2)
+  const ground=plot.getObjectByName('Field_grass'),g=new T.PlaneGeometry(lotWidth,50,compact?56:175,compact?80:250).rotateX(-Math.PI/2)
   const {position:p,uv}=g.attributes,col=[]
   for(let i=0;i<p.count;i++){
     const x=p.getX(i),z=p.getZ(i),k=index(x,z)
@@ -33,6 +33,7 @@ export function meadow(plot,mask,shade){
   const turf=new T.Mesh(g,ground.material.clone())
   turf.name='Lawn';turf.receiveShadow=true;turf.renderOrder=ground.renderOrder
   plot.add(turf)
+  if(compact)return
   function height(x,z){
     const u=(x+edge)*5,v=(z+25)*5,i=Math.floor(u)+Math.floor(v)*176
     const a=u%1,b=v%1,base=p.getY(i),diag=p.getY(i+177)

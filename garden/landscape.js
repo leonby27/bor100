@@ -6,7 +6,7 @@ import {borders} from './borders.js'
 import {foliage} from './finish.js'
 import {planting} from '../planting.js'
 import {assets} from '../sceneAssets.js'
-import {fire,edge,lotWidth,drive,cars,beds,greenhouse,inside,footprint as home,porch,terrace,buildings,paths,orchard,pond,lamps,fireSeats} from './layout.js'
+import {fire,edge,lotWidth,drive,cars,beds,greenhouse,inside,footprint as home,porch,frontStep,terrace,buildings,paths,orchard,pond,lamps,fireSeats} from './layout.js'
 
 // Both cameras use the same local materials. A late image load must not
 // revive the renderer after switching tabs.
@@ -97,7 +97,7 @@ function reflections(plot){
 
 // A contact-shadow mask ties tree trunks, bollards and buildings to the lawn.
 // The same grid keeps grass out of the gravel paths.
-function lawn(plot){
+function lawn(plot,compact){
   const W=lotWidth*10,H=500,mask=new Uint8Array(W*H),shade=new Uint8Array(W*H).fill(255)
   const index=(x,z)=>Math.floor((x+edge)*10)+W*Math.floor((z+25)*10)
   function patch(x,z,w,d,fade,darkness){
@@ -110,20 +110,20 @@ function lawn(plot){
         shade[k]=Math.min(shade[k],255-darkness*Math.max(0,1-dist/fade)**2)
       }
   }
-  for(const rect of [home,terrace,porch,
+  for(const rect of [home,terrace,porch,frontStep,
       ...buildings.map(({rect:[x,z,w,d]})=>[x,z+.8,w,d+1.6])])patch(...rect,1.35,170)
   for(const r of [greenhouse,...beds])patch(...r,.52,136)
   for(const [x,z] of lamps)patch(x,z,.1,.1,.32,168)
   for(const [x,z] of orchard)patch(x,z,.13,.13,1.2,170)
   for(const {x,z,size} of plot.userData.plants)patch(x,z,.22,.22,size*.88,150)
-  borders(plot,patch)
+  if(!compact)borders(plot,patch)
   for(const points of paths){
     const curve=new T.CatmullRomCurve3(points.map(([x,z])=>new T.Vector3(x,0,z)))
     for(const {x,z} of curve.getSpacedPoints(Math.ceil(curve.getLength()*6)))
       for(let i=-6;i<=6;i++)for(let j=-6;j<=6;j++)
         if(i*i+j*j<=25&&Math.abs(z+j*.1)<25)mask[index(x+i*.1,z+j*.1)]=1
   }
-  meadow(plot,mask,shade)
+  meadow(plot,mask,shade,compact)
   const ao=new T.DataTexture(shade,W,H,T.RedFormat)
   ao.magFilter=ao.minFilter=T.LinearFilter
   ao.needsUpdate=true
@@ -143,7 +143,7 @@ function lawn(plot){
   return ao
 }
 
-export function landscape(scene,plot,ready,walk=false){
+export function landscape(scene,plot,ready,walk=false,compact=false){
   const maps=textureSet(ready),{load}=maps
   const sky=load('sky.jpg')
   sky.mapping=T.EquirectangularReflectionMapping
@@ -154,7 +154,7 @@ export function landscape(scene,plot,ready,walk=false){
   scene.add(new T.HemisphereLight(0xfffaff,0xffeee0,1.32))
   const sun=new T.DirectionalLight(0xffe4c2,4.85)
   sun.castShadow=true
-  sun.shadow.mapSize.set(3072,3072)
+  sun.shadow.mapSize.setScalar(compact?2048:3072)
   sun.shadow.normalBias=.012
   sun.shadow.bias=-.000047
   scene.add(sun,sun.target)
@@ -168,8 +168,8 @@ export function landscape(scene,plot,ready,walk=false){
     sun.shadow.camera.updateProjectionMatrix()
   }
   shadows(walk)
-  foliage(plot)
-  planting(plot)
+  foliage(plot,compact)
+  planting(plot,compact)
   for(const node of plot.children){
     const m=node.material,k=m.name
     if(k==='grass'){
@@ -213,15 +213,25 @@ export function landscape(scene,plot,ready,walk=false){
     }
     if(walk)node.renderOrder=node.name==='Foliage'?4:2
   }
-  plot.userData.bed=load("ganges_river_pebbles_diff_1k.jpg")
-  const mask=lawn(plot)
-  const mirrors=reflections(plot)
+  const mask=lawn(plot,compact)
+  if(compact){
+    // Use the sky for stereo reflections, avoiding extra planar camera passes.
+    const pool=new T.Mesh(new T.CircleGeometry(1,80),new T.MeshStandardMaterial({
+      color:0x295a54,roughness:.18,metalness:.28
+    }))
+    pool.rotation.x=-Math.PI/2
+    pool.scale.set(pond[2],pond[3],1)
+    pool.position.set(pond[0],.062,pond[1])
+    plot.add(pool)
+  }else plot.userData.bed=load("ganges_river_pebbles_diff_1k.jpg")
+  const mirrors=compact?null:reflections(plot)
   scene.add(plot)
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
   // Reuse the reflected image while only the ripples move.
   const cells=plot.children.filter(m=>m.name==='Grass')
   const viewer=new T.Vector3()
   function renderWalk(renderer,camera,still=false){
+    if(compact){renderer.render(scene,camera);return false}
     plot.worldToLocal(viewer.copy(camera.position))
     for(const o of cells){
       if(!o.boundingSphere)o.computeBoundingSphere()
@@ -238,6 +248,6 @@ export function landscape(scene,plot,ready,walk=false){
     maps.dispose()
     mask.dispose()
     plot.getObjectByName('Fence_wire')?.material.map.dispose()
-    mirrors.dispose()
+    mirrors?.dispose()
   }}
 }

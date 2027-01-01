@@ -36,6 +36,10 @@ const server=http.createServer(async(req,res)=>{
   try{
     const url=new URL(req.url,'http://localhost')
     const name=url.pathname.slice(1)
+    if(name==='vr'||name==='vr/'){
+      res.writeHead(302,{Location:'/project.html'+url.search+'#walk/vr'})
+      return res.end()
+    }
     if(['lab','original','atelier','bor'].includes(name)){
       res.writeHead(302,{Location:'/'+name+'/'})
       return res.end()

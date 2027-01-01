@@ -77,7 +77,7 @@ for(const [stage,area,rooms,windows] of [['36',36,3,2],['left',72,7,5],['right',
      assert.ok(Number.isFinite(nearest)&&nearest>0,id)
     }
     const finishes=new Set(model.children.map(m=>m.material.name))
-    for(const k of ['loom','weave','pool','travertine'])assert.ok(finishes.has(k),k)
+    for(const k of ['loom','weave','limestone','travertine'])assert.ok(finishes.has(k),k)
     if(hasLeft||hasRight){
      for(const k of ['parchment','herbarium','pineFabric'])assert.ok(finishes.has(k),k)
     }

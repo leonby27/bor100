@@ -3,7 +3,7 @@ import {level,visibleWalls,visibleDoors} from './readiness.js'
 import {hasLeft,hasRight,left,span,deckWidth} from './stage.js'
 import {windows,opening,windowPoint} from './windows.js'
 import {items,fixed,rectangles,transform} from './placement.js'
-import {solids,walls,tiledRooms,portals,openLeaves,hob,lamps} from './layout.js'
+import {solids,walls,tiledRooms,portals,openLeaves,hob,lamps,entryDeck,entryStep} from './layout.js'
 const ink='#29423d',mint='#acc6b7',paper='#fffdf6',wood='#dfbd91',line='#536960'
 const rect=(x,z,w,d,c,r=0,s='none',t=1.6)=>`<rect x="${x}" y="${z}" width="${w}" height="${d}" rx="${r}" fill="${c}" stroke="${s}" stroke-width="${t}"/>`
 const dot=(x,z,r,c,s='none')=>`<circle cx="${x}" cy="${z}" r="${r}" fill="${c}" stroke="${s}" stroke-width="1.5"/>`
@@ -36,7 +36,7 @@ function drawing({id,boxes}){
 export function planArt({furn=true,poses,editor=true}={}){
  let floor=`<defs><pattern id="fp-grid" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="#667366" stroke-opacity=".14" stroke-width="1.5"/></pattern>
  <pattern id="fp-deck" width="15" height="15" patternUnits="userSpaceOnUse"><rect width="15" height="15" fill="#ecdfca"/><path d="M0 0V15" stroke="#d3ba96" stroke-width="1.6"/></pattern></defs>`
- floor+=rect(635,-300,deckWidth,300,'url(#fp-deck)')+rect(600,600,170,140,'url(#fp-deck)')
+ floor+=rect(635,-300,deckWidth,300,'url(#fp-deck)')+rect(...entryDeck,'url(#fp-deck)')
  const finish=editor||level.finished?'finished':level.osb?'osb':'rough'
  floor+='<g class="plan-floor '+finish+'">'+rect(left,0,span,600,finish==='finished'?'#fffcf4':level.osb?'#f4e3c9':'#e9e7e1')
  if(editor||level.finished)for(const [x,z,w,d] of tiledRooms)floor+=rect(x,z,w,d,'#e1e9e9')
@@ -67,7 +67,7 @@ export function planArt({furn=true,poses,editor=true}={}){
    rect(-2,0,4,width,glass?'#bde3e5':wood,0,glass?'#246f77':line,1.3)+
    path(`M0 ${width}A${width} ${width} 0 0 0 ${width} 0`,'#7e938c',1.7)+'</g>'
  }
- if(!editor)floor+=rect(644,-338,190,38,'#d7c3a6')+rect(600,740,170,37,'#d7c3a6')
+ if(!editor)floor+=rect(644,-338,190,38,'#d7c3a6')+rect(...entryStep,'#d7c3a6')
  if(!editor&&level.rough){
   floor+='<g data-plan-label="Электрощит">'+rect(620,490,14,43,'#596864')+'</g>'
   for(const [x,z] of lamps)floor+='<g data-plan-label="Вывод освещения">'+dot(x,z,9,paper,line)+
@@ -80,6 +80,8 @@ export function planArt({furn=true,poses,editor=true}={}){
   if(openLeaves.includes(box))continue
   const [x,z,w,d]=box
   floor+=rect(x,z,w,d,'#dddcd2',3,'#93998e')
+  if(x===778&&z===611)floor+=rect(x,z,w,d,wood,3,line)+[1,2,3,4].map(i=>path('M'+x+' '+(z+i*9.2)+'h'+w,line,1)).join('')
+  if(x===910&&z===617)floor+=dot(x+w/2,z+d/2,19,mint,line)
   if(x===1495&&w===6)floor+='<g data-plan-label="Телевизор 55″">'+rect(x,z,w,d,ink,1)+'</g>'
   if(w===90&&d===90)floor+=rect(x,z,w,d,'#d7e9e9',5,line)+path('M850 490L940 580M850 580L940 490','#8da5a2')+dot(920,559,4,line)
   if(w===45&&d===60)floor+=rect(x,z,w,d,wood,3,line)+rect(x+5,z+5,33,50,paper,6,line)+dot(915,450,2,line)
@@ -142,10 +144,10 @@ export function guides(selected,poses,scale,linked){
  return {out,gaps}
 }
 
-export function windowArt(poses,selected,scale){
+export function windowArt(poses,selected,scale,custom){
  let out=''
- for(const o of windows.values()){
-  const [p,w,s,h]=opening(poses,o.id),[x,y]=windowPoint(o,[p,w])
+ for(const o of (custom?.windows??windows).values()){
+  const [p,w,s,h]=(custom?.opening??opening)(poses,o.id),[x,y]=(custom?.windowPoint??windowPoint)(o,[p,w])
   const active=o.id===selected,color=active?'#ce4c20':'#246f77'
   const handle=Math.max(4,Math.min(w/4,8/scale))
   out+='<g data-win="'+o.id+'" transform="translate('+x+' '+y+') rotate('+(o.vertical?90:0)+')" class="'+(o.vertical?'vertical':'horizontal')+(active?' chosen':'')+'">'
@@ -158,7 +160,7 @@ export function windowArt(poses,selected,scale){
     const a=side*w/2
     out+='<g data-edge="'+(side===-1?'start':'end')+'">'+dot(a,0,handle,color,paper)+path('M'+a+' '+(-handle*.5)+'v'+handle,paper,1.6)+dot(a,0,handle*1.65,'transparent')+'</g>'
    }
-   const sign=o.wall===1||o.wall===2?1:-1
+   const sign=(o.wall===1||o.wall===2?1:-1)*(custom?.reverseDepth?-1:1)
    const dy=sign*(14+15/scale)
    for(const [side,gap] of [[-1,p-o.origin],[1,o.origin+o.length-p-w]]){
     if(gap*scale<56)continue

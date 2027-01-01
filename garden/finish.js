@@ -2,7 +2,7 @@ import * as T from 'three'
 
 // Leaf clusters for the forest fringe and fine individual leaves on the
 // orchard trees that can be approached on foot.
-export function foliage(root){
+export function foliage(root,compact=false){
   const data=root.userData.clusters
   let seed=762
   const rnd=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
@@ -48,7 +48,7 @@ export function foliage(root){
       normal=normalize(normal*.58+mat3(viewMatrix)*vec3(0.,1.,0.));
     `)
   }
-  const card=new T.PlaneGeometry(1,1,3,3)
+  const card=new T.PlaneGeometry(1,1,compact?1:3,compact?1:3)
   const {position,normal}=card.attributes
   const v=new T.Vector3()
   for(let j=0;j<position.count;j++){
@@ -57,16 +57,16 @@ export function foliage(root){
     v.set(2*x,2*y,.63).normalize()
     normal.setXYZ(j,v.x,v.y,v.z)
   }
-  const sprays=new T.InstancedMesh(card,mat,data.length*8)
+  const sprays=new T.InstancedMesh(card,mat,data.length*(compact?3:8))
   const leafShape=new T.BufferGeometry()
   leafShape.setAttribute('position',new T.Float32BufferAttribute([0,0,-.55,-.26,.04,0,0,.13,.55,.26,.04,0,0,-.055,0],3))
   leafShape.setIndex([0,1,4,1,2,4,2,3,4,3,0,4])
   leafShape.computeVertexNormals()
-  const leaves=new T.InstancedMesh(leafShape,new T.MeshLambertMaterial({side:T.DoubleSide}),data.filter(o=>o.orchard).length*300)
+  const leaves=new T.InstancedMesh(leafShape,new T.MeshLambertMaterial({side:T.DoubleSide}),compact?0:data.filter(o=>o.orchard).length*300)
   const tmp=new T.Object3D(),col=new T.Color()
   let i=0,b=0
   for(const {X,y,Z,s,k,c,a,orchard,pine,birch,drop} of data){
-    for(let j=0;j<(orchard?4:8);j++){
+    for(let j=0;j<(compact?3:orchard?4:8);j++){
       const u=j*2.4+a
       tmp.position.set(X+Math.cos(u)*s*.38,y+(rnd()-.5)*s*.95,Z+Math.sin(u)*s*.38)
       tmp.rotation.set(-rnd()*1.34,u,rnd()*2.9,'YXZ')
@@ -76,7 +76,7 @@ export function foliage(root){
       tmp.updateMatrix();sprays.setMatrixAt(i,tmp.matrix)
       sprays.setColorAt(i++,col.setHex(c).multiplyScalar(1.02+rnd()*.55))
     }
-    if(!orchard)continue
+    if(compact||!orchard)continue
     for(let j=0;j<300;j++){
       const u=j*2.4+a,l=.54+.53*rnd(),h=rnd()*2-1,r=l*Math.sqrt(1-h*h)
       tmp.position.set(X+Math.cos(u)*s*r,y+s*l*h,Z+Math.sin(u)*s*r)
@@ -88,7 +88,7 @@ export function foliage(root){
   }
   sprays.count=i
   leaves.count=b
-  for(const tree of [sprays,leaves]){
+  for(const tree of compact?[sprays]:[sprays,leaves]){
     tree.castShadow=true
     tree.receiveShadow=tree===leaves
     tree.name='Foliage'

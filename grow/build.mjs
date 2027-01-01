@@ -12,7 +12,7 @@ mkdirSync(dest,{recursive:true})
 cpSync(dir+'works',dest+'works',{recursive:true})
 const data=['36','left','right','108'].map(id=>JSON.parse(execFileSync(process.execPath,['data.mjs','--stage='+id],{cwd:dir})))
 const plans=data.map(({stage,span,left,svg})=>
- '<template id="floor-'+stage+'"><svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[left-32,-370,span+64,1185].join(' ')+'" aria-label="План помещений">'+svg+'</svg></template>').join('')
+ '<template id="floor-'+stage+'"><svg xmlns="http://www.w3.org/2000/svg" viewBox="'+[left-32,-370,span+64,1210].join(' ')+'" aria-label="План помещений">'+svg+'</svg></template>').join('')
 const stages=Object.fromEntries(data.map(({stage,svg,walls,...spec})=>[stage,spec]))
 const compile=async file=>{
  const result=await build({absWorkingDir:dir,entryPoints:[file+'.js'],define:{

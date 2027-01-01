@@ -388,6 +388,7 @@ function storage({box,disc,rod,soft,shape}){
 }
 
 export function addAnnexes(plot,load){
+ const lights=[],diffusers=new Set()
  for(const b of annexes){
   const root=new T.Group()
   root.name=b.id+'Interior'
@@ -429,6 +430,15 @@ export function addAnnexes(plot,load){
   for(const [x,z,y,p,color] of points){
    const light=new T.PointLight(color,p,b===bath?2.95:4.7,2)
    light.position.set(x,y,z);root.add(light)
+   lights.push([light,p])
   }
+  root.traverse(({material:m})=>{
+   if(m?.name==='annex-lit'||m?.name==='annex-frost')diffusers.add(m)
+  })
+ }
+ // Keep references even after the WebGPU renderer batches the point lights.
+ return enabled=>{
+  for(const [light,power] of lights)light.intensity=enabled?power:0
+  for(const material of diffusers)material.emissiveIntensity=Number(enabled)
  }
 }

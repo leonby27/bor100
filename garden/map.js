@@ -1,4 +1,4 @@
-import {fire,lotWidth,lotDepth,edge,carport,drive,greenhouse,beds,buildings,paths,orchard,planPoint,planRect,jetty,footprint as home,porch,terrace,pond} from './layout.js'
+import {fire,lotWidth,lotDepth,edge,carport,drive,greenhouse,beds,buildings,paths,orchard,planPoint,planRect,jetty,footprint as home,porch,frontStep,terrace,pond} from './layout.js'
 
 // The room and site maps share coordinates and heading, with the road below.
 export const siteBox=planRect([0,0,lotWidth+2,lotDepth+2]).join(' ')
@@ -23,9 +23,9 @@ export function gardenMap(){
     ${rect(drive,'#d7c6a9')+rect(carport,'#778789')}
     ${rect(greenhouse,'#a8c9bc')+beds.map(r=>rect(r,'#879957')).join('')}
     ${label(carport[0],carport[1],'Авто')}
-    ${rect(home,'#465753')+rect(terrace,'#b48e66')+rect(porch,'#b48e66')}
+    ${rect(home,'#465753')+rect(terrace,'#b48e66')+rect(porch,'#b48e66')+rect(frontStep,'#caa882',5)}
     ${label(home[0],home[1],'Дом')}
-    ${label(porch[0],porch[1]+2.4,'Вход','#40573a')}
+    ${label(frontStep[0],frontStep[1]+1.6,'Вход','#40573a')}
     ${buildings.map(({rect:r},i)=>rect(r,'#78614b')+label(r[0],r[1],i+1)).join('')}
     ${label(pond[0]+.65,pond[1],'Пруд','#1d4b52')}
   </g>`

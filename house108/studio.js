@@ -27,12 +27,6 @@ export function studio({box,add,cyl,rod,tube,vase,plant,block,orb}){
   cyl(x,z,y-h/2-.2,.23*r,.4,'ivory')
   cyl(x,z,y+h/2,.23*r,2,'brass')
  }
- function sconce(x,z,y,side=-1){
-  cyl(x,z,y-8,8,2,'walnut',8,PI/2)
-  rod([x,z,y],[x,z+side*13,y],1.2,'brass')
-  cyl(x,z+side*12,y-11,2.1,22,'brass')
-  for(const a of [-1,1])orb(x,z+side*12,y+a*16,6.6,6.6,7.8,'parchment')
- }
  function stacks(x,z,y,n,seed){
   let Z=z
   for(let i=0;i<n;i++){
@@ -111,13 +105,7 @@ export function studio({box,add,cyl,rod,tube,vase,plant,block,orb}){
   }
  }
  function living(){
-  // Gallery wall faces north into the room, behind the sofa.
-  box(737,403.6,7.3,202.8,1.3,262.5,'moss')
-  box(737,402.4,7.4,202.8,1.2,83,'walnut')
-  for(let i=0;i<17;i++)box(738+i*11.87,401.7,7.4,11.3,.7,82.5,'oak')
-  box(737,399.8,90,202.8,4,2.4,'oak')
-  panel(838,401.5,162,122,89,PI,'lake')
-  for(const x of [756,920])sconce(x,402.8,162)
+  panel(838,403.9,162,112,78,PI,'lake')
   library(620,220,58,false)
   lantern(784,154,222,34,40)
   lantern(816,224,234,17,28)
@@ -169,21 +157,6 @@ export function studio({box,add,cyl,rod,tube,vase,plant,block,orb}){
   box(l,560,261,r-l,18,6,'oak')
   box(l+2,561,260,r-l-4,1,1,'led')
   curtain(l+16,565,24,259);curtain(r-16,565,24,259)
-  const [p,W,s,h]=openings[2]
-  for(let i=0;i<27;i++)for(let j=0;j<10;j++){
-   const x=952+i*6.2,y=89.2+j*13.9
-   if(x<p+W+1&&x+6.2>p-1&&y<s+h+2&&y+13.8>s-2)continue
-   box(x,578.81,y,6,1.11,13.66,(i*3+j)%7?'seaGlass':'pool')
-  }
-  for(const [x,X] of [[952,p-1],[p+W+1,1119]])if(X>x)box(x,578.3,228.3,X-x,1.5,1.2,'brass')
-  if(p<1018&&p+W>975&&s<142)return
-  for(const x of [978,1014])rod([x,578,141],[x,570,141],.81,'brass')
-  rod([975,570,141],[1017,570,141],.94,'brass')
-  for(const x of [982,994,1007]){
-   add(new T.TorusGeometry(2.5,.4,6,16),'brass',x,570,139,0,PI/2)
-   rod([x,569,139],[x,569,116],.78,x===1007?'steel':'walnut')
-   orb(x,569,114,3.1,1.2,5.1,x===1007?'steel':'oak')
-  }
  }
  function bag(){
   // An everyday canvas bag suspended from a bench peg.
@@ -202,26 +175,8 @@ export function studio({box,add,cyl,rod,tube,vase,plant,block,orb}){
  function kitchen(){
   // Slim appliances retain the stainless carcass under a matte front.
   for(const [y,h] of [[1,74],[77,91],[170,48]])box(1119.25,389,y,.75,57.8,h,'graphite',.25)
-  box(1118.8,413,126,.38,23,27,'ivory')
-  add(new T.PlaneGeometry(19,15),'lake',1118.69,424.5,141,0,-PI/2)
-  cyl(1118,424,150,1.65,1.3,'brass',1.65,0,PI/2)
-  for(let i=0;i<3;i++){
-   const z=448+i*43
-   box(1140.87,z+1,150,.13,40.5,97,'walnut')
-   for(const Z of [z+2,z+38])box(1140,Z,151,1,2,95,'oak')
-   for(const y of [151,244])box(1140,z+4,y,1,34,2,'oak')
-   for(let j=0;j<12;j++)box(1140.24,z+5+j*2.8,153,.76,1.86,91,'walnut')
-   box(1138.8,z+35,155,2.1,1.2,18,'brass',.42)
-  }
-  box(1141,448,249,38,129,20,'walnut')
-  for(const [x,w] of [[1011,53],[1065,53]]){
-   for(const X of [x+2,x+w-5])box(X,519.1,8,3,.9,75,'sageGlaze')
-   for(const y of [8,80])box(x+5,519.1,y,w-10,.9,3,'sageGlaze')
-  }
-  for(const [x,y,w] of [[951,7,58],[951,33,58],[951,59,58]]){
-   for(const X of [x+2,x+w-4])box(X,519.2,y+2,2,.8,21,'sageGlaze')
-   for(const Y of [y+2,y+21])box(x+4,519.2,Y,w-8,.8,2,'sageGlaze')
-  }
+  // Plain upper doors with a recessed shadow line below the ceiling filler.
+  box(1141,448,249.4,38,129,19.6,'ivory')
   cyl(1085,562,89,3.6,13,'amber')
   cyl(1085,562,102,1,3,'brass');box(1084,558,105,2,5,1,'brass')
   box(970,514,47,19,3,32,'linen',1)

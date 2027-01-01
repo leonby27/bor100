@@ -20,8 +20,8 @@ if(!landing){
  write('../dist/project.html',page('../site/project.html','index.html','',source('../site/subnav.html')))
  write('../dist/site.css',shared+'\n'+source('../site/project.css'))
  const modules='../dist/modules/'
- const previous=existsSync(modules)?readdirSync(modules).filter(name=>/^(?:chunk|graphics|materials|surfaces|(?:left-|right-|starter-)?(?:indirect|shell))-[A-Z0-9]{8}\.js$/.test(name)):[]
- const {metafile}=await build({metafile:true,plugins:[lightPack],absWorkingDir:process.cwd(),entryPoints:{bundle:'../app.js'},format:'esm',splitting:true,chunkNames:'modules/[name]-[hash]',bundle:true,target:'es2021',minify:true,outdir:'../dist'})
+ const previous=existsSync(modules)?readdirSync(modules).filter(name=>/^(?:app|view|renderer|light48|light96|light144|light120|chunk|graphics|materials|surfaces|(?:left-|right-|starter-)?(?:indirect|shell))-[A-Z0-9]{8}\.js$/.test(name)):[]
+ const {metafile}=await build({metafile:true,plugins:[lightPack],absWorkingDir:process.cwd(),entryPoints:{bundle:'../site/series.js'},format:'esm',splitting:true,chunkNames:'modules/[name]-[hash]',bundle:true,target:'es2021',minify:true,outdir:'../dist'})
  // Stage-specific chunks can be referenced by another chunk, not the entry point.
  for(const name of previous)if(!metafile.outputs[modules+name])unlinkSync(modules+name)
 }
